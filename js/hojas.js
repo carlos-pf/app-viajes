@@ -285,26 +285,32 @@ const NOTAS = [
 ];
 export { NOTAS };
 
-/** Crear (sin viaje) o editar un viaje: datos, etapas y notas prácticas. */
-export function hojaViaje(viaje, { alGuardar } = {}) {
+/** Crear o editar un viaje. tipo: 'fechas' (con fechas) o 'deseo' (por descubrir, sin fechas). */
+export function hojaViaje(viaje, { alGuardar, tipo } = {}) {
   const nuevo = !viaje;
   const v = viaje || { etapas: [{}], notas: {}, viajeros: 2, moneda: 'EUR' };
+  let modo = tipo || (v.tipo === 'deseo' ? 'deseo' : 'fechas');
   const c = abrirHoja(`
     <h2 class="hoja-titulo">${nuevo ? 'Nuevo viaje' : 'Editar viaje'}</h2>
+    <div class="segmento segmento--ancho" id="tipoViaje">
+      <button type="button" data-tipo="fechas">Con fechas</button>
+      <button type="button" data-tipo="deseo">Por descubrir</button>
+    </div>
+    <p class="suave" id="ayudaTipo"></p>
     <form id="fViaje" class="form">
       <label class="campo"><span>Nombre</span><input name="nombre" required value="${esc(v.nombre || '')}" placeholder="Ej. Japón en primavera"></label>
-      <div class="fila2">
-        <label class="campo"><span>Ida</span><input type="date" name="ini" required value="${v.fechaInicio || ''}"></label>
-        <label class="campo"><span>Vuelta</span><input type="date" name="fin" required value="${v.fechaFin || ''}"></label>
+      <div class="fila2" data-solo-fechas>
+        <label class="campo"><span>Ida</span><input type="date" name="ini" value="${v.fechaInicio || ''}"></label>
+        <label class="campo"><span>Vuelta</span><input type="date" name="fin" value="${v.fechaFin || ''}"></label>
       </div>
-      <div class="fila2">
+      <div class="fila2" data-solo-fechas>
         <label class="campo"><span>Viajeros</span><input type="number" min="1" name="viajeros" value="${v.viajeros || 2}"></label>
         <label class="campo"><span>Moneda</span><input name="moneda" value="${esc(v.moneda || 'EUR')}" maxlength="3"></label>
       </div>
       <label class="campo"><span>Foto de portada <em>(opcional, enlace a una imagen)</em></span><input name="portadaUrl" value="${esc(v.portadaUrl || '')}" placeholder="https://..."></label>
-      <p class="etiqueta">Etapas</p>
-      <div id="etapas">${(v.etapas || []).map(filaEtapa).join('')}</div>
-      <button type="button" class="btn btn--fantasma btn--sm" id="addEtapa">${icono('mas')}Añadir etapa</button>
+      <p class="etiqueta" id="tituloEtapas">Etapas</p>
+      <div id="etapas">${(v.etapas?.length ? v.etapas : [{ pais: v.paises?.[0] }]).map(filaEtapa).join('')}</div>
+      <button type="button" class="btn btn--fantasma btn--sm" id="addEtapa">${icono('mas')}Añadir</button>
       ${
         nuevo
           ? ''
@@ -319,42 +325,56 @@ export function hojaViaje(viaje, { alGuardar } = {}) {
     </form>`);
   const form = $('#fViaje', c);
   const cont = $('#etapas', c);
+
+  const pintarModo = () => {
+    const deseo = modo === 'deseo';
+    $$('#tipoViaje button', c).forEach((b) => b.classList.toggle('sel', b.dataset.tipo === modo));
+    $$('[data-solo-fechas]', c).forEach((el) => (el.hidden = deseo));
+    $$('.etapa-fila .fila2', cont).forEach((el) => (el.hidden = deseo));
+    $('#tituloEtapas', c).textContent = deseo ? 'Países y lugares (nada es obligatorio)' : 'Etapas';
+    $('#ayudaTipo', c).textContent = deseo
+      ? 'Un viaje soñado: elegid el país y, si queréis, algún sitio. Se pintará en el mapa como "por descubrir". Cuando tengáis fechas, cambiadlo a "Con fechas".'
+      : 'Con fechas de ida y vuelta. El itinerario puede estar cerrado o por cerrar.';
+  };
+  $$('#tipoViaje button', c).forEach((b) => (b.onclick = () => ((modo = b.dataset.tipo), pintarModo())));
   const enganchar = () =>
     $$('[data-quitar]', cont).forEach((b) => (b.onclick = () => b.closest('.etapa-fila').remove()));
   enganchar();
+  pintarModo();
   $('#addEtapa', c).onclick = () => {
     cont.insertAdjacentHTML('beforeend', filaEtapa({}, cont.children.length));
     enganchar();
+    pintarModo();
   };
 
   form.onsubmit = async (ev) => {
     ev.preventDefault();
     const f = new FormData(form);
-    const fi = f.get('ini');
-    const ff = f.get('fin');
+    const deseo = modo === 'deseo';
+    const fi = deseo ? '' : f.get('ini');
+    const ff = deseo ? '' : f.get('fin');
+    if (!deseo && (!fi || !ff)) return aviso('Poned las fechas de ida y vuelta (o elegid "Por descubrir").');
     if (ff < fi) return aviso('La vuelta es antes que la ida.');
-    const etapas = $$('.etapa-fila', cont)
-      .map((fila, i) => {
-        const old = (v.etapas || []).find((e) => e.id === fila.dataset.id);
-        const nombre = $('[name=nombre]', fila).value.trim();
-        if (!nombre) return null;
-        return {
-          ...(old || {}),
-          id: old?.id || uuid(),
-          nombre,
-          pais: $('[name=pais]', fila).value || null,
-          fechaInicio: $('[name=ini]', fila).value || fi,
-          fechaFin: $('[name=fin]', fila).value || ff,
-          color: old?.color || COLORES_ETAPA[i % COLORES_ETAPA.length],
-        };
-      })
-      .filter(Boolean);
-    if (!etapas.length) return aviso('Añade al menos una etapa.');
+    const filas = $$('.etapa-fila', cont).map((fila, i) => {
+      const old = (v.etapas || []).find((e) => e.id === fila.dataset.id);
+      return {
+        ...(old || {}),
+        id: old?.id || uuid(),
+        nombre: $('[name=nombre]', fila).value.trim(),
+        pais: $('[name=pais]', fila).value || null,
+        fechaInicio: deseo ? null : $('[name=ini]', fila).value || fi,
+        fechaFin: deseo ? null : $('[name=fin]', fila).value || ff,
+        color: old?.color || COLORES_ETAPA[i % COLORES_ETAPA.length],
+      };
+    });
+    const etapas = filas.filter((e) => e.nombre);
+    if (!deseo && !etapas.length) return aviso('Añadid al menos una etapa.');
     const notas = { ...(v.notas || {}) };
     if (!nuevo) for (const [k] of NOTAS) notas[k] = (f.get(`n_${k}`) || '').trim();
     const row = {
       ...v,
       id: v.id || uuid(),
+      tipo: deseo ? 'deseo' : 'fechas',
       nombre: f.get('nombre').trim(),
       fechaInicio: fi,
       fechaFin: ff,
@@ -362,7 +382,7 @@ export function hojaViaje(viaje, { alGuardar } = {}) {
       moneda: (f.get('moneda') || 'EUR').toUpperCase(),
       portadaUrl: f.get('portadaUrl').trim() || null,
       etapas,
-      paises: [...new Set(etapas.map((e) => e.pais).filter(Boolean))],
+      paises: [...new Set(filas.map((e) => e.pais).filter(Boolean))],
       notas,
       notasDia: v.notasDia || {},
     };

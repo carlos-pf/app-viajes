@@ -46,7 +46,7 @@ export async function montar(root, _params, ctx) {
   try {
     const viajes = await ctx.datos.listViajes();
     const vivos = viajes
-      .filter((v) => clasificarViaje(v) !== 'pasado')
+      .filter((v) => ['proximo', 'actual'].includes(clasificarViaje(v)))
       .sort((a, b) => a.fechaInicio.localeCompare(b.fechaInicio));
     const v = vivos[0];
     if (v) {

@@ -5,6 +5,7 @@ import { hojaViaje, hojaElemento } from '../hojas.js';
 import { clasificarViaje, diasPara, rangoFechas, paisesDeViaje, diasEntre } from '../calculos.js';
 import { exportarViajeJson, exportarCsv } from '../importar.js';
 import { portadaClase, portadaEstilo } from './viajes.js';
+import { pais } from '../paises.js';
 
 const SUBS = ['resumen', 'plan', 'logistica', 'ideas', 'costes'];
 const modulos = {};
@@ -18,6 +19,7 @@ function descargar(nombre, contenido) {
 
 function estadoTexto(v) {
   const e = clasificarViaje(v);
+  if (e === 'deseo') return 'Por descubrir';
   if (e === 'actual') return 'De viaje ahora';
   if (e === 'pasado') return 'Viaje vivido';
   const d = diasPara(v.fechaInicio);
@@ -42,18 +44,24 @@ export async function montar(root, params, app) {
     hero.setAttribute('style', portadaEstilo(v));
     $('#heroEstado', root).innerHTML = `${banderas(paisesDeViaje(v))} <span>${estadoTexto(v)}</span>`;
     $('#heroNombre', root).textContent = v.nombre;
-    $('#heroFechas', root).textContent = `${rangoFechas(v.fechaInicio, v.fechaFin)} · ${diasEntre(v.fechaInicio, v.fechaFin).length} días`;
+    $('#heroFechas', root).textContent =
+      clasificarViaje(v) === 'deseo'
+        ? paisesDeViaje(v).map((p) => pais(p).nombre).join(' · ') || 'Sin fechas'
+        : `${rangoFechas(v.fechaInicio, v.fechaFin)} · ${diasEntre(v.fechaInicio, v.fechaFin).length} días`;
   };
 
   ctx.pintar = async () => {
     if (!ctx.viaje) return;
+    const deseo = clasificarViaje(ctx.viaje) === 'deseo';
+    $$('#subpestanas button', root).forEach((b) => (b.hidden = deseo && !['resumen', 'ideas'].includes(b.dataset.sub)));
+    if (deseo && !['resumen', 'ideas'].includes(ctx.sub)) ctx.sub = 'resumen';
     pintarHero();
     $$('#subpestanas button', root).forEach((b) => b.classList.toggle('activa', b.dataset.sub === ctx.sub));
     const fab = $('#fab', root);
     fab.hidden = ctx.sub === 'costes';
     fab.onclick = () => {
       const base = { ideas: { estado: 'idea' }, logistica: { tipo: 'transporte', estado: 'planificado', fecha: ctx.viaje.fechaInicio } };
-      hojaElemento(ctx, base[ctx.sub] || { estado: 'planificado', fecha: ctx.viaje.fechaInicio });
+      hojaElemento(ctx, deseo ? { estado: 'idea' } : base[ctx.sub] || { estado: 'planificado', fecha: ctx.viaje.fechaInicio });
     };
     modulos[ctx.sub] ||= await import(`./viaje-${ctx.sub}.js`);
     const scroll = window.scrollY;

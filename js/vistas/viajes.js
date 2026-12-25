@@ -36,7 +36,8 @@ function menuMas(ctx) {
   const c = abrirHoja(`
     <h2 class="hoja-titulo">Añadir un viaje</h2>
     <div class="menu-opciones">
-      <button type="button" class="opcion" data-op="nuevo">${icono('mas')}<span><strong>Desde cero</strong><small>Nombre, fechas y etapas</small></span></button>
+      <button type="button" class="opcion" data-op="nuevo">${icono('calendario')}<span><strong>Viaje con fechas</strong><small>Itinerario cerrado o por cerrar</small></span></button>
+      <button type="button" class="opcion" data-op="deseo">${icono('globo')}<span><strong>Viaje por descubrir</strong><small>Un sueño: país y algún sitio, sin fechas</small></span></button>
       <button type="button" class="opcion" data-op="importar">${icono('subir')}<span><strong>Importar</strong><small>Boceto de Copilot (JSON) o Excel antiguo</small></span></button>
       <button type="button" class="opcion" data-op="ejemplo">${icono('estrella')}<span><strong>Viaje de ejemplo</strong><small>Fuerteventura y La Gomera</small></span></button>
     </div>
@@ -45,7 +46,8 @@ function menuMas(ctx) {
     (b) =>
       (b.onclick = () => {
         const op = b.dataset.op;
-        if (op === 'nuevo') hojaViaje(null, { alGuardar: (v) => ctx.ir(`#/viaje/${v.id}/resumen`) });
+        if (op === 'nuevo' || op === 'deseo')
+          hojaViaje(null, { tipo: op === 'deseo' ? 'deseo' : 'fechas', alGuardar: (v) => ctx.ir(`#/viaje/${v.id}/resumen`) });
         if (op === 'importar') (cerrarHoja(), ctx.ir('#/importar'));
         if (op === 'ejemplo') (cerrarHoja(), cargarEjemplo(ctx));
       }),
@@ -89,6 +91,17 @@ function tarjetaPasada(v) {
   </a>`;
 }
 
+function tarjetaDeseo(v) {
+  const lugares = (v.etapas || []).map((e) => esc(e.nombre)).join(' · ');
+  return `<a class="tarjeta-deseo" href="#/viaje/${v.id}/resumen">
+    <div class="${portadaClase(v)}" style="${portadaEstilo(v)}"><span class="portada-banderas">${banderas(paisesDeViaje(v))}</span></div>
+    <div class="tarjeta-pasada-texto">
+      <strong>${esc(v.nombre)}</strong>
+      <small>${lugares || 'Sin etapas todavía'}</small>
+    </div>
+  </a>`;
+}
+
 export async function montar(root, _params, ctx) {
   $('#btnInicio', root).innerHTML = icono('arriba');
   $('#btnInicio', root).onclick = () => ctx.ir('#/inicio');
@@ -96,19 +109,25 @@ export async function montar(root, _params, ctx) {
   $('#btnMas', root).onclick = () => menuMas(ctx);
 
   const viajes = await ctx.datos.listViajes();
+  $('#btnMapa .acceso-mapa-globo', root).innerHTML = icono('globo');
   const proximos = viajes
-    .filter((v) => clasificarViaje(v) !== 'pasado')
+    .filter((v) => ['proximo', 'actual'].includes(clasificarViaje(v)))
     .sort((a, b) => a.fechaInicio.localeCompare(b.fechaInicio));
   const pasados = viajes.filter((v) => clasificarViaje(v) === 'pasado');
+  const deseos = viajes.filter((v) => clasificarViaje(v) === 'deseo');
 
-  const paises = new Set(viajes.flatMap(paisesDeViaje));
+  const paises = new Set(viajes.filter((v) => clasificarViaje(v) !== 'deseo').flatMap(paisesDeViaje));
   const diasViajados = pasados.reduce((s, v) => s + diasEntre(v.fechaInicio, v.fechaFin).length, 0);
   $('#cifras', root).innerHTML = `
     <div class="cifra"><strong>${viajes.length}</strong><span>viajes</span></div>
     <div class="cifra"><strong>${paises.size}</strong><span>países</span></div>
     <div class="cifra"><strong>${diasViajados}</strong><span>días viajados</span></div>`;
 
+  $('#bloqueDeseos', root).hidden = !deseos.length;
+  $('#deseos', root).innerHTML = deseos.map(tarjetaDeseo).join('');
+
   if (!viajes.length) {
+    $('#btnMapa', root).hidden = true;
     $('#bloqueProximos', root).hidden = true;
     $('#bloquePasados', root).hidden = true;
     $('#vacio', root).innerHTML = `<div class="vacio vacio--grande">

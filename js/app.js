@@ -5,6 +5,7 @@
 //   #/viajes            → lista de viajes
 //   #/viaje/<id>/<sub>  → ficha del viaje (sub: resumen, plan, logistica, ideas, costes)
 //   #/importar          → importar boceto / Excel
+//   #/mapa              → mapamundi 3D
 import { firebaseConfigurado } from './config.js';
 import * as datos from './datos.js';
 import { aviso, esc } from './ui.js';
@@ -34,7 +35,7 @@ async function navegar() {
   let { nombre, params } = leerRuta();
   if (!ctx.usuario && nombre !== 'acceso') nombre = 'acceso';
   if (ctx.usuario && nombre === 'acceso') nombre = 'inicio';
-  const permitidas = ['acceso', 'inicio', 'viajes', 'viaje', 'importar'];
+  const permitidas = ['acceso', 'inicio', 'viajes', 'viaje', 'importar', 'mapa'];
   if (!permitidas.includes(nombre)) nombre = 'inicio';
 
   try {

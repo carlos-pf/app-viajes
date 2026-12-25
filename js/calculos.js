@@ -175,7 +175,9 @@ export function totalesViaje(elementos, viaje, campo = 'coste') {
   return { total, porCategoria, porEtapa, porDia, dias };
 }
 
+/** 'deseo' (aspiracional, sin fechas), 'proximo', 'actual' o 'pasado'. */
 export function clasificarViaje(viaje) {
+  if (viaje.tipo === 'deseo' || !viaje.fechaInicio || !viaje.fechaFin) return 'deseo';
   const hoy = hoyIso();
   if (viaje.fechaFin < hoy) return 'pasado';
   if (viaje.fechaInicio > hoy) return 'proximo';

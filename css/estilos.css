@@ -1979,3 +1979,136 @@ button {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* =========================================================
+   MAPAMUNDI Y VIAJES POR DESCUBRIR
+   ========================================================= */
+.acceso-mapa {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 0.9rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radio);
+  text-decoration: none;
+  color: #fff;
+  background:
+    radial-gradient(60% 90% at 90% 20%, rgba(242, 184, 75, 0.45), transparent 70%),
+    linear-gradient(135deg, #2e6f95, #1f4f6d);
+  box-shadow: var(--sombra);
+  transition: transform 0.2s var(--suave);
+}
+.acceso-mapa:hover {
+  transform: translateY(-2px);
+}
+.acceso-mapa-globo .ico {
+  width: 34px;
+  height: 34px;
+  animation: girarSuave 12s linear infinite;
+}
+@keyframes girarSuave {
+  to {
+    transform: rotateY(360deg);
+  }
+}
+.acceso-mapa span:last-child {
+  display: grid;
+}
+.acceso-mapa strong {
+  font-family: var(--letra-titulo);
+  font-size: 1.1rem;
+}
+.acceso-mapa small {
+  opacity: 0.85;
+}
+.fila-deseos {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 0.4rem;
+}
+.tarjeta-deseo {
+  flex: 0 0 160px;
+  text-decoration: none;
+  background: var(--tarjeta);
+  border-radius: var(--radio-s);
+  overflow: hidden;
+  box-shadow: var(--sombra);
+  border: 1.5px dashed var(--sol);
+}
+.tarjeta-deseo .portada {
+  height: 84px;
+}
+.mapa {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+.cabecera--flotante {
+  position: absolute;
+  inset: max(1rem, env(safe-area-inset-top)) 1.1rem auto;
+  z-index: 2;
+}
+.globo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  z-index: 0;
+}
+.leyenda {
+  position: absolute;
+  left: 50%;
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.9rem;
+  padding: 0.6rem 1rem;
+  border-radius: 999px;
+  background: rgba(255, 253, 249, 0.88);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--sombra);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  z-index: 2;
+}
+.leyenda-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.leyenda-item i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+.globo-etiqueta {
+  background: var(--tarjeta);
+  color: var(--tinta);
+  padding: 0.35rem 0.7rem;
+  border-radius: 10px;
+  box-shadow: var(--sombra);
+  font: 600 0.85rem var(--letra);
+  display: grid;
+}
+.globo-etiqueta small {
+  font-weight: 400;
+  color: var(--tinta-suave);
+}
+.ficha-pais {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  text-align: center;
+}
+.ficha-pais-bandera {
+  font-size: 3rem;
+  line-height: 1;
+}
+a.opcion {
+  text-decoration: none;
+}

@@ -11,6 +11,7 @@ import {
   formatoEuros,
   hoyIso,
   porReservar,
+  clasificarViaje,
 } from '../calculos.js';
 
 function ruta(viaje) {
@@ -62,7 +63,30 @@ function proxima(viaje, els) {
   return plan.find((e) => e.fecha >= hoy) || null;
 }
 
+function pintarDeseo(cont, ctx) {
+  const { viaje, elementos: els } = ctx;
+  const paises = [...new Set([...(viaje.paises || []), ...(viaje.etapas || []).map((e) => e.pais)].filter(Boolean))];
+  const ideas = els.filter((e) => e.estado === 'idea').length;
+  cont.innerHTML = `
+    <section class="bloque bloque--destacado">
+      <h2 class="bloque-titulo">${icono('globo')}Un viaje por descubrir</h2>
+      <p class="suave">Aún sin fechas. Id guardando ideas y, cuando lo tengáis claro, convertidlo en viaje con fechas.</p>
+      <button type="button" class="btn btn--bloque" id="aFechas">${icono('calendario')}Ya tenemos fechas</button>
+    </section>
+    <section class="bloque">
+      <h2 class="bloque-titulo">${icono('mapa')}Dónde</h2>
+      <div class="chips">${paises.map((p) => `<span class="chip">${pais(p).bandera} ${esc(pais(p).nombre)}</span>`).join('') || '<span class="suave">Sin país todavía</span>'}</div>
+      ${(viaje.etapas || []).length ? `<div style="margin-top:.9rem">${ruta(viaje)}</div>` : ''}
+    </section>
+    <div class="kpis">
+      <div class="kpi">${icono('idea')}<strong>${ideas}</strong><span>ideas</span></div>
+      <div class="kpi">${icono('ruta')}<strong>${(viaje.etapas || []).length}</strong><span>lugares</span></div>
+    </div>`;
+  $('#aFechas', cont).onclick = () => hojaViaje(viaje, { tipo: 'fechas' });
+}
+
 export function pintar(cont, ctx) {
+  if (clasificarViaje(ctx.viaje) === 'deseo') return pintarDeseo(cont, ctx);
   const { viaje, elementos: els } = ctx;
   const sig = proxima(viaje, els);
   const pend = porReservar(els).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));

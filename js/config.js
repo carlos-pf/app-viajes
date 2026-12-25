@@ -15,18 +15,18 @@
 //    guarda sus propios datos y no se comparten.
 //    No son contraseñas: es normal que se vean en una web pública.
 export const firebaseConfig = {
-  apiKey: '',
-  authDomain: '',
-  projectId: '',
-  storageBucket: '',
-  messagingSenderId: '',
-  appId: '',
+  apiKey: "AIzaSyCVX1DbyD8GXAIo-ly4Iv8oDwdZp7gsfEw",
+  authDomain: "viajes-pareja-cp.firebaseapp.com",
+  projectId: "viajes-pareja-cp",
+  storageBucket: "viajes-pareja-cp.firebasestorage.app",
+  messagingSenderId: "437745430369",
+  appId: "1:437745430369:web:6f700c3666949635bf9f20",
 };
 
 // 2) CORREOS QUE PUEDEN ENTRAR EN LA APP
 //    Vuestras cuentas de Google, en minúsculas y separadas por coma.
 //    Tienen que ser LOS MISMOS que pongas en el archivo firestore.rules.
-export const emailsPermitidos = ['correo1@ejemplo.com', 'correo2@ejemplo.com'];
+export const emailsPermitidos = ['carlospintor1997@gmail.com', 'javier.baron.fernandez90@gmail.com'];
 
 // ---------------------------------------------------------------------
 //  A partir de aquí no hace falta tocar nada.

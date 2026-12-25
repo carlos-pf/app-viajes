@@ -1,0 +1,1072 @@
+{
+  "formato": "boceto-viaje",
+  "version": 1,
+  "viaje": {
+    "nombre": "La Palma 2026",
+    "fechaInicio": "2026-01-08",
+    "fechaFin": "2026-01-14",
+    "viajeros": 2,
+    "moneda": "EUR",
+    "pais": "ES",
+    "notas": {
+      "clima": "En el Roque de los Muchachos hace frío: llevar abrigo",
+      "otros": "Presupuesto estimado: ~906 € por persona"
+    }
+  },
+  "etapas": [
+    {
+      "clave": "la-palma",
+      "nombre": "La Palma",
+      "pais": "ES",
+      "fechaInicio": "2026-01-08",
+      "fechaFin": "2026-01-14",
+      "resumen": "Base en Santa Cruz de La Palma con coche: senderismo, volcanes, observatorio y playas"
+    }
+  ],
+  "elementos": [
+    {
+      "tipo": "transporte",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-08",
+      "franja": "mañana",
+      "titulo": "Vuelo Madrid → La Palma",
+      "hora": "11:25",
+      "ubicacion": "MAD → SPC",
+      "coste": 93.14,
+      "reserva": "reservado",
+      "notas": "Llegada 13:30. Equipaje incluido",
+      "recomendadoPor": "Excel Vacaciones SPC",
+      "unidadCoste": "pp"
+    },
+    {
+      "tipo": "transporte",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-14",
+      "franja": "mediodía",
+      "titulo": "Vuelo La Palma → Madrid",
+      "hora": "14:00",
+      "ubicacion": "SPC → MAD",
+      "coste": 70.6,
+      "reserva": "reservado",
+      "notas": "Llegada 17:50. Equipaje incluido",
+      "enlaces": [
+        {
+          "etiqueta": "Mapa",
+          "url": "https://maps.app.goo.gl/vzMyYy5pDNjexzRM6",
+          "clase": "mapa"
+        }
+      ],
+      "recomendadoPor": "Excel Vacaciones SPC",
+      "unidadCoste": "pp"
+    },
+    {
+      "tipo": "coche",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-08",
+      "titulo": "Coche de alquiler",
+      "fechaFin": "2026-01-14",
+      "hora": "13:30",
+      "ubicacion": "Aeropuerto SPC",
+      "coste": 245.91,
+      "unidadCoste": "total",
+      "reserva": "reservado",
+      "notas": "Alquiler 180,99 € + gasolina estimada 64,92 €. Sin seguro. Devolución 14/01 a las 13:00",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "alojamiento",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-08",
+      "titulo": "Residencia militar LPA",
+      "fechaFin": "2026-01-14",
+      "ubicacion": "C/ Pintor Francisco Concepción, 15 Bajo-C, 38700, Santa Cruz de La Palma",
+      "coste": 420,
+      "unidadCoste": "total",
+      "reserva": "reservado",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-08",
+      "franja": "mañana",
+      "titulo": "Llegada a SPC",
+      "descripcion": "Llegada a SPC, recogida del coche y asentamiento en el apartamento",
+      "ubicacion": "SPC",
+      "notas": "Llegada a las 13:30, recogida de coche e ir al alojamiento a dejar equipaje",
+      "enlaces": [
+        {
+          "etiqueta": "Mapa",
+          "url": "https://maps.app.goo.gl/1ASfUod5JMSi8XGB9",
+          "clase": "mapa"
+        }
+      ],
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-08",
+      "franja": "tarde",
+      "titulo": "Playa de los Cancajos",
+      "descripcion": "Paseo marítimo tranquilo cerca del aeropuerto",
+      "ubicacion": "Breña Baja",
+      "notas": "Paseo marítimo",
+      "enlaces": [
+        {
+          "etiqueta": "Mapa",
+          "url": "https://maps.app.goo.gl/PyPwikSXX6pHyo7d7",
+          "clase": "mapa"
+        }
+      ],
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-08",
+      "franja": "tarde",
+      "titulo": "Visita a SPC",
+      "descripcion": "Visita de la capital",
+      "ubicacion": "SPC",
+      "notas": "Solo hay free tours por la mañana (10:30)",
+      "enlaces": [
+        {
+          "etiqueta": "Free tour",
+          "url": "https://lapalmafreetours.com/project/casco-historico-de-santa-cruz-de-la-palma/",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "Mapa",
+          "url": "https://maps.app.goo.gl/NHzRFDrsGbr96iGP7",
+          "clase": "mapa"
+        }
+      ],
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-09",
+      "franja": "mañana",
+      "titulo": "Roque de los Muchachos",
+      "descripcion": "Punto más alto de la isla y observatorios astronómicos",
+      "ubicacion": "Garafía / El Paso",
+      "notas": "Imprescindible: consultar webcams antes de subir. Carretera con muchas curvas. Llevar abrigo. Hay sendero corto (30')",
+      "enlaces": [
+        {
+          "etiqueta": "Mapa",
+          "url": "https://maps.app.goo.gl/Lv9frMJh5MEcpwYT6",
+          "clase": "mapa"
+        }
+      ],
+      "condicional": true,
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-09",
+      "franja": "mañana",
+      "titulo": "Observatorio",
+      "descripcion": "Visita al observatorio",
+      "ubicacion": "Garafía / El Paso",
+      "notas": "Según el día hay que mirar un proveedor u otro",
+      "enlaces": [
+        {
+          "etiqueta": "Adastra",
+          "url": "https://www.adastralapalma.com/tours-es/visitas-%20observatorio/",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "Asterark",
+          "url": "https://asterark.com/visit-the-observatories/?lang=en#1",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "Guías Starlight",
+          "url": "https://fundacionstarlight.org/noticias/noticias/113-guias-starlight-habilitados-para-realizar-visitas-en-el-orm.html",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "Mapa",
+          "url": "https://maps.app.goo.gl/imiY6TVZA9dU51vx5",
+          "clase": "mapa"
+        }
+      ],
+      "coste": 20,
+      "reserva": "por-reservar",
+      "recomendadoPor": "Excel Vacaciones SPC",
+      "unidadCoste": "pp"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-09",
+      "franja": "tarde",
+      "titulo": "Porís de Candelaria",
+      "descripcion": "Pueblo \"cueva\" de pescadores encajado en la roca",
+      "ubicacion": "Tijarafe (Noroeste)",
+      "notas": "Carretera de bajada muy estrecha y empinada. Si no, aparcar arriba y bajar andando",
+      "enlaces": [
+        {
+          "etiqueta": "Mapa",
+          "url": "https://maps.app.goo.gl/zgTEUEt1RLmCg7eZ8",
+          "clase": "mapa"
+        }
+      ],
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-09",
+      "franja": "tarde",
+      "titulo": "Playa (por decidir)",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-09",
+      "franja": "noche",
+      "titulo": "Tour Astronómico",
+      "descripcion": "Tour astronómico",
+      "ubicacion": "SPC",
+      "notas": "Comienza a las 20:00 y dura 4h; se puede cancelar por condiciones atmosféricas",
+      "enlaces": [
+        {
+          "etiqueta": "La Palma Stars",
+          "url": "https://lapalmastars.com/tours/tour-astronomico-observacion-estrellas/",
+          "clase": "web"
+        }
+      ],
+      "coste": 35,
+      "reserva": "por-reservar",
+      "condicional": true,
+      "recomendadoPor": "Excel Vacaciones SPC",
+      "unidadCoste": "pp"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-10",
+      "franja": "mañana",
+      "titulo": "Cubo de la Galga",
+      "descripcion": "Senderismo en bosque de laurisilva",
+      "ubicacion": "La Galga",
+      "notas": "Buscar ruta de 5 km",
+      "enlaces": [
+        {
+          "etiqueta": "Mapa",
+          "url": "https://maps.app.goo.gl/wn7k7tSJ7mdoBJmPA",
+          "clase": "mapa"
+        }
+      ],
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-10",
+      "franja": "mañana",
+      "titulo": "Ruta de los Tilos",
+      "descripcion": "Bosque de los Tilos y cascada",
+      "ubicacion": "La Galga",
+      "notas": "Preguntar en el Centro de Visitantes (3 rutas, de 10' a 6 km). Abre de 9:00 a 18:00 todos los días",
+      "enlaces": [
+        {
+          "etiqueta": "Mapa",
+          "url": "https://maps.app.goo.gl/3AdrUCzaNYxe9NfJ7",
+          "clase": "mapa"
+        }
+      ],
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-10",
+      "franja": "tarde",
+      "titulo": "Charco Azul",
+      "descripcion": "Piscinas naturales",
+      "ubicacion": "San Andrés y Sauces",
+      "enlaces": [
+        {
+          "etiqueta": "Mapa",
+          "url": "https://maps.app.goo.gl/3DGpqL4Vy1SaD2s48",
+          "clase": "mapa"
+        }
+      ],
+      "condicional": true,
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-10",
+      "franja": "tarde",
+      "titulo": "Piscinas Naturales de La Fajana",
+      "descripcion": "Acceso fácil en coche, parking pequeño. Rocas / fondo marino",
+      "ubicacion": "Norte (Barlovento)",
+      "condicional": true,
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-10",
+      "franja": "tarde",
+      "titulo": "Playa Puerto Espíndola",
+      "descripcion": "Snorkel en Puerto Espíndola",
+      "ubicacion": "San Andrés y Sauces",
+      "notas": "Playa para hacer snorkel",
+      "enlaces": [
+        {
+          "etiqueta": "Mapa",
+          "url": "https://maps.app.goo.gl/q15FAbAsh41qpCWS7",
+          "clase": "mapa"
+        }
+      ],
+      "condicional": true,
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-10",
+      "franja": "tarde",
+      "titulo": "Playa de los Nogales",
+      "descripcion": "Playa salvaje de arena negra y acantilados gigantes",
+      "ubicacion": "Puntallana",
+      "notas": "Ir con marea baja. Muchas escaleras. Corrientes fuertes, baño con precaución",
+      "enlaces": [
+        {
+          "etiqueta": "Mapa",
+          "url": "https://maps.app.goo.gl/ESe5Bcf5rdhRwpST9",
+          "clase": "mapa"
+        }
+      ],
+      "condicional": true,
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-11",
+      "franja": "mañana",
+      "titulo": "Ruta Caldera del Taburiente",
+      "descripcion": "Ruta emblemática de La Palma (PR-LP 13), Los Brecitos → Barranco de las Angustias",
+      "ubicacion": "El Paso",
+      "notas": "Duración 6h. Taxi 4x4 desde La Viña hasta Los Brecitos (previa reserva). Parking de La Cumbrecita requiere reserva online",
+      "enlaces": [
+        {
+          "etiqueta": "Excursión organizada",
+          "url": "https://www.islabonitatours.com/ruta/senderismo/caminata-caldera-de-taburiente/",
+          "clase": "web"
+        }
+      ],
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-11",
+      "franja": "tarde",
+      "titulo": "Playa Los Nogales o Este",
+      "condicional": true,
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-12",
+      "franja": "mañana",
+      "titulo": "Ruta Volcán Tajogaite",
+      "descripcion": "Visita al nuevo volcán (erupción 2021)",
+      "ubicacion": "El Paso / Tacande",
+      "notas": "De 10:00 a 14:00. Obligatorio guía oficial para la zona de exclusión. Reservar con antelación",
+      "enlaces": [
+        {
+          "etiqueta": "La Palma Natural",
+          "url": "https://www.lapalmanatural.com/nueva-ruta-de-senderismo-al-crater-del-volcan-tajogaite/",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "La Palma Outdoor",
+          "url": "https://lapalmaoutdoor.com/tour/visita-al-nuevo-volcan-de-la-palma/",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "Mapa",
+          "url": "https://maps.app.goo.gl/FwwHMfWFwgF5FArf7",
+          "clase": "mapa"
+        }
+      ],
+      "coste": 39,
+      "reserva": "por-reservar",
+      "recomendadoPor": "Excel Vacaciones SPC",
+      "unidadCoste": "pp"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-12",
+      "franja": "tarde",
+      "titulo": "Tazacorte Puerto",
+      "descripcion": "Puerto, playa y atardeceres",
+      "ubicacion": "Tazacorte",
+      "notas": "Atardecer",
+      "enlaces": [
+        {
+          "etiqueta": "Mapa",
+          "url": "https://maps.app.goo.gl/NWCs3CvLtS27kDNu7",
+          "clase": "mapa"
+        }
+      ],
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-13",
+      "franja": "mañana",
+      "titulo": "Ruta de los volcanes",
+      "descripcion": "Parque Natural de Cumbre Vieja (Volcán San Antonio, Teneguía...), acaba en Fuencaliente",
+      "ubicacion": "Cumbre Vieja",
+      "notas": "Ruta lineal: dejar el coche al final (Los Canarios o Fuencaliente) y taxi hasta arriba (65 €)",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-13",
+      "franja": "tarde",
+      "titulo": "Salinas",
+      "descripcion": "Salinas marinas y tubos volcánicos",
+      "ubicacion": "Fuencaliente (Sur)",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-13",
+      "franja": "tarde",
+      "titulo": "Caños de Fuego",
+      "descripcion": "Salinas marinas y tubos volcánicos",
+      "ubicacion": "Fuencaliente (Sur)",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-13",
+      "franja": "tarde",
+      "titulo": "Playa del sur (por decidir)",
+      "descripcion": "Playa de Echentive (Volcán Teneguía)",
+      "ubicacion": "Fuencaliente (Sur)",
+      "condicional": true,
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-14",
+      "franja": "mañana",
+      "titulo": "Compras / Playa",
+      "descripcion": "Compras por SPC o algún mercado y/o playa cerca del alojamiento",
+      "ubicacion": "SPC",
+      "notas": "La Recova: mercado municipal de abastos (L-V de 06:00 a 14:00)",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-14",
+      "franja": "mañana",
+      "titulo": "Dejar el apartamento",
+      "descripcion": "Dejar el apartamento a la hora de check-out",
+      "ubicacion": "SPC",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-14",
+      "franja": "mañana",
+      "titulo": "Dejar el coche",
+      "descripcion": "Dejar el coche sobre las 12:15-12:30",
+      "ubicacion": "SPC",
+      "enlaces": [
+        {
+          "etiqueta": "Mapa",
+          "url": "https://maps.app.goo.gl/vzMyYy5pDNjexzRM6",
+          "clase": "mapa"
+        }
+      ],
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "comida",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-08",
+      "franja": "mediodía",
+      "titulo": "El Mesón",
+      "ubicacion": "SPC",
+      "notas": "Sin reserva, no suele haber espera",
+      "enlaces": [
+        {
+          "etiqueta": "Mapa",
+          "url": "https://maps.app.goo.gl/yR64mRAEaginGTvz5",
+          "clase": "mapa"
+        }
+      ],
+      "coste": 15,
+      "recomendadoPor": "Excel Vacaciones SPC",
+      "unidadCoste": "pp"
+    },
+    {
+      "tipo": "comida",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-08",
+      "franja": "noche",
+      "titulo": "Casa Osmunda",
+      "hora": "21:00",
+      "ubicacion": "SPC",
+      "notas": "Reserva 21:00",
+      "enlaces": [
+        {
+          "etiqueta": "Mapa",
+          "url": "https://maps.app.goo.gl/8rrTpvFSDyxrX7mt9",
+          "clase": "mapa"
+        }
+      ],
+      "coste": 30,
+      "reserva": "reservado",
+      "recomendadoPor": "Excel Vacaciones SPC",
+      "unidadCoste": "pp"
+    },
+    {
+      "tipo": "comida",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-09",
+      "franja": "mediodía",
+      "titulo": "La Muralla",
+      "hora": "14:30",
+      "ubicacion": "Tijarafe",
+      "notas": "Reserva 14:30",
+      "enlaces": [
+        {
+          "etiqueta": "Mapa",
+          "url": "https://maps.app.goo.gl/aeYYnhZYQvzwy2YQ6",
+          "clase": "mapa"
+        }
+      ],
+      "coste": 20,
+      "reserva": "reservado",
+      "recomendadoPor": "Excel Vacaciones SPC",
+      "unidadCoste": "pp"
+    },
+    {
+      "tipo": "comida",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-09",
+      "franja": "noche",
+      "titulo": "Bocata",
+      "ubicacion": "SPC",
+      "coste": 10,
+      "recomendadoPor": "Excel Vacaciones SPC",
+      "unidadCoste": "pp"
+    },
+    {
+      "tipo": "comida",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-10",
+      "franja": "mediodía",
+      "titulo": "Restaurante por San Andrés",
+      "hora": "14:30",
+      "ubicacion": "San Andrés y Sauces",
+      "notas": "Reserva 14:30",
+      "enlaces": [
+        {
+          "etiqueta": "Mapa",
+          "url": "https://maps.app.goo.gl/U1RoYzCYa8v9Avn7A",
+          "clase": "mapa"
+        }
+      ],
+      "coste": 30,
+      "reserva": "reservado",
+      "recomendadoPor": "Excel Vacaciones SPC",
+      "unidadCoste": "pp"
+    },
+    {
+      "tipo": "comida",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-10",
+      "franja": "noche",
+      "titulo": "Chipi Chipi",
+      "hora": "21:30",
+      "ubicacion": "SPC",
+      "notas": "Reserva 21:30",
+      "coste": 30,
+      "reserva": "reservado",
+      "recomendadoPor": "Excel Vacaciones SPC",
+      "unidadCoste": "pp"
+    },
+    {
+      "tipo": "comida",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-11",
+      "franja": "mediodía",
+      "titulo": "Bocata",
+      "ubicacion": "SPC",
+      "notas": "Comida de supermercado",
+      "coste": 10,
+      "recomendadoPor": "Excel Vacaciones SPC",
+      "unidadCoste": "pp"
+    },
+    {
+      "tipo": "comida",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-11",
+      "franja": "noche",
+      "titulo": "La Placeta",
+      "hora": "21:30",
+      "ubicacion": "SPC",
+      "notas": "Reserva solicitada vía online (21:30) - abre el lunes",
+      "enlaces": [
+        {
+          "etiqueta": "Mapa",
+          "url": "https://maps.app.goo.gl/gM1faAJtWV81Qq299",
+          "clase": "mapa"
+        }
+      ],
+      "coste": 30,
+      "reserva": "por-reservar",
+      "recomendadoPor": "Excel Vacaciones SPC",
+      "unidadCoste": "pp"
+    },
+    {
+      "tipo": "comida",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-12",
+      "franja": "mediodía",
+      "titulo": "Bocata / Casa",
+      "ubicacion": "Tazacorte",
+      "notas": "Reserva online (14:30) a cancelar: comemos en casa",
+      "enlaces": [
+        {
+          "etiqueta": "Mapa",
+          "url": "https://maps.app.goo.gl/cgTefd1hBNG84yda9",
+          "clase": "mapa"
+        }
+      ],
+      "coste": 30,
+      "recomendadoPor": "Excel Vacaciones SPC",
+      "unidadCoste": "pp"
+    },
+    {
+      "tipo": "comida",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-12",
+      "franja": "noche",
+      "titulo": "Playa Mont",
+      "hora": "21:00",
+      "ubicacion": "Tazacorte",
+      "notas": "Reserva 21:00",
+      "coste": 30,
+      "reserva": "reservado",
+      "recomendadoPor": "Excel Vacaciones SPC",
+      "unidadCoste": "pp"
+    },
+    {
+      "tipo": "comida",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-13",
+      "franja": "mediodía",
+      "titulo": "El Jardín de la Sal",
+      "hora": "14:30",
+      "ubicacion": "Fuencaliente",
+      "notas": "Reserva 14:30",
+      "enlaces": [
+        {
+          "etiqueta": "Mapa",
+          "url": "https://maps.app.goo.gl/GtwLNV28gdk2v3ze7",
+          "clase": "mapa"
+        }
+      ],
+      "coste": 30,
+      "reserva": "reservado",
+      "recomendadoPor": "Excel Vacaciones SPC",
+      "unidadCoste": "pp"
+    },
+    {
+      "tipo": "comida",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-13",
+      "franja": "noche",
+      "titulo": "La Isla de Goya",
+      "ubicacion": "SPC",
+      "notas": "Abre el martes. Barato",
+      "enlaces": [
+        {
+          "etiqueta": "Mapa",
+          "url": "https://maps.app.goo.gl/2VmP17T5iydoxZ7n7",
+          "clase": "mapa"
+        }
+      ],
+      "coste": 30,
+      "reserva": "por-reservar",
+      "recomendadoPor": "Excel Vacaciones SPC",
+      "unidadCoste": "pp"
+    },
+    {
+      "tipo": "comida",
+      "estado": "planificado",
+      "etapa": "la-palma",
+      "fecha": "2026-01-14",
+      "franja": "mediodía",
+      "titulo": "Comida aeropuerto",
+      "ubicacion": "Aeropuerto SPC",
+      "coste": 20,
+      "recomendadoPor": "Excel Vacaciones SPC",
+      "unidadCoste": "pp"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Ruta Pico Birigoyo desde Refugio del Pilar",
+      "descripcion": "Sendero no oficial",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Ruta Pico de la Nieve a Refugio Punta de los Roques",
+      "descripcion": "PR LP 3 desde parking y luego GR 131",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Playa Tazacorte Puerto",
+      "descripcion": "Puerto, playa y atardeceres",
+      "ubicacion": "Tazacorte",
+      "notas": "Zona con más horas de sol. Ideal para cenar pescado y ver el atardecer",
+      "categoria": "playa",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Ron Aldea",
+      "descripcion": "Destilería de ron histórica",
+      "ubicacion": "Sauces",
+      "notas": "Revisar horarios de visita guiada",
+      "coste": 10,
+      "recomendadoPor": "Excel Vacaciones SPC",
+      "unidadCoste": "pp"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Molino de Belmaco",
+      "descripcion": "Parque arqueológico (petroglifos) y artesanía",
+      "ubicacion": "Villa de Mazo",
+      "notas": "Primer yacimiento arqueológico descubierto en Canarias",
+      "coste": 4,
+      "recomendadoPor": "Excel Vacaciones SPC",
+      "unidadCoste": "pp"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Plaza La Glorieta",
+      "descripcion": "Plaza en un pueblo",
+      "ubicacion": "Sur",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Vinos",
+      "descripcion": "Bodega Tamanca o Teneguía",
+      "ubicacion": "Sur",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Spa Princess",
+      "descripcion": "Spa La Palma Princess",
+      "ubicacion": "Fuencaliente",
+      "coste": 20,
+      "enlaces": [
+        {
+          "etiqueta": "Bono spa",
+          "url": "https://bonosvip.com/tenerife/7878-10450-spa-la-palma-princess-fuencaliente.html",
+          "clase": "web"
+        }
+      ],
+      "recomendadoPor": "Excel Vacaciones SPC",
+      "unidadCoste": "pp"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Alquiler de bici",
+      "descripcion": "Alquilar una bici y hacer una ruta",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Barco cetáceos",
+      "descripcion": "Avistamiento de ballenas (raro) y delfines",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Surf Playa de los Nogales",
+      "descripcion": "Única playa donde se ha visto alquiler de material",
+      "ubicacion": "Los Nogales",
+      "notas": "No se encuentran webs ni escuelas",
+      "enlaces": [
+        {
+          "etiqueta": "Artículo",
+          "url": "https://www.princess-hotels.com/blog/surf-en-canarias-mejores-playas/",
+          "clase": "web"
+        }
+      ],
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Playa de Puerto Naos",
+      "descripcion": "Arena negra fina. Acceso fácil, gran aparcamiento",
+      "ubicacion": "Oeste (Los Llanos de Aridane)",
+      "notas": "Playa urbana y familiar, protegida del oleaje",
+      "categoria": "playa",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Playa de Santa Cruz de la Palma",
+      "descripcion": "Arena negra volcánica. Parking de pago o zona azul",
+      "ubicacion": "Este (SPC - Centro)",
+      "notas": "Céntrica y cómoda. Vigilar el oleaje",
+      "coste": 2,
+      "categoria": "playa",
+      "recomendadoPor": "Excel Vacaciones SPC",
+      "unidadCoste": "pp"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Playa de Echentive (Volcán Teneguía)",
+      "descripcion": "Arena negra y callaos",
+      "ubicacion": "Sur (Fuencaliente)",
+      "notas": "Playa virgen, oleaje moderado/fuerte. Más para ver la lava de 1971",
+      "categoria": "playa",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Playa de Puerto de Puntagorda",
+      "descripcion": "Callao y arena negra",
+      "ubicacion": "Noroeste (Puntagorda)",
+      "notas": "Buena si el mar está en calma. Carretera empinada, parking limitado",
+      "categoria": "playa",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Playa La Salemera",
+      "descripcion": "Arena negra y callaos",
+      "ubicacion": "Este (Mazo)",
+      "notas": "Playa de pescadores tranquila. Ideal para comer pescado",
+      "categoria": "playa",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Charco de Las Varas (Piscinas)",
+      "descripcion": "Piscinas naturales rústicas",
+      "ubicacion": "Norte (Garafía)",
+      "notas": "Requiere marea adecuada. Carretera sinuosa",
+      "categoria": "playa",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Playa de La Zamora Chica",
+      "descripcion": "Arena negra fina",
+      "ubicacion": "Sur (Fuencaliente)",
+      "notas": "Cala pequeña y tranquila",
+      "categoria": "playa",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Playa de El Remo",
+      "descripcion": "Arena negra y callaos",
+      "ubicacion": "Oeste (Los Llanos)",
+      "notas": "Frecuentada por locales. Restaurantes de pescado",
+      "categoria": "playa",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "comida",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Rest. San Andrés",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "comida",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Picnic en ruta",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "comida",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Bodegón Tamanca",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "comida",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Kiosco 7 (Tazacorte)",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "comida",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Snack rápido",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "comida",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Restaurante Balcón de Taburiente",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "comida",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Tasca de Santi",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "comida",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Enriclai",
+      "notas": "Reserva previa",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "comida",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Cena ligera en S/C",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "comida",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Tapeo Calle Real (S/C)",
+      "recomendadoPor": "Excel Vacaciones SPC"
+    },
+    {
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapa": "la-palma",
+      "titulo": "Tour astronómico y picoteo",
+      "enlaces": [
+        {
+          "etiqueta": "Adastra La Palma",
+          "url": "https://www.adastralapalma.com/",
+          "clase": "web"
+        }
+      ],
+      "recomendadoPor": "Excel Vacaciones SPC"
+    }
+  ]
+}

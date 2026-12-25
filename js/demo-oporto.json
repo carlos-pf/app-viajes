@@ -1,0 +1,701 @@
+{
+  "viaje": {
+    "id": "demo-oporto",
+    "nombre": "Oporto 2026",
+    "fechaInicio": "2026-05-01",
+    "fechaFin": "2026-05-03",
+    "viajeros": 2,
+    "moneda": "EUR",
+    "portada": "#1d4ed8",
+    "estado": "planificando",
+    "etapas": [
+      {
+        "id": "oporto",
+        "nombre": "Oporto y alrededores",
+        "fechaInicio": "2026-05-01",
+        "fechaFin": "2026-05-03",
+        "color": "#2563eb",
+        "resumen": "Fin de semana: centro, Gaia y Foz"
+      }
+    ],
+    "notasDia": {}
+  },
+  "elementos": [
+    {
+      "id": "6746c6c8-6dd8-4c64-a74a-ef45ba901b3f",
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-01",
+      "franja": "mañana",
+      "titulo": "Traslado aeropuerto → centro",
+      "descripcion": "Llegada a Oporto y desplazamiento al centro para dejar maletas.",
+      "ubicacion": "Aeropuerto",
+      "coste": 2.3,
+      "unidadCoste": "pp",
+      "notas": "Metro línea E o validación contactless Z4. Prever ~35 min de trayecto.",
+      "enlaces": [
+        {
+          "etiqueta": "Enlace",
+          "url": "https://andante.pt/en/purchase/visa-mastercard/",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "Enlace",
+          "url": "https://www.google.com/maps/search/?api=1&query=Francisco+Sa+Carneiro+Airport+to+Trindade+Porto",
+          "clase": "mapa"
+        }
+      ]
+    },
+    {
+      "id": "720adc62-aed2-49f5-ac02-5f03f5531fbf",
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-01",
+      "franja": "mañana",
+      "titulo": "Free tour centro histórico",
+      "descripcion": "Recorrido por Clérigos, Lello, Universidad, São Bento, Sé y casco histórico.",
+      "ubicacion": "Centro",
+      "coste": 10.0,
+      "unidadCoste": "pp",
+      "notas": "Reservar plaza. Aportación voluntaria. Llegar 10 min antes al punto de encuentro.. 11am",
+      "enlaces": [
+        {
+          "etiqueta": "Enlace",
+          "url": "https://www.google.com/maps/search/?api=1&query=Centro+Portugues+de+Fotografia+Porto",
+          "clase": "mapa"
+        }
+      ]
+    },
+    {
+      "id": "f2d444c0-df1b-47ae-8557-824862766a7a",
+      "tipo": "comida",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-01",
+      "franja": "mediodía",
+      "titulo": "Comida",
+      "descripcion": null,
+      "ubicacion": "Centro",
+      "coste": 0.0,
+      "unidadCoste": "pp",
+      "notas": null,
+      "enlaces": []
+    },
+    {
+      "id": "1dd2a9de-47ea-43bc-b501-37043549603a",
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-01",
+      "franja": "mediodía",
+      "titulo": "Check-in / descanso",
+      "descripcion": "Dejar maletas, check-in si procede y breve pausa tras el free tour.",
+      "ubicacion": "Centro",
+      "coste": 0.0,
+      "unidadCoste": "pp",
+      "notas": "Confirmar consigna o early luggage drop con el alojamiento.",
+      "enlaces": []
+    },
+    {
+      "id": "9b4087f4-ea9d-4617-bedd-3b160d3b2a31",
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-01",
+      "franja": "tarde",
+      "titulo": "Palácio da Bolsa",
+      "descripcion": "Visita guiada al histórico palacio de la Bolsa de Oporto.",
+      "ubicacion": "Ribeira",
+      "coste": 14.0,
+      "unidadCoste": "pp",
+      "notas": "Las visitas son guiadas y obligatorias; duración aprox. 30 min.",
+      "enlaces": [
+        {
+          "etiqueta": "Enlace",
+          "url": "https://palaciodabolsa.com/en/tourism/",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "Enlace",
+          "url": "https://www.google.com/maps/search/?api=1&query=Palacio+da+Bolsa+Porto",
+          "clase": "mapa"
+        }
+      ]
+    },
+    {
+      "id": "0bf6ca4b-888f-4078-b323-bed8ae4d8613",
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-01",
+      "franja": "tarde",
+      "titulo": "Igreja de São Francisco",
+      "descripcion": "Iglesia gótica con interior barroco dorado y catacumbas.",
+      "ubicacion": "Ribeira",
+      "coste": 9.0,
+      "unidadCoste": "pp",
+      "notas": "Muy cerca del Palácio da Bolsa; visita corta y muy visual.",
+      "enlaces": [
+        {
+          "etiqueta": "Enlace",
+          "url": "https://visitporto.travel/en-GB/poi/5cd04b44f979e00001d9a7ef",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "Enlace",
+          "url": "https://www.google.com/maps/search/?api=1&query=Igreja+de+Sao+Francisco+Porto",
+          "clase": "mapa"
+        }
+      ]
+    },
+    {
+      "id": "d77bfe43-726f-4bda-a96b-25d9db8b04c4",
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-01",
+      "franja": "tarde",
+      "titulo": "Casa do Infante",
+      "descripcion": "Espacio histórico con restos romanos, antigua alfándega y Casa da Moeda.",
+      "ubicacion": "Ribeira",
+      "coste": 4.0,
+      "unidadCoste": "pp",
+      "notas": "Cierra a las 17:30; conviene no retrasarse.",
+      "enlaces": [
+        {
+          "etiqueta": "Enlace",
+          "url": "https://visitporto.travel/en-GB/poi/5cd04b4af979e000013ddccf",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "Enlace",
+          "url": "https://www.google.com/maps/search/?api=1&query=Casa+do+Infante+Porto",
+          "clase": "mapa"
+        }
+      ]
+    },
+    {
+      "id": "6ea8e5a8-56cb-4065-a3e0-6bd2265004ab",
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-01",
+      "franja": "tarde",
+      "titulo": "Paseo por Cais da Ribeira",
+      "descripcion": "Paseo tranquilo por la ribera del Duero y aperitivo con vistas.",
+      "ubicacion": "Ribeira",
+      "coste": 0.0,
+      "unidadCoste": "pp",
+      "notas": "Bloque exterior y flexible; ideal para fotos y ambiente.",
+      "enlaces": [
+        {
+          "etiqueta": "Enlace",
+          "url": "https://visitporto.travel/en-GB/city",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "Enlace",
+          "url": "https://www.google.com/maps/search/?api=1&query=Cais+da+Ribeira+Porto",
+          "clase": "mapa"
+        }
+      ]
+    },
+    {
+      "id": "82814f00-4c8a-469e-8149-40f772a5d0ec",
+      "tipo": "comida",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-01",
+      "franja": "noche",
+      "titulo": "Cena Centro",
+      "descripcion": null,
+      "ubicacion": "Centro",
+      "coste": 0.0,
+      "unidadCoste": "pp",
+      "notas": null,
+      "enlaces": []
+    },
+    {
+      "id": "0091d156-5ad3-4889-868f-628be2952534",
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-02",
+      "franja": "mañana",
+      "titulo": "Mercado do Bolhão",
+      "descripcion": "Visita al mercado histórico para ambiente local y parada gastronómica.",
+      "ubicacion": "Baixa",
+      "coste": 0.0,
+      "unidadCoste": "pp",
+      "notas": "Buen momento para café, pastel de nata o compra gourmet.",
+      "enlaces": [
+        {
+          "etiqueta": "Enlace",
+          "url": "https://visitporto.travel/en-GB/attraction/food-wine",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "Enlace",
+          "url": "https://www.google.com/maps/search/?api=1&query=Mercado+do+Bolhao+Porto",
+          "clase": "mapa"
+        }
+      ]
+    },
+    {
+      "id": "75c43316-a48d-4e93-88d0-2e0b8576f6a7",
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-02",
+      "franja": "mañana",
+      "titulo": "Rua Santa Catarina + Capela das Almas",
+      "descripcion": "Paseo comercial por la Baixa con parada exterior en la Capela das Almas.",
+      "ubicacion": "Baixa",
+      "coste": 0.0,
+      "unidadCoste": "pp",
+      "notas": "Paseo a pie; no requiere entrada si solo se visita exterior.",
+      "enlaces": [
+        {
+          "etiqueta": "Enlace",
+          "url": "https://visitporto.travel/pt-PT/atracoes/patrimonio",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "Enlace",
+          "url": "https://www.google.com/maps/search/?api=1&query=Capela+das+Almas+Porto",
+          "clase": "mapa"
+        }
+      ]
+    },
+    {
+      "id": "c6e78de5-95fb-4eeb-b154-4ddbc2d98386",
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-02",
+      "franja": "mediodía",
+      "titulo": "Cruce a Gaia",
+      "descripcion": "Desplazamiento a Vila Nova de Gaia para comida y tarde en la ribera.",
+      "ubicacion": "Gaia",
+      "coste": 0.0,
+      "unidadCoste": "pp",
+      "notas": "Comer ya en Gaia para llegar sin prisas a la bodega.",
+      "enlaces": [
+        {
+          "etiqueta": "Enlace",
+          "url": "https://visitporto.travel/poi/5cd04b4ff979e00001f6f74c",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "Enlace",
+          "url": "https://www.google.com/maps/search/?api=1&query=Avenida+Ramos+Pinto+Vila+Nova+de+Gaia",
+          "clase": "mapa"
+        }
+      ]
+    },
+    {
+      "id": "b2c5bb18-a5c7-4c7b-a472-ba92b73ab8ec",
+      "tipo": "comida",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-02",
+      "franja": "mediodía",
+      "titulo": "Comida",
+      "descripcion": null,
+      "ubicacion": "Gaia",
+      "coste": 0.0,
+      "unidadCoste": "pp",
+      "notas": null,
+      "enlaces": []
+    },
+    {
+      "id": "0c6390c6-d205-4158-8686-926c64a82184",
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-02",
+      "franja": "tarde",
+      "titulo": "Ferreira Port Wine and Chocolate Experience",
+      "descripcion": "Visita a bodega con degustación de 3 vinos de Oporto y chocolate.",
+      "ubicacion": "Gaia",
+      "coste": 32.0,
+      "unidadCoste": "pp",
+      "notas": "Reserva ya elegida a las 15:15. Llegar 10-15 min antes.",
+      "enlaces": [
+        {
+          "etiqueta": "Enlace",
+          "url": "https://winetourism.sogrape.com/en/visit/ferreira",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "Enlace",
+          "url": "https://www.google.com/maps/search/?api=1&query=Av.+Ramos+Pinto+70+Vila+Nova+de+Gaia",
+          "clase": "mapa"
+        }
+      ]
+    },
+    {
+      "id": "aca6eb8e-1c4c-44cf-98b3-724b6f857e17",
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-02",
+      "franja": "tarde",
+      "titulo": "Paseo por la ribera de Gaia",
+      "descripcion": "Recorrido por la marginal con vistas a Oporto y al puente Dom Luís I.",
+      "ubicacion": "Gaia",
+      "coste": 0.0,
+      "unidadCoste": "pp",
+      "notas": "Paseo exterior ideal tras la bodega.",
+      "enlaces": [
+        {
+          "etiqueta": "Enlace",
+          "url": "https://visitporto.travel/pt-PT/poi/602bacaf9296f500012abf88",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "Enlace",
+          "url": "https://www.google.com/maps/search/?api=1&query=Cais+de+Gaia+Vila+Nova+de+Gaia",
+          "clase": "mapa"
+        }
+      ]
+    },
+    {
+      "id": "fa91dd32-6bc8-44d9-9d52-aa7fc60df8e0",
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-02",
+      "franja": "tarde",
+      "titulo": "WOW (vistas / copa)",
+      "descripcion": "Parada en WOW para disfrutar del ambiente, terrazas y vistas.",
+      "ubicacion": "Gaia",
+      "coste": 0.0,
+      "unidadCoste": "pp",
+      "notas": "No previsto entrar a museos; usar como parada panorámica y para tomar algo.",
+      "enlaces": [
+        {
+          "etiqueta": "Enlace",
+          "url": "https://visitporto.travel/pt-PT/poi/602bacaf9296f500012abf88",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "Enlace",
+          "url": "https://www.google.com/maps/search/?api=1&query=WOW+Porto+Rua+do+Choupelo+39+Vila+Nova+de+Gaia",
+          "clase": "mapa"
+        }
+      ]
+    },
+    {
+      "id": "0cb7b7f4-c061-44ff-b825-f8f21a43523a",
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-02",
+      "franja": "tarde",
+      "titulo": "Serra do Pilar",
+      "descripcion": "Mirador panorámico sobre Oporto, Gaia y el puente Dom Luís I.",
+      "ubicacion": "Gaia",
+      "coste": 0.0,
+      "unidadCoste": "pp",
+      "notas": "Muy buena opción para atardecer.",
+      "enlaces": [
+        {
+          "etiqueta": "Enlace",
+          "url": "https://visitporto.travel/poi/5cd04b4ff979e00001f6f74c",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "Enlace",
+          "url": "https://www.google.com/maps/search/?api=1&query=Serra+do+Pilar+Vila+Nova+de+Gaia",
+          "clase": "mapa"
+        }
+      ]
+    },
+    {
+      "id": "17612978-b2d7-4817-a34a-be83b32a0415",
+      "tipo": "comida",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-02",
+      "franja": "noche",
+      "titulo": "Cena",
+      "descripcion": null,
+      "ubicacion": "?",
+      "coste": 0.0,
+      "unidadCoste": "pp",
+      "notas": null,
+      "enlaces": []
+    },
+    {
+      "id": "f48b88a5-4c06-403e-a879-1855bd80c755",
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-03",
+      "franja": "mañana",
+      "titulo": "Jardim do Passeio Alegre",
+      "descripcion": "Jardín histórico junto al estuario del Duero.",
+      "ubicacion": "Foz",
+      "coste": 0.0,
+      "unidadCoste": "pp",
+      "notas": "Paseo corto y muy agradable antes de seguir hacia la costa.",
+      "enlaces": [
+        {
+          "etiqueta": "Enlace",
+          "url": "https://visitporto.travel/en-GB/poi/5cd04b48f979e000016c560c",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "Enlace",
+          "url": "https://www.google.com/maps/search/?api=1&query=Jardim+do+Passeio+Alegre+Porto",
+          "clase": "mapa"
+        }
+      ]
+    },
+    {
+      "id": "a478ee22-f19f-4619-84cc-a7716fefa1c0",
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-03",
+      "franja": "mañana",
+      "titulo": "Forte de São João Baptista",
+      "descripcion": "Fortaleza del siglo XVI en la desembocadura del Duero.",
+      "ubicacion": "Foz",
+      "coste": 0.0,
+      "unidadCoste": "pp",
+      "notas": "Parada breve; buen complemento histórico en Foz.",
+      "enlaces": [
+        {
+          "etiqueta": "Enlace",
+          "url": "https://visitporto.travel/en-GB/poi/5cd04b4ef979e00001fe4811",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "Enlace",
+          "url": "https://www.google.com/maps/search/?api=1&query=Forte+de+Sao+Joao+Baptista+Porto",
+          "clase": "mapa"
+        }
+      ]
+    },
+    {
+      "id": "addf5bb7-6baf-436e-883a-b867913f56b5",
+      "tipo": "comida",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-03",
+      "franja": "mediodía",
+      "titulo": "Comida",
+      "descripcion": null,
+      "ubicacion": "Centro",
+      "coste": 0.0,
+      "unidadCoste": "pp",
+      "notas": null,
+      "enlaces": []
+    },
+    {
+      "id": "ac87c65d-596e-42a0-9f59-713be3365286",
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-03",
+      "franja": "mediodía",
+      "titulo": "Pérgola da Foz",
+      "descripcion": "Parada fotográfica junto al mar en un rincón muy romántico.",
+      "ubicacion": "Foz",
+      "coste": 0.0,
+      "unidadCoste": "pp",
+      "notas": "Muy fotogénica; ideal para una parada corta antes de comer.",
+      "enlaces": [
+        {
+          "etiqueta": "Enlace",
+          "url": "https://visitporto.travel/en-GB/poi/5cd04b4ef979e00001fe47e9",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "Enlace",
+          "url": "https://www.google.com/maps/search/?api=1&query=Pergola+da+Foz+Porto",
+          "clase": "mapa"
+        }
+      ]
+    },
+    {
+      "id": "3dc0f5f6-90cb-42bc-b281-e74061985d5d",
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-03",
+      "franja": "tarde",
+      "titulo": "Farolim de Felgueiras",
+      "descripcion": "Paseo hasta el faro en la desembocadura del Duero.",
+      "ubicacion": "Foz",
+      "coste": 0.0,
+      "unidadCoste": "pp",
+      "notas": "Buen punto para fotos y vistas del Atlántico.",
+      "enlaces": [
+        {
+          "etiqueta": "Enlace",
+          "url": "https://visitporto.travel/pt-PT/poi/5cd04b51f979e000019b65b2",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "Enlace",
+          "url": "https://www.google.com/maps/search/?api=1&query=Farolim+de+Felgueiras+Porto",
+          "clase": "mapa"
+        }
+      ]
+    },
+    {
+      "id": "73d2a29a-d15a-4b89-8277-f1155bdbb0e9",
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-03",
+      "franja": "tarde",
+      "titulo": "Paseo costero hasta Praia dos Ingleses",
+      "descripcion": "Paseo final por la costa atlántica.",
+      "ubicacion": "Foz",
+      "coste": 0.0,
+      "unidadCoste": "pp",
+      "notas": "Bloque exterior; ajustar según tiempo y viento.",
+      "enlaces": [
+        {
+          "etiqueta": "Enlace",
+          "url": "https://visitporto.travel/en-GB/poi/5cd04b4bf979e000019390ab",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "Enlace",
+          "url": "https://www.google.com/maps/search/?api=1&query=Praia+dos+Ingleses+Porto",
+          "clase": "mapa"
+        }
+      ]
+    },
+    {
+      "id": "11ad457e-f441-4a6a-9dd1-7ac4f3ecf446",
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-03",
+      "franja": "tarde",
+      "titulo": "Recogida de maletas + traslado al aeropuerto",
+      "descripcion": "Regreso al alojamiento, recogida de equipaje y salida al aeropuerto.",
+      "ubicacion": "Aeropuerto",
+      "coste": 2.3,
+      "unidadCoste": "pp",
+      "notas": "Salir con margen suficiente para el vuelo de las 20:00.",
+      "enlaces": [
+        {
+          "etiqueta": "Enlace",
+          "url": "https://andante.pt/en/purchase/visa-mastercard/",
+          "clase": "web"
+        },
+        {
+          "etiqueta": "Enlace",
+          "url": "https://www.google.com/maps/search/?api=1&query=Trindade+Porto+to+Francisco+Sa+Carneiro+Airport",
+          "clase": "mapa"
+        }
+      ]
+    },
+    {
+      "id": "3b4179c1-dc57-4a3b-b174-dcddfeda5fc8",
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapaId": "oporto",
+      "titulo": "Excursión en Barco 6 puentes",
+      "descripcion": null,
+      "ubicacion": null,
+      "notas": null,
+      "coste": 0,
+      "unidadCoste": "pp",
+      "enlaces": []
+    },
+    {
+      "id": "a815ba26-71c7-47fb-813f-58af9f9c93c1",
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapaId": "oporto",
+      "titulo": "Excursión Amarante/Aveiro/Guimarães/Braga/Coimbra",
+      "descripcion": "En el día el domingo",
+      "ubicacion": null,
+      "notas": null,
+      "coste": 0,
+      "unidadCoste": "pp",
+      "enlaces": []
+    },
+    {
+      "id": "ada9b134-8dbd-451e-b387-cc56575f9512",
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapaId": "oporto",
+      "titulo": "Pastel de nata",
+      "descripcion": null,
+      "ubicacion": null,
+      "notas": null,
+      "coste": 0,
+      "unidadCoste": "pp",
+      "enlaces": []
+    },
+    {
+      "id": "e001aeeb-06a9-475b-a605-9425a54ef613",
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapaId": "oporto",
+      "titulo": "Taller de azulejos",
+      "descripcion": null,
+      "ubicacion": null,
+      "notas": null,
+      "coste": 0,
+      "unidadCoste": "pp",
+      "enlaces": []
+    },
+    {
+      "id": "6c8e018b-9323-47ca-9b78-a427402a8ddb",
+      "tipo": "transporte",
+      "estado": "reservado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-01",
+      "titulo": "MAD → OPO",
+      "origen": "MAD",
+      "destino": "OPO",
+      "medio": "Avión",
+      "hora": null,
+      "horaFin": null,
+      "coste": 49.0,
+      "unidadCoste": "pp",
+      "enlaces": []
+    },
+    {
+      "id": "1e4d9c76-6355-49ea-b618-73b0d6fe9fba",
+      "tipo": "transporte",
+      "estado": "reservado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-03",
+      "titulo": "OPO → MAD",
+      "origen": "OPO",
+      "destino": "MAD",
+      "medio": "Avión",
+      "hora": null,
+      "horaFin": null,
+      "coste": 49.0,
+      "unidadCoste": "pp",
+      "enlaces": []
+    },
+    {
+      "id": "4478999c-40bf-444b-a2b8-0c9cad0e1863",
+      "tipo": "alojamiento",
+      "estado": "reservado",
+      "etapaId": "oporto",
+      "fecha": "2026-05-01",
+      "fechaFin": "2026-05-03",
+      "titulo": "ApartamentsPorto",
+      "ubicacion": "Porto",
+      "coste": 150.0,
+      "unidadCoste": "total",
+      "enlaces": []
+    }
+  ]
+}

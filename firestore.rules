@@ -1,0 +1,31 @@
+// =====================================================================
+//  REGLAS DE SEGURIDAD: el "portero" del almacén de datos.
+//  Dicen que SOLO los correos de la lista pueden ver y cambiar viajes.
+//
+//  Qué hacer (SETUP.md, paso 2.4):
+//   1. Cambia los dos correos de ejemplo por los vuestros, en minúsculas.
+//      Deja las comillas ' ' y la coma que separa los dos correos.
+//   2. Copia TODO este texto y pégalo en Firebase:
+//      Firestore Database > pestaña Reglas > Publicar.
+//   3. Pon los mismos correos en js/config.js.
+// =====================================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function esMiembro() {
+      return request.auth != null
+        && request.auth.token.email in [
+          'correo1@ejemplo.com',
+          'correo2@ejemplo.com'
+        ];
+    }
+
+    match /viajes/{viajeId} {
+      allow read, write: if esMiembro();
+      match /elementos/{elementoId} {
+        allow read, write: if esMiembro();
+      }
+    }
+  }
+}

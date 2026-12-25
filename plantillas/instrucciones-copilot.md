@@ -1,0 +1,58 @@
+# Instrucciones para Copilot: generar un boceto de viaje
+
+Responde **solo** con un bloque JSON válido (sin texto antes ni después), que la app "Viajes en pareja" pueda importar.
+
+## Formato obligatorio
+
+```json
+{
+  "formato": "boceto-viaje",
+  "version": 1,
+  "viaje": {
+    "nombre": "Nombre del viaje",
+    "fechaInicio": "AAAA-MM-DD",
+    "fechaFin": "AAAA-MM-DD",
+    "viajeros": 2,
+    "moneda": "EUR"
+  },
+  "etapas": [
+    {
+      "clave": "id_corto_sin_espacios",
+      "nombre": "Nombre visible",
+      "fechaInicio": "AAAA-MM-DD",
+      "fechaFin": "AAAA-MM-DD",
+      "resumen": "Opcional"
+    }
+  ],
+  "elementos": [ ]
+}
+```
+
+## Campos de cada elemento
+
+| Campo | Valores |
+|-------|---------|
+| `tipo` | `actividad`, `comida`, `transporte`, `alojamiento`, `coche`, `otro` |
+| `estado` | `idea` (sin fecha) o `planificado` (con fecha) |
+| `etapa` | clave de una etapa de la lista |
+| `fecha` | `AAAA-MM-DD` si está planificado |
+| `franja` | `mañana`, `mediodía`, `tarde`, `noche` |
+| `titulo` | obligatorio |
+| `descripcion`, `notas`, `recomendadoPor`, `ubicacion`, `categoria` | opcionales |
+| `coste`, `unidadCoste` (`pp` o `total`) | solo si constan en las fuentes |
+| `enlaces` | `[{ "etiqueta": "...", "url": "https://...", "clase": "web" \| "mapa" \| "reserva" }]` |
+
+## Reglas importantes
+
+1. No inventes precios, horarios ni enlaces que no aparezcan en el material que te paso.
+2. Si no hay fecha clara, usa `"estado": "idea"` y **no** pongas `fecha`.
+3. Usa `planificado` solo cuando la recomendación o el calendario indiquen un día concreto.
+4. `recomendadoPor`: nombre del amigo o fuente (por ejemplo "WhatsApp de Ana", "PDF guía").
+5. Agrupa el viaje en etapas lógicas (ciudades, islas, zonas) con fechas aproximadas si las tengo.
+
+## A continuación te paso
+
+- Fechas del viaje y etapas aproximadas (si las sé)
+- Recomendaciones (texto, listas, mensajes copiados, etc.)
+
+Genera el JSON del boceto.

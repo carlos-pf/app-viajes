@@ -1,0 +1,54 @@
+{
+  "formato": "boceto-viaje",
+  "version": 1,
+  "viaje": {
+    "nombre": "La Gomera 2027",
+    "fechaInicio": "2027-01-02",
+    "fechaFin": "2027-01-12",
+    "viajeros": 2,
+    "moneda": "EUR"
+  },
+  "etapas": [
+    {
+      "clave": "fuerteventura",
+      "nombre": "Fuerteventura",
+      "fechaInicio": "2027-01-02",
+      "fechaFin": "2027-01-06",
+      "resumen": "Primeros días en la isla"
+    },
+    {
+      "clave": "gomera",
+      "nombre": "La Gomera",
+      "fechaInicio": "2027-01-06",
+      "fechaFin": "2027-01-12",
+      "resumen": "Senderismo y pueblos"
+    }
+  ],
+  "elementos": [
+    {
+      "tipo": "actividad",
+      "estado": "idea",
+      "etapa": "gomera",
+      "titulo": "Parque Nacional de Garajonay",
+      "recomendadoPor": "Guía DOCX",
+      "notas": "Reservar con antelación en temporada alta",
+      "enlaces": [
+        {
+          "etiqueta": "Info",
+          "url": "https://www.miteco.gob.es/es/patrimonio-nacional/",
+          "clase": "web"
+        }
+      ]
+    },
+    {
+      "tipo": "actividad",
+      "estado": "planificado",
+      "etapa": "fuerteventura",
+      "fecha": "2027-01-03",
+      "franja": "mañana",
+      "titulo": "Excursión al norte",
+      "coste": 0,
+      "unidadCoste": "pp"
+    }
+  ]
+}

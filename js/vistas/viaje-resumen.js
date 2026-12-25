@@ -1,0 +1,129 @@
+// Subpestaña Resumen: la "ficha de agencia" del viaje.
+import { $, $$, esc, distintivoReserva, enlacesHtml } from '../ui.js';
+import { icono, iconoElemento } from '../iconos.js';
+import { pais } from '../paises.js';
+import { hojaViaje, hojaElemento, NOTAS } from '../hojas.js';
+import {
+  diasEntre,
+  nochesEntre,
+  formatoFecha,
+  totalesViaje,
+  formatoEuros,
+  hoyIso,
+  porReservar,
+} from '../calculos.js';
+
+function ruta(viaje) {
+  return `<ol class="ruta">${(viaje.etapas || [])
+    .map((e) => {
+      const p = pais(e.pais);
+      const noches = e.fechaInicio && e.fechaFin ? nochesEntre(e.fechaInicio, e.fechaFin) : null;
+      return `<li class="ruta-etapa" style="--c:${e.color || 'var(--atlantico)'}">
+        <span class="ruta-punto"></span>
+        <div><strong>${p?.bandera || ''} ${esc(e.nombre)}</strong>
+        <small>${e.fechaInicio ? `${formatoFecha(e.fechaInicio, { day: 'numeric', month: 'short' })} – ${formatoFecha(e.fechaFin, { day: 'numeric', month: 'short' })}` : ''}${noches ? ` · ${noches} noches` : ''}</small></div>
+      </li>`;
+    })
+    .join('')}</ol>`;
+}
+
+function kpis(viaje, els) {
+  const est = totalesViaje(els, viaje, 'coste').total;
+  const real = totalesViaje(els, viaje, 'costeReal').total;
+  const planes = els.filter((e) => e.estado !== 'idea' && e.estado !== 'descartado' && e.tipo !== 'alojamiento').length;
+  const ideas = els.filter((e) => e.estado === 'idea').length;
+  const pend = porReservar(els).length;
+  const k = (ico, valor, txt, clase = '') => `<div class="kpi ${clase}">${icono(ico)}<strong>${valor}</strong><span>${txt}</span></div>`;
+  return `<div class="kpis">
+    ${k('sol', diasEntre(viaje.fechaInicio, viaje.fechaFin).length, 'días')}
+    ${k('ruta', (viaje.etapas || []).length, 'etapas')}
+    ${k('calendario', planes, 'planes')}
+    ${k('idea', ideas, 'ideas')}
+    ${k('cartera', est ? formatoEuros(est, viaje.moneda) : '—', 'estimado pp')}
+    ${k('moneda', real ? formatoEuros(real, viaje.moneda) : '—', 'real pp')}
+    ${k('alerta', pend, 'por reservar', pend ? 'kpi--aviso' : '')}
+  </div>`;
+}
+
+function filaMini(el, viaje) {
+  const cuando = el.fecha ? formatoFecha(el.fecha, { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+  return `<button type="button" class="mini" data-id="${el.id}">
+    <span class="mini-ico">${icono(iconoElemento(el))}</span>
+    <span class="mini-texto"><strong>${esc(el.titulo)}</strong><small>${cuando}${el.hora ? ' · ' + esc(el.hora) : ''}${el.fechaFin && el.tipo === 'alojamiento' ? ` → ${formatoFecha(el.fechaFin, { day: 'numeric', month: 'short' })}` : ''}</small></span>
+    ${distintivoReserva(el)}
+  </button>`;
+}
+
+function proxima(viaje, els) {
+  const hoy = hoyIso();
+  const plan = els
+    .filter((e) => e.fecha && e.estado !== 'idea' && e.estado !== 'descartado' && e.estado !== 'hecho')
+    .sort((a, b) => (a.fecha + (a.hora || '99')).localeCompare(b.fecha + (b.hora || '99')));
+  return plan.find((e) => e.fecha >= hoy) || null;
+}
+
+export function pintar(cont, ctx) {
+  const { viaje, elementos: els } = ctx;
+  const sig = proxima(viaje, els);
+  const pend = porReservar(els).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+  const alojamientos = els.filter((e) => e.tipo === 'alojamiento' && e.estado !== 'descartado' && e.estado !== 'idea').sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+  const vuelos = els.filter((e) => e.tipo === 'transporte' && e.estado !== 'descartado' && e.estado !== 'idea').sort((a, b) => (a.fecha + (a.hora || '')).localeCompare(b.fecha + (b.hora || '')));
+  const notas = viaje.notas || {};
+  const hayNotas = NOTAS.some(([k]) => notas[k]);
+
+  cont.innerHTML = `
+    <section class="bloque">
+      <h2 class="bloque-titulo">${icono('ruta')}La ruta</h2>
+      ${ruta(viaje)}
+    </section>
+
+    ${kpis(viaje, els)}
+
+    ${
+      sig
+        ? `<section class="bloque bloque--destacado">
+            <h2 class="bloque-titulo">${icono('brujula')}Lo siguiente</h2>
+            <div class="siguiente" data-id="${sig.id}">
+              <div class="siguiente-fecha"><strong>${formatoFecha(sig.fecha, { day: 'numeric' })}</strong><span>${formatoFecha(sig.fecha, { month: 'short' })}</span></div>
+              <div><h3>${esc(sig.titulo)}</h3><p>${formatoFecha(sig.fecha, { weekday: 'long' })}${sig.hora ? ' · ' + esc(sig.hora) : sig.franja ? ' · ' + sig.franja : ''}</p>
+              <div class="act-acciones">${enlacesHtml(sig, viaje)}</div></div>
+            </div>
+          </section>`
+        : ''
+    }
+
+    <section class="bloque">
+      <h2 class="bloque-titulo">${icono('alerta')}Pendiente de reservar <span class="contador">${pend.length}</span></h2>
+      ${pend.length ? `<div class="minis">${pend.slice(0, 6).map((e) => filaMini(e, viaje)).join('')}</div>` : '<p class="suave">Todo reservado. ¡Bien!</p>'}
+    </section>
+
+    <section class="bloque">
+      <h2 class="bloque-titulo">${icono('cama')}Dónde dormimos</h2>
+      ${alojamientos.length ? `<div class="minis">${alojamientos.map((e) => filaMini(e, viaje)).join('')}</div>` : '<p class="suave">Aún sin alojamientos.</p>'}
+    </section>
+
+    <section class="bloque">
+      <h2 class="bloque-titulo">${icono('avion')}Vuelos y traslados</h2>
+      ${vuelos.length ? `<div class="minis">${vuelos.map((e) => filaMini(e, viaje)).join('')}</div>` : '<p class="suave">Aún sin transportes.</p>'}
+    </section>
+
+    <section class="bloque">
+      <h2 class="bloque-titulo">${icono('info')}Notas prácticas <button type="button" class="btn-texto" id="editNotas">Editar</button></h2>
+      ${
+        hayNotas
+          ? `<div class="notas">${NOTAS.filter(([k]) => notas[k])
+              .map(([k, ico, t]) => `<div class="nota">${icono(ico)}<div><small>${t}</small><p>${esc(notas[k])}</p></div></div>`)
+              .join('')}</div>`
+          : '<p class="suave">Moneda, enchufes, documentación, clima... Pulsa Editar para añadirlas.</p>'
+      }
+    </section>`;
+
+  $('#editNotas', cont).onclick = () => hojaViaje(viaje);
+  $$('[data-id]', cont).forEach((b) => {
+    b.onclick = (ev) => {
+      if (ev.target.closest('a')) return;
+      const el = els.find((x) => x.id === b.dataset.id);
+      if (el) hojaElemento(ctx, el);
+    };
+  });
+}

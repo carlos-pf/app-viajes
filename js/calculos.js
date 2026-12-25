@@ -1,19 +1,27 @@
 import { FRANJAS } from './config.js';
 
 export function normalizarFranja(f) {
-  if (!f) return 'tarde';
-  const raw = String(f).toLowerCase();
-  const s = raw
+  if (!f) return null;
+  const s = String(f)
+    .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z]/g, '');
-  if (s.includes('manana') || s === 'manana') return 'mañana';
   if (s.includes('mediodia')) return 'mediodía';
-  if (s.includes('tarde')) return 'tarde';
+  if (s.includes('manana')) return 'mañana';
   if (s.includes('noche')) return 'noche';
-  if (raw.includes('ma')) return 'mañana';
-  if (raw.includes('medi')) return 'mediodía';
+  if (s.includes('tarde')) return 'tarde';
   return 'tarde';
+}
+
+export function franjaDesdeHora(h) {
+  if (!h) return null;
+  const hour = parseInt(String(h).split(':')[0], 10);
+  if (Number.isNaN(hour)) return null;
+  if (hour < 12) return 'mañana';
+  if (hour < 16) return 'mediodía';
+  if (hour < 20) return 'tarde';
+  return 'noche';
 }
 
 export function parseFecha(iso) {
@@ -22,10 +30,31 @@ export function parseFecha(iso) {
   return new Date(y, m - 1, d);
 }
 
+export function toIso(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function hoyIso() {
+  return toIso(new Date());
+}
+
 export function formatoFecha(iso, opts = { weekday: 'short', day: 'numeric', month: 'short' }) {
   const dt = parseFecha(iso);
   if (!dt) return '';
   return dt.toLocaleDateString('es-ES', opts);
+}
+
+export function rangoFechas(a, b) {
+  const da = parseFecha(a);
+  const db = parseFecha(b);
+  if (!da || !db) return '';
+  const mismoAnio = da.getFullYear() === db.getFullYear();
+  const fa = da.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', ...(mismoAnio ? {} : { year: 'numeric' }) });
+  const fb = db.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+  return `${fa} – ${fb}`;
 }
 
 export function diasEntre(inicio, fin) {
@@ -41,40 +70,33 @@ export function diasEntre(inicio, fin) {
   return out;
 }
 
-export function toIso(d) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-export function nochesEntre(inicio, finExcl) {
+export function nochesEntre(inicio, fin) {
   const a = parseFecha(inicio);
-  const b = parseFecha(finExcl);
+  const b = parseFecha(fin);
   if (!a || !b) return 1;
-  const diff = Math.round((b - a) / 86400000);
-  return Math.max(1, diff);
-}
-
-export function etapaPorFecha(viaje, fecha) {
-  if (!viaje?.etapas?.length) return null;
-  for (const e of viaje.etapas) {
-    if (!e.fechaInicio || !e.fechaFin) continue;
-    if (fecha >= e.fechaInicio && fecha <= e.fechaFin) return e;
-  }
-  return viaje.etapas[0];
+  return Math.max(1, Math.round((b - a) / 86400000));
 }
 
 export function etapasEnDia(viaje, fecha) {
-  if (!viaje?.etapas?.length) return [];
-  return viaje.etapas.filter(
+  return (viaje?.etapas || []).filter(
     (e) => e.fechaInicio && e.fechaFin && fecha >= e.fechaInicio && fecha <= e.fechaFin,
   );
 }
 
+export function etapaPorFecha(viaje, fecha) {
+  const en = etapasEnDia(viaje, fecha);
+  if (en.length) return en[en.length - 1];
+  return viaje?.etapas?.[0] || null;
+}
+
 export function inferirEtapaId(viaje, fecha) {
-  const e = etapaPorFecha(viaje, fecha);
-  return e?.id ?? null;
+  return etapaPorFecha(viaje, fecha)?.id ?? null;
+}
+
+export function paisesDeViaje(viaje) {
+  const set = new Set(viaje?.paises || []);
+  for (const e of viaje?.etapas || []) if (e.pais) set.add(e.pais);
+  return [...set];
 }
 
 function num(n) {
@@ -82,138 +104,125 @@ function num(n) {
   return Number.isFinite(x) ? x : 0;
 }
 
-/** Coste por persona de un elemento en un contexto de viaje. */
-export function costePorPersona(el, viaje) {
-  if (!el || el.estado === 'idea' || el.estado === 'descartado') return 0;
-  const coste = num(el.coste);
-  if (coste === 0) return 0;
-  const viajeros = Math.max(1, num(viaje?.viajeros) || 2);
-  const u = el.unidadCoste || 'pp';
-
-  if (el.tipo === 'alojamiento' && el.fecha && el.fechaFin) {
-    const noches = nochesEntre(el.fecha, el.fechaFin);
-    const total = u === 'pp' ? coste * viajeros : coste;
-    return total / viajeros / noches;
-  }
-  if (el.tipo === 'coche' && el.fecha && el.fechaFin) {
-    const dias = diasEntre(el.fecha, el.fechaFin).length || 1;
-    const total = u === 'pp' ? coste * viajeros : coste;
-    return total / viajeros / dias;
-  }
-  if (u === 'total') return coste / viajeros;
-  return coste;
+function cuenta(el) {
+  return el && el.estado !== 'idea' && el.estado !== 'descartado';
 }
 
-/** Coste diario prorrateado de alojamiento/coche que cubre esa fecha. */
-export function prorrataDiaria(el, viaje, fecha) {
-  if (!el || el.estado === 'idea' || el.estado === 'descartado') return 0;
-  const coste = num(el.coste);
-  if (coste === 0) return 0;
+function totalGrupo(el, viaje, campo) {
   const viajeros = Math.max(1, num(viaje?.viajeros) || 2);
+  const coste = num(el[campo]);
+  return el.unidadCoste === 'pp' ? coste * viajeros : coste;
+}
 
+/**
+ * Coste por persona de un elemento en una fecha concreta.
+ * campo: 'coste' (estimado) o 'costeReal'.
+ */
+export function costeEnFechaPP(el, viaje, fecha, campo = 'coste') {
+  if (!cuenta(el) || !num(el[campo])) return 0;
+  const viajeros = Math.max(1, num(viaje?.viajeros) || 2);
   if (el.tipo === 'alojamiento' && el.fecha && el.fechaFin) {
     if (fecha < el.fecha || fecha >= el.fechaFin) return 0;
-    const noches = nochesEntre(el.fecha, el.fechaFin);
-    const total = el.unidadCoste === 'pp' ? coste * viajeros : coste;
-    return total / viajeros / noches;
+    return totalGrupo(el, viaje, campo) / viajeros / nochesEntre(el.fecha, el.fechaFin);
   }
   if (el.tipo === 'coche' && el.fecha && el.fechaFin) {
     if (fecha < el.fecha || fecha > el.fechaFin) return 0;
-    const dias = diasEntre(el.fecha, el.fechaFin).length || 1;
-    const total = el.unidadCoste === 'pp' ? coste * viajeros : coste;
-    return total / viajeros / dias;
+    return totalGrupo(el, viaje, campo) / viajeros / (diasEntre(el.fecha, el.fechaFin).length || 1);
   }
-  return 0;
+  if (el.fecha !== fecha) return 0;
+  return el.unidadCoste === 'total' ? num(el[campo]) / viajeros : num(el[campo]);
 }
 
-export function costeDiaPP(fecha, elementos, viaje) {
-  let sum = 0;
-  for (const el of elementos) {
-    if (el.fecha !== fecha) continue;
-    if (el.tipo === 'alojamiento' || el.tipo === 'coche') {
-      sum += prorrataDiaria(el, viaje, fecha);
-    } else {
-      sum += costePorPersona(el, viaje);
-    }
-  }
-  for (const el of elementos) {
-    if (el.fecha === fecha) continue;
-    if (el.tipo === 'alojamiento' || el.tipo === 'coche') {
-      sum += prorrataDiaria(el, viaje, fecha);
-    }
-  }
-  return sum;
+/** Coste total por persona de un elemento durante todo el viaje. */
+export function costeElementoPP(el, viaje, campo = 'coste') {
+  if (!cuenta(el) || !num(el[campo])) return 0;
+  const viajeros = Math.max(1, num(viaje?.viajeros) || 2);
+  return totalGrupo(el, viaje, campo) / viajeros;
 }
 
-const CAT_MAP = {
+const CATEGORIAS_GASTO = {
   actividad: 'Actividades',
   comida: 'Restaurantes',
   transporte: 'Transporte',
-  alojamiento: 'Alojamiento',
   coche: 'Transporte',
+  alojamiento: 'Alojamiento',
   otro: 'Otros',
 };
 
 export function categoriaGasto(el) {
-  return CAT_MAP[el.tipo] || 'Otros';
+  return CATEGORIAS_GASTO[el.tipo] || 'Otros';
 }
 
-export function totalElementoViajePP(el, viaje) {
-  if (!el || el.estado === 'idea' || el.estado === 'descartado') return 0;
-  const viajeros = Math.max(1, num(viaje?.viajeros) || 2);
-  const coste = num(el.coste);
-  if (el.tipo === 'alojamiento' || el.tipo === 'coche') {
-    const tot = el.unidadCoste === 'pp' ? coste * viajeros : coste;
-    return tot / viajeros;
-  }
-  if (!el.fecha) return 0;
-  return costePorPersona(el, viaje);
-}
-
-export function totalesViaje(elementos, viaje) {
-  const porCat = {};
+/** Totales por persona: global, por categoría, por etapa y por día. */
+export function totalesViaje(elementos, viaje, campo = 'coste') {
+  const porCategoria = {};
   const porEtapa = {};
-  const dias = diasEntre(viaje.fechaInicio, viaje.fechaFin);
+  const porDia = {};
   let total = 0;
-  for (const d of dias) total += costeDiaPP(d, elementos, viaje);
+  const dias = diasEntre(viaje.fechaInicio, viaje.fechaFin);
+  for (const d of dias) porDia[d] = 0;
 
   for (const el of elementos) {
-    const pp = totalElementoViajePP(el, viaje);
-    if (pp === 0) continue;
+    const pp = costeElementoPP(el, viaje, campo);
+    if (!pp) continue;
+    total += pp;
     const cat = categoriaGasto(el);
-    porCat[cat] = (porCat[cat] || 0) + pp;
-    if (el.etapaId) porEtapa[el.etapaId] = (porEtapa[el.etapaId] || 0) + pp;
+    porCategoria[cat] = (porCategoria[cat] || 0) + pp;
+    const etapa = el.etapaId || (el.fecha ? inferirEtapaId(viaje, el.fecha) : null) || 'sin-etapa';
+    porEtapa[etapa] = (porEtapa[etapa] || 0) + pp;
+    for (const d of dias) porDia[d] += costeEnFechaPP(el, viaje, d, campo);
   }
-
-  return { totalPP: total, porCategoria: porCat, porEtapa, dias };
+  return { total, porCategoria, porEtapa, porDia, dias };
 }
 
 export function clasificarViaje(viaje) {
-  const hoy = toIso(new Date());
+  const hoy = hoyIso();
   if (viaje.fechaFin < hoy) return 'pasado';
   if (viaje.fechaInicio > hoy) return 'proximo';
   return 'actual';
 }
 
 export function diasPara(fechaIso) {
-  const hoy = parseFecha(toIso(new Date()));
-  const f = parseFecha(fechaIso);
-  return Math.round((f - hoy) / 86400000);
+  const hoy = parseFecha(hoyIso());
+  return Math.round((parseFecha(fechaIso) - hoy) / 86400000);
 }
 
-export function elementosPorDiaYFranja(elementos, fecha) {
+export function elementosPorFranja(elementos, fecha) {
   const porFranja = Object.fromEntries(FRANJAS.map((f) => [f, []]));
-  const delDia = elementos.filter(
-    (e) => e.fecha === fecha && e.estado !== 'idea' && e.estado !== 'descartado',
-  );
-  for (const e of delDia) {
-    const fr = normalizarFranja(e.franja);
+  for (const e of elementos) {
+    if (e.estado === 'idea' || e.estado === 'descartado') continue;
+    if (e.fecha !== fecha) continue;
+    if (e.tipo === 'alojamiento' && e.fechaFin) continue;
+    const fr = normalizarFranja(e.franja) || franjaDesdeHora(e.hora) || 'tarde';
     porFranja[fr].push(e);
   }
   for (const fr of FRANJAS) {
-    porFranja[fr].sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0) || (a.hora || '').localeCompare(b.hora || ''));
+    porFranja[fr].sort(
+      (a, b) => (a.hora || '99').localeCompare(b.hora || '99') || (a.orden ?? 0) - (b.orden ?? 0),
+    );
   }
   return porFranja;
+}
+
+export function alojamientoDeNoche(elementos, fecha) {
+  return elementos.find(
+    (e) =>
+      e.tipo === 'alojamiento' &&
+      e.estado !== 'idea' &&
+      e.estado !== 'descartado' &&
+      e.fecha &&
+      e.fechaFin &&
+      fecha >= e.fecha &&
+      fecha < e.fechaFin,
+  );
+}
+
+export function porReservar(elementos) {
+  return elementos.filter((e) => e.reserva === 'por-reservar' && e.estado !== 'idea' && e.estado !== 'descartado');
+}
+
+export function formatoEuros(n, moneda = 'EUR') {
+  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: moneda, maximumFractionDigits: 0 }).format(n || 0);
 }
 
 export function uuid() {

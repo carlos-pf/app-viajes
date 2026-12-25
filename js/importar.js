@@ -39,6 +39,7 @@ export function validarBoceto(raw) {
       fechaFin: e.fechaFin || null,
       color: ETAPA_COLORS[i % ETAPA_COLORS.length],
       resumen: e.resumen || '',
+      pais: (e.pais || v.pais || '').toUpperCase() || null,
     };
   });
   const elementos = [];
@@ -95,7 +96,12 @@ export function validarBoceto(raw) {
       recomendadoPor: el.recomendadoPor || null,
       valoracion: el.valoracion || null,
       coste: el.coste ?? 0,
+      costeReal: el.costeReal ?? null,
       unidadCoste: el.unidadCoste || 'pp',
+      reserva: el.reserva || (estado === 'reservado' ? 'reservado' : null),
+      localizador: el.localizador || null,
+      condicional: !!el.condicional,
+      pais: (el.pais || etapas.find((e) => e.id === etapaId)?.pais || v.pais || '').toUpperCase() || null,
       origen: el.origen || null,
       destino: el.destino || null,
       medio: el.medio || null,
@@ -112,6 +118,8 @@ export function validarBoceto(raw) {
     portada: ETAPA_COLORS[0],
     estado: 'boceto',
     etapas,
+    paises: [...new Set([v.pais, ...(v.paises || []), ...etapas.map((e) => e.pais)].filter(Boolean).map((p) => p.toUpperCase()))],
+    notas: v.notas || {},
     notasDia: v.notasDia || {},
   };
   const resumen = {

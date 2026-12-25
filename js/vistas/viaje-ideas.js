@@ -1,0 +1,46 @@
+// Subpestaña Ideas: banco de ideas por etapa (cada idea guarda país + etapa).
+import { $, $$, esc, tarjetaElemento, vacio } from '../ui.js';
+import { icono } from '../iconos.js';
+import { pais } from '../paises.js';
+import { hojaElemento, hojaAnadirAlViaje } from '../hojas.js';
+
+export function pintar(cont, ctx) {
+  const { viaje, elementos } = ctx;
+  const busca = (ctx.filtros.ideasBusca || '').toLowerCase();
+  const ideas = elementos.filter(
+    (e) => e.estado === 'idea' && (!busca || `${e.titulo} ${e.descripcion || ''} ${e.ubicacion || ''}`.toLowerCase().includes(busca)),
+  );
+
+  const grupos = [...(viaje.etapas || []), { id: null, nombre: 'Sin etapa' }]
+    .map((et) => ({ et, lista: ideas.filter((e) => (e.etapaId || null) === et.id) }))
+    .filter((g) => g.lista.length);
+
+  cont.innerHTML = `
+    <div class="buscador">${icono('brujula')}<input id="busca" type="search" placeholder="Buscar ideas..." value="${esc(ctx.filtros.ideasBusca || '')}"></div>
+    ${
+      grupos.length
+        ? grupos
+            .map(
+              ({ et, lista }) => `<section class="bloque bloque--plano">
+          <h2 class="bloque-titulo" style="--c:${et.color || 'var(--tinta-suave)'}"><span class="punto-etapa"></span>${pais(et.pais)?.bandera || ''} ${esc(et.nombre)} <span class="contador">${lista.length}</span></h2>
+          <div class="lista-act">${lista.map((el) => tarjetaElemento(el, viaje, { modo: 'idea' })).join('')}</div>
+        </section>`,
+            )
+            .join('')
+        : vacio(busca ? 'Ninguna idea coincide con la búsqueda.' : 'Guardad aquí recomendaciones y sitios que os apetezcan. Luego, con un botón, pasan al plan.', 'idea')
+    }`;
+
+  const input = $('#busca', cont);
+  input.oninput = () => {
+    ctx.filtros.ideasBusca = input.value;
+    pintar(cont, ctx);
+    const nuevo = $('#busca', cont);
+    nuevo.focus();
+    nuevo.setSelectionRange(nuevo.value.length, nuevo.value.length);
+  };
+  $$('.act', cont).forEach((card) => {
+    const el = elementos.find((x) => x.id === card.dataset.id);
+    $('[data-accion="anadir"]', card).onclick = () => hojaAnadirAlViaje(ctx, el);
+    $('[data-accion="editar"]', card).onclick = () => hojaElemento(ctx, el);
+  });
+}

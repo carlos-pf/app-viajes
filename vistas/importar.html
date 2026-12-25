@@ -1,0 +1,30 @@
+<div class="importar pagina">
+  <header class="cabecera">
+    <button type="button" class="btn-icono" id="btnVolver" aria-label="Volver"></button>
+    <div class="cabecera-titulos">
+      <span class="sobretitulo" id="subtitulo">Nuevo viaje</span>
+      <h1>Importar</h1>
+    </div>
+    <span></span>
+  </header>
+
+  <div class="segmento segmento--ancho" id="modo">
+    <button type="button" data-modo="boceto" class="sel">Boceto de Copilot</button>
+    <button type="button" data-modo="excel">Excel antiguo</button>
+  </div>
+
+  <section class="bloque" id="pasoCopilot">
+    <h2 class="bloque-titulo">1 · Pedid el boceto a Copilot</h2>
+    <p class="suave">Copiad las instrucciones, pegadlas en Copilot junto con las recomendaciones y fechas, y copiad su respuesta.</p>
+    <button type="button" class="btn btn--fantasma" id="btnInstrucciones">Copiar instrucciones</button>
+  </section>
+
+  <section class="bloque">
+    <h2 class="bloque-titulo" id="tituloPaso2">2 · Pegad la respuesta o subid el archivo</h2>
+    <label class="campo" id="campoTexto"><span>Texto de Copilot</span><textarea id="texto" rows="7" placeholder='{ "formato": "boceto-viaje", ... }'></textarea></label>
+    <label class="campo"><span>Archivo</span><input type="file" id="archivo" accept=".json"></label>
+    <button type="button" class="btn btn--bloque" id="btnPrevia">Ver vista previa</button>
+  </section>
+
+  <div id="resultado"></div>
+</div>

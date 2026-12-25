@@ -13,6 +13,7 @@ const listeners = new Map();
 
 function normalizeElemento(el) {
   if (el.franja) el.franja = normalizarFranja(el.franja);
+  for (const k of Object.keys(el)) if (el[k] === undefined) delete el[k];
   return el;
 }
 
@@ -112,7 +113,7 @@ export async function getElementos(viajeId) {
 }
 
 export async function saveViaje(viaje) {
-  const { id, ...rest } = viaje;
+  const { id, ...rest } = JSON.parse(JSON.stringify(viaje));
   if (!firebaseReady) {
     const data = loadLocal();
     const i = data.viajes.findIndex((v) => v.id === id);

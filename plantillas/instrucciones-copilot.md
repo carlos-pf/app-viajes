@@ -13,12 +13,18 @@ Responde **solo** con un bloque JSON válido (sin texto antes ni después), que 
     "fechaInicio": "AAAA-MM-DD",
     "fechaFin": "AAAA-MM-DD",
     "viajeros": 2,
-    "moneda": "EUR"
+    "moneda": "EUR",
+    "pais": "ES",
+    "notas": {
+      "moneda": "Opcional", "enchufes": "Opcional", "documentacion": "Opcional",
+      "clima": "Opcional", "idioma": "Opcional", "otros": "Opcional"
+    }
   },
   "etapas": [
     {
       "clave": "id_corto_sin_espacios",
       "nombre": "Nombre visible",
+      "pais": "ES",
       "fechaInicio": "AAAA-MM-DD",
       "fechaFin": "AAAA-MM-DD",
       "resumen": "Opcional"
@@ -39,7 +45,13 @@ Responde **solo** con un bloque JSON válido (sin texto antes ni después), que 
 | `franja` | `mañana`, `mediodía`, `tarde`, `noche` |
 | `titulo` | obligatorio |
 | `descripcion`, `notas`, `recomendadoPor`, `ubicacion`, `categoria` | opcionales |
-| `coste`, `unidadCoste` (`pp` o `total`) | solo si constan en las fuentes |
+| `pais` | código de país de 2 letras (ISO): `ES`, `PT`, `MX`, `JP`... Si falta, se usa el de la etapa |
+| `fechaFin` | solo para `alojamiento` (día de salida) y `coche` (día de devolución) |
+| `hora` | `HH:MM` si hay hora exacta |
+| `coste`, `unidadCoste` (`pp` o `total`) | coste estimado, solo si consta en las fuentes |
+| `reserva` | `por-reservar` o `reservado` si se sabe |
+| `localizador` | código de reserva, si consta |
+| `condicional` | `true` si depende del tiempo u otra condición |
 | `enlaces` | `[{ "etiqueta": "...", "url": "https://...", "clase": "web" \| "mapa" \| "reserva" }]` |
 
 ## Reglas importantes

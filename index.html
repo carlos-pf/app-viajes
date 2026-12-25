@@ -3,37 +3,30 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#1d4ed8" />
-    <meta name="description" content="Planificador de viajes en pareja" />
+    <meta name="theme-color" content="#FBF7F0" />
+    <meta name="description" content="Nuestros viajes" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap"
+    />
     <link rel="stylesheet" href="css/estilos.css" />
     <title>Viajes</title>
   </head>
   <body>
-    <div id="app" class="app">
-      <header class="topbar" id="topbar" hidden>
-        <button type="button" class="btn-icon" id="btnBack" aria-label="Volver" hidden>←</button>
-        <h1 class="topbar-title" id="topbarTitle">Viajes</h1>
-        <button type="button" class="btn-icon" id="btnTheme" aria-label="Tema">◐</button>
-      </header>
-      <main id="main" class="main"></main>
-      <nav class="tabbar" id="tabbar" hidden>
-        <button type="button" data-tab="resumen" class="tab active">Resumen</button>
-        <button type="button" data-tab="itinerario" class="tab">Plan</button>
-        <button type="button" data-tab="ideas" class="tab">Ideas</button>
-        <button type="button" data-tab="logistica" class="tab">Logística</button>
-        <button type="button" data-tab="mas" class="tab">Más</button>
-      </nav>
-    </div>
+    <!-- Aquí se carga cada vista (archivos de la carpeta vistas/) -->
+    <main id="app" class="app"></main>
 
-    <dialog id="sheet" class="sheet">
-      <div class="sheet-inner" id="sheetContent"></div>
+    <dialog id="hoja" class="hoja">
+      <div class="hoja-contenido" id="hojaContenido"></div>
     </dialog>
 
     <div id="toast" class="toast" hidden></div>
 
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
     <script type="module" src="js/app.js"></script>
     <script>
       if ('serviceWorker' in navigator) {

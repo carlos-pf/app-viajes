@@ -1,19 +1,7 @@
-const CACHE = 'viajes-v2';
-const ASSETS = [
-  './',
-  './index.html',
-  './css/estilos.css',
-  './js/app.js',
-  './js/config.js',
-  './js/calculos.js',
-  './js/datos.js',
-  './js/importar.js',
-  './js/demo-oporto.json',
-  './plantillas/instrucciones-copilot.md',
-  './plantillas/boceto-ejemplo.json',
-  './icons/icon.svg',
-  './manifest.webmanifest',
-];
+// Guarda una copia de la app para abrirla sin conexión.
+// Siempre intenta primero la versión nueva de internet; si no hay red, usa la copia.
+const CACHE = 'viajes-v3';
+const ASSETS = ['./', './index.html'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -29,12 +17,14 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
-  if (url.origin.includes('gstatic.com') || url.origin.includes('sheetjs.com')) return;
+  const propio = url.origin === self.location.origin;
+  const fuentes = url.origin.includes('fonts.googleapis.com') || url.origin.includes('fonts.gstatic.com');
+  if (!propio && !fuentes) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, copy));
+        const copia = res.clone();
+        caches.open(CACHE).then((c) => c.put(e.request, copia));
         return res;
       })
       .catch(() => caches.match(e.request)),

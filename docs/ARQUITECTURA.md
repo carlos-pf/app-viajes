@@ -1,0 +1,23 @@
+# Arquitectura y operación
+
+Referencia: revisión inicial de main (ecfadd1), 26-12-2026. Consultar el estado actual antes de implementar.
+
+## Componentes
+- GitHub Pages: publica la web estática. index.html carga CSS, SheetJS y js/app.js.
+- js/app.js: inicia Firebase y el router por fragmento de URL; carga HTML desde vistas/ y módulos desde js/vistas/. Controla sesión y migración local.
+- js/config.js: parámetros públicos de conexión, lista de acceso de interfaz, constantes.
+- js/datos.js: CRUD, suscripciones Firestore e IndexedDB, alternativa localStorage y migración local.
+- js/calculos.js: fechas, franjas, etapas, costes por persona y agrupaciones.
+- js/importar.js: importación JSON/Excel y exportación JSON/CSV.
+- sw.js y manifest.webmanifest: instalación PWA y caché. El arranque completamente sin red no está garantizado: las dependencias externas no se precachean.
+
+## Entorno actual verificado
+- Firebase Authentication: Google como único proveedor habilitado; dos cuentas registradas.
+- Firestore: base (default) en europe-southwest1, tiempo real activo, índices automáticos de colección y ningún manual observado.
+- Plan Spark. Protección contra eliminación completa habilitada el 26-12-2026; no protege contra borrado de documentos.
+- GitHub Pages: despliegue exitoso del commit ecfadd1 y pantalla de acceso verificada. La configuración de protección de main queda por confirmar.
+- No hay compilación frontend obligatoria; se sirve por HTTP (no file://).
+
+## Desarrollo
+Trabajar en ramas, probar con datos sintéticos y usar emulador para reglas. No iniciar sesión en la app de producción como prueba automatizada: puede migrar viajes locales al backend. No descargar ni copiar datos reales a GitHub.
+Consultar [MODELO_DATOS](MODELO_DATOS.md), [SEGURIDAD](SEGURIDAD.md) y [PRUEBAS](PRUEBAS.md).

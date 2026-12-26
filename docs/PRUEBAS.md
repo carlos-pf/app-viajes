@@ -1,0 +1,20 @@
+# Pruebas automáticas (solo desarrollo)
+
+Requisitos: Node.js 24.12+ y Java 25+ para Firebase CLI 16.0.1. Las dependencias se fijan en package-lock.json. No cambiar las dependencias de ejecución de la web. Desde la raíz del repositorio:
+
+```sh
+node --test tests/unit.test.mjs
+cd tests
+npm ci
+npm run test:rules
+```
+
+La primera orden no necesita dependencias ni conexión y prueba fechas, franjas, presupuestos e importación con datos ficticios. La orden npm ci instala únicamente herramientas de desarrollo (SDK de pruebas y CLI oficiales), no cambia las librerías de la web. El emulador puede descargar un archivo Java la primera vez; se ejecuta en 127.0.0.1:8089 con proyecto demo-app-viajes-hardening. El script exige FIRESTORE_EMULATOR_HOST local y usa únicamente la propuesta de reglas con UID ficticios, no el backend real.
+
+Cubrir los dos miembros, tercero, sesión anónima, correo no verificado y rutas no autorizadas, con lecturas, listados y CRUD sintéticos. La ejecución elimina solo documentos del emulador de pruebas. No apuntar la app ni los tests a producción. No ejecutar firebase deploy ni firebase init contra el proyecto real.
+
+## Resultado de la revisión inicial (26-12-2026)
+- 7/7 pruebas unitarias y 7/7 pruebas de reglas superadas. La máquina de revisión tenía Java 21: se ejecutó el emulador oficial 1.19.8 en localhost con el SDK y biblioteca de pruebas fijados en la versión final. Falta repetir el comando integral con la CLI 16.0.1 y Java 25.
+- npm audit: 7 hallazgos moderados en dependencias de desarrollo, ninguno alto ni crítico tras actualizar las tres dependencias directas. No usar la CLI con credenciales de producción para estas pruebas; revisar avisos al actualizar herramientas. No se auditó el SDK/CDN de la app publicada.
+
+Pendientes fuera de estas pruebas: interfaz móvil y offline, pruebas de concurrencia, migraciones, verificación real de los tokens y configuración de seguridad ya publicada. La suite evalúa la propuesta, no certifica que producción use ese conjunto de reglas.

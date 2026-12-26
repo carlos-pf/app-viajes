@@ -1,0 +1,17 @@
+{
+  "name": "app-viajes-tests",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test unit.test.mjs",
+    "test:rules": "cd .. && firebase emulators:exec --only firestore --project demo-app-viajes-hardening --config firebase.emulator.json \"node --test tests/rules.test.mjs\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "5.0.0",
+    "firebase": "12.6.0",
+    "firebase-tools": "14.27.0"
+  }
+}

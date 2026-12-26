@@ -7,7 +7,7 @@ service cloud.firestore {
     function esMiembro() {
       return request.auth != null
         && request.auth.uid in ['uid-prueba-miembro-1', 'uid-prueba-miembro-2']
-        && request.auth.token.email_verified == true;
+        && request.auth.token.get('email_verified', false) == true;
     }
 
     match /viajes/{viajeId} {

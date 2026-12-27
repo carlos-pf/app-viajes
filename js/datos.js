@@ -1,3 +1,4 @@
+import {prepararMovimiento,firmaPlan,validarCambioJornada} from './planificador.js';
 import {validarValoracion} from './modo-viaje.js';
 import {
   firebaseConfig,
@@ -123,11 +124,71 @@ export async function getElementos(viajeId) {
 export async function getJornadas(viajeId) {
   return separarElementos(await getRegistros(viajeId)).jornadas;
 }
-export async function saveJornada(viajeId, jornada) {
-  const row = prepararJornada({ ...jornada, id: jornada.id || uuid() });
-  const viaje = await getViaje(viajeId);
-  if (!viaje || row.etapaIds.some(id => !viaje.etapas.some(e => e.id === id))) throw new Error('La jornada contiene etapas desconocidas.');
-  return saveElemento(viajeId, row);
+// Se leen los registros de planificación, no documentos ni intercambios técnicos.
+const MAX_LECTURAS_PLAN=250;
+function contextoPlan(viaje,registros){
+ if(!viaje)throw Error('Viaje no encontrado.');
+ const {elementos,jornadas}=separarElementos(registros),plan=[...elementos,...jornadas];
+ if(plan.length>MAX_LECTURAS_PLAN)throw Error('El viaje supera el límite de esta operación segura (250 registros de planificación).');
+ return {viaje,elementos,jornadas,plan,registros,firma:firmaPlan(viaje,plan)};
+}
+const mismaFirma=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+async function contextoActual(viajeId){return contextoPlan(await getViaje(viajeId),await getRegistros(viajeId));}
+function siguientePlan(viaje){return (Number.isSafeInteger(viaje.revisionPlan)?viaje.revisionPlan:0)+1;}
+async function ejecutarPlanRemoto(viajeId,base,extraIds,aplicar){
+ const {doc,runTransaction}=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+ const viajeRef=doc(db,'viajes',viajeId),ref=id=>doc(db,'viajes',viajeId,'elementos',id);
+ const ids=[...new Set([...base.plan.map(e=>e.id),...extraIds])];
+ return runTransaction(db,async tx=>{
+  const [v,...snaps]=await Promise.all([tx.get(viajeRef),...ids.map(id=>tx.get(ref(id)))]);
+  const actual=contextoPlan(v.exists()?adaptarViaje({...v.data(),id:v.id}):null,snaps.filter(x=>x.exists()).map(x=>({...x.data(),id:x.id})));
+  if(!mismaFirma(actual.firma,base.firma))throw Error('El plan ha cambiado. Revisa de nuevo la operación.');
+  const patches=aplicar(actual);
+  for(const p of patches)tx.set(ref(p.id),p.row,{merge:true});
+  tx.update(viajeRef,{revisionPlan:siguientePlan(actual.viaje)});
+  return patches.length;
+ });
+}
+export async function saveJornada(viajeId,jornada,revision=null){
+ const row=prepararJornada({...jornada,id:jornada.id||uuid()});
+ const base=await contextoActual(viajeId);
+ const aplicar=ctx=>{
+  if(row.etapaIds.some(id=>!ctx.viaje.etapas.some(e=>e.id===id)))throw Error('La jornada contiene etapas desconocidas.');
+  const existente=ctx.registros.find(x=>x.id===row.id);
+  if(existente&&(existente.entidad!=='jornada'||!revision||!mismaRevision(existente,revision)))throw Error('La jornada ha cambiado. Abre otra vez la edición.');
+  if(!existente&&revision)throw Error('La jornada ya no existe.');
+  validarCambioJornada(existente,row,ctx.jornadas,ctx.elementos);
+  return [{id:row.id,row:{...row,versionContenido:revisionDe(existente).version+1,actualizado:new Date().toISOString()}}];
+ };
+ if(!firebaseReady){
+  const v=await getViaje(viajeId),actuales=localGetElementos(viajeId),ctx=contextoPlan(v,actuales);
+  const patches=aplicar(ctx),patch=patches[0].row;
+  const i=actuales.findIndex(x=>x.id===row.id);
+  if(i>=0)actuales[i]={...actuales[i],...patch};else actuales.push(patch);
+  localSetElementos(viajeId,actuales);notify(viajeId);return row.id;
+ }
+ await ejecutarPlanRemoto(viajeId,base,[row.id],aplicar);notify(viajeId);return row.id;
+}
+export async function previsualizarMovimientoPlan(viajeId,ids,destino){
+ const ctx=await contextoActual(viajeId);
+ return {...prepararMovimiento(ctx.viaje,ctx.elementos,ctx.jornadas,ids,destino),firma:ctx.firma};
+}
+export async function aplicarMovimientoPlan(viajeId,preview){
+ if(!preview?.firma)throw Error('Primero revisa una vista previa del movimiento.');
+ let base=await contextoActual(viajeId);
+ const aplicar=ctx=>{
+  if(!mismaFirma(ctx.firma,preview.firma))throw Error('El plan ha cambiado. Repite la vista previa.');
+  const propuesta=prepararMovimiento(ctx.viaje,ctx.elementos,ctx.jornadas,preview.ids,preview.destino);
+  if(!mismaFirma(propuesta.cambios,preview.cambios))throw Error('La vista previa no coincide.');
+  const ahora=new Date().toISOString();
+  return propuesta.cambios.map(c=>({id:c.id,row:{...c.patch,versionContenido:revisionDe(ctx.elementos.find(e=>e.id===c.id)).version+1,actualizado:ahora}}));
+ };
+ if(!firebaseReady){
+  const v=await getViaje(viajeId),registros=localGetElementos(viajeId);base=contextoPlan(v,registros);
+  const patches=aplicar(base),mapa=new Map(patches.map(p=>[p.id,p.row]));
+  localSetElementos(viajeId,registros.map(r=>mapa.has(r.id)?{...r,...mapa.get(r.id)}:r));notify(viajeId);return patches.length;
+ }
+ const n=await ejecutarPlanRemoto(viajeId,base,[],aplicar);notify(viajeId);return n;
 }
 // Cambios parciales con revisión optimista. Los clientes anteriores conservan sus rutas.
 export async function actualizarViajeParcial(id, cambios, revision) {
@@ -516,6 +577,7 @@ export function recuperarIntercambio(viajeId,id){return ejecutarIntercambio(viaj
    const [vs,actual,...otros]=await Promise.all([tx.get(v),tx.get(ref(id)),...refs.map(i=>tx.get(ref(i)))]);
    const patch=preparar(actual.exists()?actual.data():null,vs.exists()?adaptarViaje({...vs.data(),id:vs.id}):null,otros.filter(s=>s.exists()).map(s=>({...s.data(),id:s.id})));
    tx.set(ref(id),patch,{merge:true});
+   if(row.entidad==='reserva')tx.update(v,{revisionPlan:siguientePlan(vs.data())});
   });
   notify(viajeId);return id;
  }

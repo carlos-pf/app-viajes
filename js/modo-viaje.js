@@ -23,7 +23,7 @@ function agendaHoy(elementos,jornadas,fecha,horaActual='',hechos=[]){
  const agenda=ordenarActividades(elementosAgenda(originales).filter(e=>e.entidad==='evento-reserva'?e.fecha===fecha:corresponde(e)));
  const reservas=originales.filter(e=>(e.entidad==='reserva'||e.reserva||['alojamiento','transporte','coche'].includes(e.tipo))&&(corresponde(e)||(e.fecha&&e.fechaFin&&e.fecha<=fecha&&fecha<=e.fechaFin)));
  const alternativas=ordenarActividades(elementos.filter(e=>e.estado==='alternativa'&&(corresponde(e)||(!e.fecha&&!e.jornadaId&&!e.jornadaIds?.length))));
- const siguiente=agenda.find(e=>!hechos.includes(e.id)&&(!e.hora||!horaActual||(e.horaFin||e.hora)>=horaActual))||null;
+ const siguiente=agenda.find(e=>e.estado!=='hecho'&&!hechos.includes(e.id)&&(!e.hora||!horaActual||(e.horaFin||e.hora)>=horaActual))||null;
  return {agenda,reservas,alternativas,siguiente};
 }
 function validarValoracion(e,valor){

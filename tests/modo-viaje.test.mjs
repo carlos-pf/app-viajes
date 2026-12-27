@@ -27,3 +27,8 @@ test('valoración solo en actividades activas',()=>{
  assert.throws(()=>validarValoracion(elementos[3],'buena'));
  assert.throws(()=>validarValoracion(elementos[0],'inventada'));
 });
+
+test('una actividad ya marcada como hecha no aparece como siguiente',()=>{
+ const a=agendaHoy([{id:'h',titulo:'Hecha',estado:'hecho',fecha:'2026-01-03',hora:'10:00'},{id:'p',titulo:'Pendiente',fecha:'2026-01-03',hora:'11:00'}],[],'2026-01-03','09:00');
+ assert.equal(a.siguiente.id,'p');
+});

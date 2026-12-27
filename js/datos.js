@@ -4,6 +4,7 @@ import {
   emailsPermitidos,
   STORAGE_KEY,
 } from './config.js';
+import { BIBLIOTECA_ID, prepararRecomendacion, prepararCaptura, copiarRecomendacion, idImportacionBiblioteca } from './biblioteca.js';
 import { construirIntercambio, validarPropuesta, prepararPropuesta, prepararEscrituras, prepararRecuperacion, idsLectura, ticketId } from './intercambio.js';
 import { normalizarFranja, uuid } from './calculos.js';
 import { adaptarViaje, ordenarViajes, mismaRevision, revisionDe, VERSION_ESQUEMA, prepararJornada, separarElementos } from './modelo.js';
@@ -93,6 +94,7 @@ export async function listViajes() {
 }
 
 export async function getViaje(id) {
+  if(id===BIBLIOTECA_ID)return null;
   if (!firebaseReady) {
     const v = loadLocal().viajes.find((x) => x.id === id);
     return v ? adaptarViaje(v) : null;
@@ -148,6 +150,7 @@ export async function actualizarViajeParcial(id, cambios, revision) {
 }
 
 export async function saveViaje(viaje) {
+  if(viaje.id===BIBLIOTECA_ID)throw Error('Identificador reservado.');
   const { id, ...rest } = JSON.parse(JSON.stringify(viaje));
   if (!firebaseReady) {
     const data = loadLocal();
@@ -168,6 +171,7 @@ export async function saveViaje(viaje) {
 }
 
 export async function deleteViaje(viajeId) {
+  if(viajeId===BIBLIOTECA_ID)throw Error('No se puede eliminar la biblioteca como viaje.');
   if (!firebaseReady) {
     const data = loadLocal();
     data.viajes = data.viajes.filter((v) => v.id !== viajeId);
@@ -239,6 +243,7 @@ export async function saveElementosBatch(viajeId, elementos) {
   notify(viajeId);
 }
 export async function crearViajeCompleto(viaje, elementos) {
+  if(viaje.id===BIBLIOTECA_ID)throw Error('Identificador reservado.');
   const id = viaje.id || uuid();
   const rows=elementos.map(el=>normalizeElemento({...el,id:el.id||uuid(),actualizado:new Date().toISOString()}));
   if (!firebaseReady) {
@@ -396,3 +401,82 @@ export function aplicarIntercambio(viajeId,raw,esperados){
   return ejecutarIntercambio(viajeId,raw.intercambioId,raw,esperados);
 }
 export function recuperarIntercambio(viajeId,id){return ejecutarIntercambio(viajeId,id,null,null,true);}
+
+// Biblioteca compartida en ruta privada existente.
+
+ export async function listarBiblioteca(){return (await getRegistros(BIBLIOTECA_ID)).filter(e=>['recomendacion','captura'].includes(e.entidad));}
+ export async function guardarBiblioteca(raw,revision=null){
+  const id=raw.id||uuid();
+  const row=raw.entidad==='captura'?prepararCaptura(raw):prepararRecomendacion(raw);
+  const preparar=actual=>{
+   if(actual&&(!revision||!mismaRevision(actual,revision)))throw Error('El registro ha cambiado. Abre de nuevo la edición.');
+   if(!actual&&revision)throw Error('El registro ya no existe.');
+   if(actual&&actual.entidad!==row.entidad)throw Error('Tipo de registro incompatible.');
+   return {...row,id,versionContenido:revisionDe(actual).version+1,actualizado:new Date().toISOString()};
+  };
+  if(!firebaseReady){
+   const rows=localGetElementos(BIBLIOTECA_ID),i=rows.findIndex(e=>e.id===id);
+   const patch=preparar(rows[i]);if(i>=0)rows[i]={...rows[i],...patch};else rows.push(patch);
+   localSetElementos(BIBLIOTECA_ID,rows);notify(BIBLIOTECA_ID);return id;
+  }
+  const {doc,runTransaction}=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+  const parent=doc(db,'viajes',BIBLIOTECA_ID),ref=doc(db,'viajes',BIBLIOTECA_ID,'elementos',id);
+  await runTransaction(db,async tx=>{
+   const [p,s]=await Promise.all([tx.get(parent),tx.get(ref)]);
+   if(p.exists()&&p.data().entidad!=='biblioteca')throw Error('Ruta reservada ocupada.');
+   const patch=preparar(s.exists()?s.data():null);
+   if(!p.exists())tx.set(parent,{entidad:'biblioteca',versionEsquema:1});
+   tx.set(ref,patch,{merge:true});
+  });
+  notify(BIBLIOTECA_ID);return id;
+ }
+ export async function importarBiblioteca(filas,capturaId=null){
+  if(!Array.isArray(filas)||!filas.length||filas.length>30)throw Error('Selecciona entre 1 y 30 recomendaciones.');
+  const rows=filas.map(r=>prepararRecomendacion({...r,capturaId}));
+  const id=await idImportacionBiblioteca(rows);
+  const altas=rows.map((r,i)=>({...r,id:id+'-'+i,versionContenido:1,actualizado:new Date().toISOString()}));
+  if(!firebaseReady){
+   const registros=localGetElementos(BIBLIOTECA_ID);
+   if(registros.some(e=>e.id===id))return {repetido:true};
+   if(capturaId&&!registros.some(e=>e.id===capturaId&&e.entidad==='captura'))throw Error('Captura no encontrada.');
+   localSetElementos(BIBLIOTECA_ID,[...registros,...altas,{id,entidad:'biblioteca-importacion',cantidad:altas.length}]);
+   notify(BIBLIOTECA_ID);return {aplicado:true};
+  }
+  const {doc,runTransaction}=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+  const parent=doc(db,'viajes',BIBLIOTECA_ID),ref=i=>doc(db,'viajes',BIBLIOTECA_ID,'elementos',i);
+  const resultado=await runTransaction(db,async tx=>{
+   const [p,marca,...resto]=await Promise.all([tx.get(parent),tx.get(ref(id)),...(capturaId?[tx.get(ref(capturaId))]:[]),...altas.map(a=>tx.get(ref(a.id)))]);
+   if(p.exists()&&p.data().entidad!=='biblioteca')throw Error('Ruta reservada ocupada.');
+   if(marca.exists())return {repetido:true};
+   if(capturaId){const c=resto.shift();if(!c.exists()||c.data().entidad!=='captura')throw Error('Captura no encontrada.');}
+   if(resto.some(s=>s.exists()))throw Error('Hay registros de esta importación. Revisa antes de repetir.');
+   if(!p.exists())tx.set(parent,{entidad:'biblioteca',versionEsquema:1});
+   for(const a of altas)tx.set(ref(a.id),a);
+   tx.set(ref(id),{entidad:'biblioteca-importacion',cantidad:altas.length,actualizado:new Date().toISOString()});
+   return {aplicado:true};
+  });
+  notify(BIBLIOTECA_ID);return resultado;
+ }
+ export async function incorporarRecomendacion(recId,viajeId,modo,jornadaId=null){
+  if(viajeId===BIBLIOTECA_ID)throw Error('Selecciona un viaje.');
+  const id=uuid();
+  if(!firebaseReady){
+   const rec=localGetElementos(BIBLIOTECA_ID).find(r=>r.id===recId),viaje=await getViaje(viajeId),jornada=(await getJornadas(viajeId)).find(j=>j.id===jornadaId);
+   if(!viaje||!rec)throw Error('Viaje o recomendación no disponible.');
+   return saveElemento(viajeId,copiarRecomendacion(rec,viaje,jornada,modo,id));
+  }
+  const {doc,runTransaction}=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+  await runTransaction(db,async tx=>{
+   const refV=doc(db,'viajes',viajeId),refR=doc(db,'viajes',BIBLIOTECA_ID,'elementos',recId),refE=i=>doc(db,'viajes',viajeId,'elementos',i);
+   const [v,r,j]=await Promise.all([tx.get(refV),tx.get(refR),...(modo==='jornada'&&jornadaId?[tx.get(refE(jornadaId))]:[])]);
+   if(!v.exists()||!r.exists()||v.data().entidad==='biblioteca')throw Error('Viaje o recomendación no disponible.');
+   const row=copiarRecomendacion({...r.data(),id:r.id},adaptarViaje({...v.data(),id:v.id}),j?.exists()?{...j.data(),id:j.id}:null,modo,id);
+   tx.set(refE(id),{...row,versionContenido:1,actualizado:new Date().toISOString()});
+  });
+  notify(viajeId);return id;
+ }
+ export async function subscribeBiblioteca(cb){
+  if(!firebaseReady){cb(await listarBiblioteca());return subscribeViaje(BIBLIOTECA_ID,async()=>cb(await listarBiblioteca()));}
+  const {collection,onSnapshot}=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+  return onSnapshot(collection(db,'viajes',BIBLIOTECA_ID,'elementos'),s=>cb(s.docs.map(d=>({...d.data(),id:d.id})).filter(e=>['recomendacion','captura'].includes(e.entidad))),e=>cb(null,e));
+ }

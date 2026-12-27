@@ -31,3 +31,6 @@ Pruebas unitarias: 14/14 superadas (incluye las 7 previas y las 7 nuevas de fech
 
 ## Intercambio de cambios IA (7.5)
 `node --test tests/unit.test.mjs tests/modelo.test.mjs tests/planificador.test.mjs tests/intercambio.test.mjs`: 20/20 superadas. Se comprueba exportación privada, ámbito, protección de reservas, versiones, vista previa, idempotencia y recuperación local sin tocar producción. Las transacciones reales, conflictos de varias sesiones, comportamiento offline y UI necesitan pruebas adicionales de emulador/navegador.
+
+## Biblioteca (7.6)
+Se añadieron dos suites Node de biblioteca, pendientes de ejecución por desconexión del entorno. Verificación independiente en JavaScript: ocho comprobaciones lógicas y cinco recorridos con almacenamiento en memoria, incluyendo simulación del identificador hash (no prueba SHA-256 real ni URL del navegador); sintaxis de cuatro módulos mediante análisis JS sin resolución de imports. No se han ejecutado aún la suite Node completa, transacciones del emulador ni revisión visual. No publicar hasta completar las pruebas.

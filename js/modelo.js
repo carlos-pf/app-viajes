@@ -23,7 +23,7 @@ export function adaptarViaje(v) {
     etapas: Array.isArray(v.etapas) ? v.etapas : [], paises: Array.isArray(v.paises) ? v.paises : [] };
 }
 export function ordenarViajes(viajes) {
-  return viajes.map(adaptarViaje).sort((a,b) => {
+  return viajes.filter(v=>v.id!=='__biblioteca_v1__'&&v.entidad!=='biblioteca').map(adaptarViaje).sort((a,b) => {
     const af = fechaIsoValida(a.fechaInicio) ? a.fechaInicio : '';
     const bf = fechaIsoValida(b.fechaInicio) ? b.fechaInicio : '';
     return bf.localeCompare(af) || String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es') || String(a.id).localeCompare(String(b.id));
@@ -52,6 +52,6 @@ export function prepararJornada(j) {
     etapaIds:[...new Set(j.etapaIds || [])].filter(Boolean) };
 }
 export function separarElementos(registros) {
-  return { elementos: registros.filter(e => !['jornada','intercambio'].includes(e.entidad)),
+  return { elementos: registros.filter(e => !['jornada','intercambio','recomendacion','captura','biblioteca-importacion'].includes(e.entidad)),
     jornadas: registros.filter(e => e.entidad === 'jornada').sort((a,b) => (a.orden ?? 0)-(b.orden ?? 0) || a.id.localeCompare(b.id)) };
 }

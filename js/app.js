@@ -9,7 +9,7 @@
 import { firebaseConfigurado } from './config.js';
 import * as datos from './datos.js';
 import { aviso, esc } from './ui.js';
-import { aplicarVisual, preferenciaVisual, pintarNavegacion } from './navegacion.js';
+import { aplicarMovimiento, preferenciaMovimiento, pintarNavegacion } from './navegacion.js';
 
 const raiz = document.getElementById('app');
 const ctx = { usuario: null, auth: null, datos, ir };
@@ -36,7 +36,7 @@ async function navegar() {
   let { nombre, params } = leerRuta();
   if (!ctx.usuario && nombre !== 'acceso') nombre = 'acceso';
   if (ctx.usuario && nombre === 'acceso') nombre = 'inicio';
-  const permitidas = ['acceso', 'inicio', 'viajes', 'viaje', 'importar', 'mapa', 'biblioteca'];
+  const permitidas = ['acceso', 'inicio', 'viajes', 'viaje', 'importar', 'mapa', 'biblioteca', 'ajustes'];
   if (!permitidas.includes(nombre)) nombre = 'inicio';
 
   pintarNavegacion(nombre, !!ctx.usuario);
@@ -58,7 +58,7 @@ async function navegar() {
 }
 
 async function iniciar() {
-  aplicarVisual(preferenciaVisual());
+  aplicarMovimiento(preferenciaMovimiento());
   const fb = await datos.initDatos();
   window.addEventListener('hashchange', navegar);
 

@@ -58,8 +58,14 @@ function tarjetaProxima(v, els) {
 function tarjetaCompacta(v) {
   return `<a class="tarjeta-pasada" href="${href(v)}">${portada(v)}<div class="tarjeta-pasada-texto"><strong>${esc(v.nombre)}</strong><small>${esc(fechas(v))}</small></div></a>`;
 }
-export async function montar(root,_params,ctx) {
-  const mas=$('#btnMas',root); mas.innerHTML=icono('mas')+'Nuevo viaje'; mas.onclick=()=>menuMas(ctx);
+export async function montar(root,params,ctx) {
+  const descubrir=params[0]==='deseos';
+  const mas=$('#btnMas',root); mas.innerHTML=icono('mas')+(descubrir?'Añadir destino':'Nuevo viaje'); mas.onclick=()=>descubrir?hojaViaje(null,{tipo:'deseo',alGuardar:v=>ctx.ir(href(v))}):menuMas(ctx);
+  if(descubrir){
+    $('#tituloViajes',root).textContent='Por descubrir';
+    $('#subtituloViajes',root).textContent='Destinos para soñar y empezar a planear.';
+    $('#volverViajes',root).hidden=false;
+  }
   const estado=$('#estadoLista',root);
   try {
     const viajes=await ctx.datos.listViajes(); estado.hidden=true;
@@ -67,9 +73,17 @@ export async function montar(root,_params,ctx) {
     viajes.forEach(v=>grupos[clasificarViaje(v)].push(v));
     grupos.proximo.sort((a,b)=>String(a.fechaInicio||'9999').localeCompare(String(b.fechaInicio||'9999')));
     const pintar=(id,grupo,fn)=>{ const bloque=$('#bloque'+id,root); bloque.hidden=!grupo.length; $('#'+id.toLowerCase(),root).innerHTML=grupo.map(fn).join(''); };
+    grupos.pasado.sort((a,b)=>String(b.fechaFin||b.fechaInicio||'').localeCompare(String(a.fechaFin||a.fechaInicio||'')));
+    if(descubrir){
+      pintar('Deseos',grupos.deseo,tarjetaCompacta);
+      if(!grupos.deseo.length) $('#vacio',root).innerHTML=`<div class="vacio vacio--grande">${icono('brujula')}<h2>¿Qué lugar os gustaría descubrir?</h2><p>Añadid un destino aunque aún no tengáis fechas.</p></div>`;
+      return;
+    }
+    const portal=$('#portalDeseos',root);portal.hidden=false;
+    $('#icoPortalDeseos',root).innerHTML=icono('brujula');
+    $('#cuentaDeseos',root).textContent=grupos.deseo.length===1?'1 destino por descubrir':`${grupos.deseo.length} destinos por descubrir`;
     pintar('Actuales',grupos.actual,v=>tarjetaProxima(v,null));
     pintar('Proximos',grupos.proximo,v=>tarjetaProxima(v,null));
-    pintar('Deseos',grupos.deseo,tarjetaCompacta);
     pintar('Pasados',grupos.pasado,tarjetaCompacta);
     pintar('Cancelados',grupos.cancelado,tarjetaCompacta);
     // El detalle económico y de reservas es complementario; si falla, conservar las tarjetas.

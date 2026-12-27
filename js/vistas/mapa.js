@@ -1,4 +1,5 @@
 // Mapamundi 3D: países coloreados según vuestros viajes. Pulsar un país abre su ficha.
+import { movimientoReducido } from '../navegacion.js';
 import { cargarGlobo,cargarPaises } from '../mapa-visual.js';
 import { $, esc, abrirHoja } from '../ui.js';
 import { icono } from '../iconos.js';
@@ -8,16 +9,17 @@ import { clasificarViaje, paisesDeViaje, rangoFechas, formatoFecha, nochesEntre,
 const ARREGLOS_ISO = { France: 'FR', Norway: 'NO' };
 
 const ESTADOS = {
-  viajado: { color: '#7A9A5B', texto: 'Viajado' },
+  viajado: { color: '#7A9A5B', texto: 'Pasado' },
+  actual: { color:'#9A4C2F', texto:'En curso' },
   planeado: { color: '#2E6F95', texto: 'Planeado' },
   deseo: { color: '#F2B84B', texto: 'Por descubrir' },
   recomendado: {color:'#8B5C92',texto:'Con recomendaciones'},
 };
-const PRIORIDAD = ['viajado', 'planeado', 'deseo','recomendado'];
+const PRIORIDAD = ['viajado', 'actual', 'planeado', 'deseo','recomendado'];
 
 function estadoDeViaje(v) {
   const c = clasificarViaje(v);
-  return c === 'pasado' ? 'viajado' : c === 'deseo' ? 'deseo' : 'planeado';
+  return c === 'pasado' ? 'viajado' : c === 'actual' ? 'actual' : c === 'deseo' ? 'deseo' : 'planeado';
 }
 
 /** { ES: { estado, viajes: [...] } } */
@@ -63,8 +65,8 @@ function fichaPais(codigo, info, ctx) {
     <p class="etiqueta">Viajes</p>
     <div class="menu-opciones">${info.viajes
       .map(
-        (v) => `<a class="opcion" href="#/viaje/${encodeURIComponent(v.id)}/resumen">${icono(v.tipo === 'deseo' ? 'estrella' : 'maleta')}<span><strong>${esc(v.nombre)}</strong><small>${
-          v.tipo === 'deseo' ? 'Viaje por descubrir' : rangoFechas(v.fechaInicio, v.fechaFin)
+        (v) => `<a class="opcion" href="#/viaje/${encodeURIComponent(v.id)}/resumen">${icono(clasificarViaje(v) === 'deseo' ? 'estrella' : 'maleta')}<span><strong>${esc(v.nombre)}</strong><small>${
+          clasificarViaje(v) === 'deseo' ? 'Viaje por descubrir' : (rangoFechas(v.fechaInicio, v.fechaFin) || esc(v.periodoAproximado || 'Fechas por definir'))
         }</small></span></a>`,
       )
       .join('')}</div>
@@ -129,7 +131,7 @@ export async function montar(root, _params, ctx) {
 
     const mar = globo.globeMaterial();
     mar.color?.set('#dcebf2');
-    globo.controls().autoRotate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    globo.controls().autoRotate = !movimientoReducido();
     globo.controls().autoRotateSpeed = 0.6;
     globo.pointOfView({ lat: 30, lng: -10, altitude: cont.clientWidth < 500 ? 3.2 : 2.6 });
     ajustar();

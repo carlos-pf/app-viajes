@@ -2,19 +2,24 @@
   <div class="inicio-foto" role="img" aria-label="Nuestra fotografía de viaje"></div>
   <div class="inicio-velo"></div>
   <header class="inicio-cabecera">
-    <span class="inicio-saludo" id="saludo">Hola</span>
-    <div class="inicio-acciones">
-      <button type="button" class="btn-icono" id="btnAspecto" aria-label="Comparar aspecto visual"></button>
-      <button type="button" class="btn-icono" id="btnSalir" aria-label="Cerrar sesión"></button>
-    </div>
+    <span class="inicio-marca"><span id="marcaInicio"></span> Viajes</span>
+    <a class="inicio-ajustes" href="#/ajustes"><span id="icoAjustes"></span><span>Ajustes</span></a>
   </header>
   <div class="inicio-editorial">
-    <h1 class="inicio-frase">¿Qué destino os gustaría <em>descubrir</em> hoy?</h1>
-    <a class="inicio-cta" href="#/viajes">Nuestros viajes <span aria-hidden="true">→</span></a>
+    <p class="inicio-saludo" id="saludo">Hola</p>
+    <h1 class="inicio-frase">El mundo<br> empieza <em>aquí.</em></h1>
+    <a class="inicio-cta" href="#/viajes"><span id="icoViajes"></span>Nuestros viajes <span aria-hidden="true">→</span></a>
   </div>
   <div class="inicio-pie">
     <p id="inicioEstado" class="inicio-estado" role="status" hidden></p>
-    <a class="inicio-proximo" id="hoy" hidden></a>
-    <a class="inicio-proximo" id="proximo" hidden></a>
+    <div class="inicio-destacados">
+      <a class="inicio-proximo" id="hoy" hidden></a>
+      <a class="inicio-proximo" id="proximo" hidden></a>
+    </div>
+    <div class="inicio-portales" aria-label="Explorar">
+      <a href="#/viajes/deseos"><span id="icoDeseos"></span><strong>Por descubrir</strong><small>Destinos soñados</small></a>
+      <a href="#/biblioteca"><span id="icoBiblioteca"></span><strong>Biblioteca</strong><small>Ideas y lugares</small></a>
+      <a href="#/mapa"><span id="icoRecuerdos"></span><strong>Recuerdos</strong><small>Nuestro mundo</small></a>
+    </div>
   </div>
 </div>

@@ -1,7 +1,6 @@
 import { $, esc, banderas } from '../ui.js';
 import { icono } from '../iconos.js';
 import { clasificarViaje, diasPara, rangoFechas, paisesDeViaje } from '../calculos.js';
-import { mostrarAspecto } from '../navegacion.js';
 
 function saludo(nombre) {
   const h=new Date().getHours();
@@ -9,10 +8,8 @@ function saludo(nombre) {
   return nombre ? base + ', ' + nombre : base;
 }
 export async function montar(root,_params,ctx) {
-  $('#saludo',root).textContent=saludo((ctx.usuario?.displayName || '').split(' ')[0]);
-  const aspecto=$('#btnAspecto',root); aspecto.innerHTML=icono('editar'); aspecto.onclick=mostrarAspecto;
-  const salir=$('#btnSalir',root); salir.innerHTML=icono('salir');
-  salir.onclick=async()=>{ if (!confirm('¿Cerrar sesión? Si este dispositivo es compartido, recuerda que cerrar sesión no borra la caché sin conexión ni las copias descargadas.')) return; sessionStorage.removeItem('viajes-prueba'); if (ctx.auth) await ctx.auth.signOut(ctx.auth.auth); ctx.usuario=null; ctx.ir('#/acceso'); };
+  $('#saludo',root).textContent=saludo((ctx.usuario?.displayName || '').trim().split(/\s+/)[0]);
+  for (const [id,ico] of [['marcaInicio','brujula'],['icoViajes','maleta'],['icoDeseos','brujula'],['icoBiblioteca','libro'],['icoRecuerdos','globo'],['icoAjustes','ajustes']]) $('#'+id,root).innerHTML=icono(ico);
   const aviso=$('#inicioEstado',root); aviso.hidden=false; aviso.textContent='Cargando viajes…';
   try {
     const viajes=await ctx.datos.listViajes();

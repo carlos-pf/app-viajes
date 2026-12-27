@@ -1,3 +1,4 @@
+import {validarValoracion} from './modo-viaje.js';
 import {
   firebaseConfig,
   firebaseConfigurado,
@@ -275,7 +276,7 @@ export async function subscribeViajeFirebase(viajeId, onChange) {
     const v = await getViaje(viajeId);
     const registros=await getRegistros(viajeId);
     const { elementos, jornadas } = separarElementos(registros);
-    onChange(v, elementos, jornadas, registros.filter(e=>['documento','preparativo'].includes(e.entidad)));
+    onChange(v, elementos, jornadas, registros.filter(e=>['documento','preparativo'].includes(e.entidad)),{completo:true,fromCache:false,pendiente:false,local:true});
   };
   if (!firebaseReady) {
     await emitLocal();
@@ -284,17 +285,22 @@ export async function subscribeViajeFirebase(viajeId, onChange) {
   const { doc, collection, onSnapshot } = await import(
     'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js'
   );
-  let viaje = null;
-  let elementos = [];
-  const emit = () => { const separados = separarElementos(elementos); onChange(viaje, separados.elementos, separados.jornadas, elementos.filter(e=>['documento','preparativo'].includes(e.entidad))); };
-  const u1 = onSnapshot(doc(db, 'viajes', viajeId), (s) => {
-    viaje = s.exists() ? adaptarViaje({ ...s.data(), id: s.id }) : null;
-    emit();
-  });
-  const u2 = onSnapshot(collection(db, 'viajes', viajeId, 'elementos'), (snap) => {
-    elementos = snap.docs.map((d) => normalizeElemento({ ...d.data(), id: d.id }));
-    emit();
-  });
+  let viaje = null, elementos = [], metaViaje=null,metaEls=null;
+  const emitir = () => {
+    const separados=separarElementos(elementos);
+    onChange(viaje,separados.elementos,separados.jornadas,elementos.filter(e=>['documento','preparativo'].includes(e.entidad)),{
+      completo:!!metaViaje&&!!metaEls,
+      fromCache:!!(metaViaje?.fromCache||metaEls?.fromCache),
+      pendiente:!!(metaViaje?.hasPendingWrites||metaEls?.hasPendingWrites)
+    });
+  };
+  const error=e=>onChange(null,[],[],[],{error:e.message||'No se puede consultar el viaje.'});
+  const u1=onSnapshot(doc(db,'viajes',viajeId),{includeMetadataChanges:true},s=>{
+    viaje=s.exists()?adaptarViaje({...s.data(),id:s.id}):null;metaViaje=s.metadata;emitir();
+  },error);
+  const u2=onSnapshot(collection(db,'viajes',viajeId,'elementos'),{includeMetadataChanges:true},s=>{
+    elementos=s.docs.map(d=>normalizeElemento({...d.data(),id:d.id}));metaEls=s.metadata;emitir();
+  },error);
   return () => {
     u1();
     u2();
@@ -537,4 +543,20 @@ export function recuperarIntercambio(viajeId,id){return ejecutarIntercambio(viaj
    return {aplicado:true};
   });
   notify(viajeId);return res;
+ }
+
+ // Solo modifica la valoración explícita, no el estado, fecha ni compromiso fijo.
+ export async function actualizarValoracion(viajeId,id,valor,revision){
+  if(viajeId===BIBLIOTECA_ID||!id||id.includes('/'))throw Error('Actividad no válida.');
+  const preparar=actual=>{
+   if(!actual||!mismaRevision(actual,revision))throw Error('La actividad ha cambiado. Revisa antes de guardar.');
+   return {valoracion:validarValoracion(actual,valor),versionContenido:revisionDe(actual).version+1,actualizado:new Date().toISOString()};
+  };
+  if(!firebaseReady){
+   const registros=localGetElementos(viajeId),i=registros.findIndex(e=>e.id===id),patch=preparar(registros[i]);
+   registros[i]={...registros[i],...patch};localSetElementos(viajeId,registros);notify(viajeId);return;
+  }
+  const {doc,runTransaction}=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+  const ref=doc(db,'viajes',viajeId,'elementos',id);
+  await runTransaction(db,async tx=>{const snap=await tx.get(ref);tx.update(ref,preparar(snap.exists()?snap.data():null));});
  }

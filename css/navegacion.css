@@ -109,3 +109,5 @@ a,button,input,select,textarea {touch-action:manipulation;}
 .subpestanas {overflow-x:auto;scrollbar-width:thin;justify-content:flex-start;}
 .subpestanas button {flex:0 0 auto;}
 @media (min-width:860px){.con-navegacion .subpestanas{justify-content:center;}}
+
+.modo-viaje-barra{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;padding:.8rem var(--margen,1rem);background:var(--papel,#fffaf1)}.modo-viaje-barra p{width:100%;margin:0}.modo-viaje-barra p:empty{display:none}.modo-viaje-barra [aria-pressed=true]{border:2px solid currentColor}.modo-viaje-tarjeta{margin:.65rem 0}.modo-viaje-tarjeta h3{margin:.2rem 0 .6rem}.modo-viaje-tarjeta details{margin:.5rem 0}.modo-viaje-tarjeta [aria-pressed=true]{border:2px solid currentColor}.modo-viaje-tarjeta select{max-width:100%}

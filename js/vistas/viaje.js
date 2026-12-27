@@ -7,9 +7,10 @@ import { hojaViaje, hojaElemento } from '../hojas.js';
 import { clasificarViaje, diasPara, rangoFechas, paisesDeViaje, diasEntre } from '../calculos.js';
 import { exportarViajeJson, exportarCsv } from '../importar.js';
 import { portadaClase, portadaEstilo } from './viajes.js';
+import {leerModo,guardarModo} from '../modo-viaje.js';
 import { pais } from '../paises.js';
 
-const SUBS = ['resumen', 'plan', 'mapa', 'ideas', 'logistica', 'costes'];
+const SUBS = ['hoy','resumen', 'plan', 'mapa', 'ideas', 'logistica', 'costes'];
 const modulos = {};
 
 function descargar(nombre, contenido) {
@@ -31,7 +32,8 @@ function estadoTexto(v) {
 
 export async function montar(root, params, app) {
   const [rawId, subInicial, foco] = params; const id = decodeURIComponent(rawId || '');
-  const ctx = { ...app, viaje: null, elementos: [], jornadas: [], logistica: [], focoHoy: foco === 'hoy', filtros: {}, sub: SUBS.includes(subInicial) ? subInicial : 'resumen' };
+  const modo=leerModo(localStorage,app.usuario,id);
+  const ctx = { ...app,modo,estadoDatos:{completo:false}, viaje: null, elementos: [], jornadas: [], logistica: [], focoHoy: foco === 'hoy', filtros: {}, sub: foco==='hoy'?'hoy':SUBS.includes(subInicial)?subInicial:modo.activo?'hoy':'resumen' };
   const cont = $('#contenido', root);
   let limpiarSub=null,generacion=0,activo=true;
 
@@ -57,11 +59,14 @@ export async function montar(root, params, app) {
   ctx.pintar = async () => {
     if (!ctx.viaje||!activo) return;
     const n=++generacion,sub=ctx.sub;
-    $('#subpestanas button', root).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sub===ctx.sub)));
+    $$('#subpestanas button', root).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sub===ctx.sub)));
     pintarHero();
+    const modoBtn=$('#modoViaje',root);modoBtn.textContent=ctx.modo.activo?'Desactivar modo viaje':'Activar modo viaje';modoBtn.setAttribute('aria-pressed',String(ctx.modo.activo));
+    $('#hoyViaje',root).setAttribute('aria-current',ctx.sub==='hoy'?'page':'false');
+    const meta=ctx.estadoDatos;$('#estadoDatos',root).textContent=[meta.local?'Datos de demostración':meta.error?'Error de sincronización':!meta.completo?'Cargando información…':meta.fromCache?'Copia de caché · puede estar incompleta':'',meta.pendiente?'Cambios pendientes de sincronizar':''].filter(Boolean).join(' · ');
     $$('#subpestanas button', root).forEach((b) => b.classList.toggle('activa', b.dataset.sub === ctx.sub));
     const fab = $('#fab', root);
-    fab.hidden = ['costes','mapa'].includes(ctx.sub) || clasificarViaje(ctx.viaje)==='cancelado';
+    fab.hidden = ['costes','mapa','hoy'].includes(ctx.sub) || clasificarViaje(ctx.viaje)==='cancelado';
     fab.onclick = () => {
       if(ctx.sub==='logistica')return hojaLogistica(ctx,{entidad:'reserva',tipo:'transporte'});
       const base = { ideas: { estado: 'idea' }, logistica: { tipo: 'transporte', estado: 'planificado', fecha: ctx.viaje.fechaInicio } };
@@ -75,6 +80,10 @@ export async function montar(root, params, app) {
     if (ctx.focoHoy && ctx.sub==='plan') { ctx.focoHoy=false; const hoy=cont.querySelector('.dia--hoy'); if (hoy) hoy.scrollIntoView({block:'start'}); else window.scrollTo(0,scroll); } else window.scrollTo(0, scroll);
   };
 
+  ctx.cambiarSub=sub=>{ctx.sub=sub;history.replaceState(null,'',`#/viaje/${encodeURIComponent(id)}/${sub}`);ctx.pintar();};
+  ctx.guardarModo=preferencia=>{guardarModo(localStorage,app.usuario,id,preferencia);ctx.modo=preferencia;};
+  $('#modoViaje',root).onclick=()=>{try{ctx.guardarModo({...ctx.modo,activo:!ctx.modo.activo});if(ctx.modo.activo)ctx.cambiarSub('hoy');else ctx.cambiarSub('resumen');}catch(e){aviso(e.message);}};
+  $('#hoyViaje',root).onclick=()=>ctx.cambiarSub('hoy');
   $$('#subpestanas button', root).forEach(
     (b) =>
       (b.onclick = () => {
@@ -86,8 +95,11 @@ export async function montar(root, params, app) {
       }),
   );
 
-  const cancelar = await app.datos.subscribeViajeFirebase(id, (v, els, jornadas, logistica) => {
-    if (!v) return;
+  const cancelar = await app.datos.subscribeViajeFirebase(id, (v, els, jornadas, logistica,meta={completo:true}) => {
+    if(!activo)return;
+    ctx.estadoDatos=meta;
+    if(meta.error){limpiarSub?.();limpiarSub=null;generacion++;cont.innerHTML='<p class="suave" role="alert">No ha sido posible consultar el viaje. Revisa tu conexión y tus permisos.</p>';return;}
+    if (!v) {if(meta.completo)cont.innerHTML='<p class="suave">No encontramos el viaje o no está disponible en caché.</p>';return;}
     ctx.viaje = v;
     ctx.elementos = els || [];
     ctx.jornadas = jornadas || [];
@@ -96,7 +108,7 @@ export async function montar(root, params, app) {
   });
 
   setTimeout(() => {
-    if (!ctx.viaje) cont.innerHTML = `<div class="vacio">${icono('alerta')}<p>No encontramos este viaje.</p></div>`;
+    if (activo&&!ctx.viaje) cont.innerHTML = `<div class="vacio">${icono('alerta')}<p>No encontramos este viaje.</p></div>`;
   }, 4000);
 
   return () => {activo=false;generacion++;limpiarSub?.();cancelar?.();};

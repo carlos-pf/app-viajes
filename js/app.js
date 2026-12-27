@@ -71,7 +71,8 @@ async function iniciar() {
         ctx.usuario = null;
       } else {
         ctx.usuario = user;
-        if (user) await datos.migrateLocalToFirebase();
+        // La migración existente no debe impedir consultar una sesión ya autenticada sin red.
+        if (user && navigator.onLine) await datos.migrateLocalToFirebase().catch(()=>aviso('No se pudo completar la migración local. Revisa la conexión.'));
       }
       if (!ctx.usuario) ir('#/acceso');
       else if (vistaActual === 'acceso' || !vistaActual) ir(leerRuta().nombre === 'acceso' ? '#/inicio' : location.hash || '#/inicio');

@@ -20,7 +20,7 @@ export async function montar(root,_params,ctx) {
     const enCurso=viajes.filter(v=>clasificarViaje(v)==='actual').sort((a,b)=>String(a.fechaInicio||'').localeCompare(String(b.fechaInicio||'')))[0];
     const proximo=viajes.filter(v=>clasificarViaje(v)==='proximo').sort((a,b)=>String(a.fechaInicio||'9999').localeCompare(String(b.fechaInicio||'9999')))[0];
     if (enCurso) {
-      const enlace=$('#hoy',root); enlace.href=`#/viaje/${encodeURIComponent(enCurso.id)}/plan/hoy`;
+      const enlace=$('#hoy',root); enlace.href=`#/viaje/${encodeURIComponent(enCurso.id)}/hoy`;
       enlace.innerHTML=`<span class="proximo-etiqueta">${icono('calendario')}Hoy · ${esc(enCurso.nombre)}</span><strong>Consultar el plan de hoy</strong>`;
       enlace.hidden=false;
     }

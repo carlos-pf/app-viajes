@@ -43,3 +43,6 @@ Nueve comprobaciones independientes JavaScript superadas: cero/desconocido, cobe
 
 ## Mapas (7.9)
 Doce comprobaciones independientes JavaScript superadas: rangos, coordenadas opcionales y borrado, combinación de filtros, exclusiones, antimeridiano, enlaces y prioridad de países (clasificación simulada). Sintaxis de once módulos comprobada sin resolver imports. Se incorporan cuatro pruebas Node; pendientes ejecución de la suite y revisión del mapa en navegador/WebGL, adaptación móvil y fallos de red. No se ha publicado ni modificado Firebase.
+
+## Modo viaje y conexión (7.10)
+Diecisiete comprobaciones independientes en JavaScript superadas: agenda, siguiente actividad, estancia, alternativas, marcas por cuenta, copia escapada, localizador voluntario, valoración y exclusión de reservas y siete comprobaciones del filtro de caché estática (sin navegador). Ocho módulos comprobados sintácticamente sin resolver imports. Cuatro pruebas Node añadidas; pendiente ejecutar suite, probar autenticación offline, transacción de valoración, descarga y Service Worker con navegador y emulador. No se toca producción ni las reglas publicadas. El HTML descargado no necesita sesión ni red; se debe descargar de forma voluntaria antes de perder conexión.

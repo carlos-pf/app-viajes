@@ -41,7 +41,7 @@ function fechas(v) {
   const duracion=v.duracionEstimada ? `${v.duracionEstimada} días estimados` : '';
   return rango ? rango + (v.confirmado===false?' · provisional':'') : [v.periodoAproximado,duracion].filter(Boolean).join(' · ') || (v.fechaInicio ? formatoFecha(v.fechaInicio,{day:'numeric',month:'long',year:'numeric'})+' · vuelta por definir' : 'Sin fechas');
 }
-function href(v){return '#/viaje/'+encodeURIComponent(v.id)+'/resumen';}
+function href(v){return '#/viaje/'+encodeURIComponent(v.id);}
 function portada(v, etiqueta='') {
   return `<div class="${portadaClase(v)}" style="${portadaEstilo(v)}">${etiqueta?`<span class="pildora pildora--clara">${icono('reloj')}${esc(etiqueta)}</span>`:''}<span class="portada-banderas">${banderas(paisesDeViaje(v))}</span></div>`;
 }

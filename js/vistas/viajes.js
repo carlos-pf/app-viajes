@@ -3,18 +3,11 @@ import { icono } from '../iconos.js';
 import { hojaViaje } from '../hojas.js';
 import { clasificarViaje,diasEntre,diasPara,rangoFechas,paisesDeViaje,totalesViaje,formatoEuros,formatoFecha } from '../calculos.js';
 
-// Solo imágenes http(s) y evitar interpolar sintaxis CSS en atributos de estilo.
-function portadaUrl(v) {
-  try { const u=new URL(v.portadaUrl); return ['https:','http:'].includes(u.protocol) ? u.href.replace(/['()]/g,c=>'%'+c.charCodeAt(0).toString(16)) : ''; } catch { return ''; }
-}
-export function portadaEstilo(v) {
-  const url=portadaUrl(v); return url ? `background-image:url('${esc(url)}')` : '';
-}
-export function portadaClase(v) {
-  let h=0;
-  for (const ch of v.id || v.nombre || '') h=(h*31+ch.charCodeAt(0))>>>0;
-  return portadaUrl(v)?'portada portada--foto':`portada portada--${h%5+1}`;
-}
+import { imagenPortada } from '../destinos.js';
+import { clavePlaneado } from '../modelo.js';
+
+export function portadaEstilo(v) { return "background-image:url('"+imagenPortada(v)+"')"; }
+export function portadaClase() { return 'portada portada--foto'; }
 export async function cargarEjemplo(ctx) {
   try {
     if (!await ctx.datos.getViaje('demo-gomera')) {
@@ -31,7 +24,7 @@ function menuMas(ctx) {
     <button class="opcion" data-op="ejemplo">${icono('estrella')}<span><strong>Viaje de ejemplo</strong><small>Cargar el itinerario de ejemplo</small></span></button>
     </div><div class="hoja-botones"><button class="btn btn--fantasma" data-cerrar>Cerrar</button></div>`);
   $$('[data-op]',c).forEach(b=>b.onclick=()=>{
-    if(b.dataset.op==='nuevo') hojaViaje(null,{alGuardar:v=>ctx.ir(`#/viaje/${encodeURIComponent(v.id)}/resumen`)});
+    if(b.dataset.op==='nuevo') hojaViaje(null,{ctx,alGuardar:v=>ctx.ir(`#/viaje/${encodeURIComponent(v.id)}/resumen`)});
     if(b.dataset.op==='importar'){cerrarHoja();ctx.ir('#/importar');}
     if(b.dataset.op==='ejemplo'){cerrarHoja();cargarEjemplo(ctx);}
   });
@@ -39,7 +32,7 @@ function menuMas(ctx) {
 function fechas(v) {
   const rango=rangoFechas(v.fechaInicio,v.fechaFin);
   const duracion=v.duracionEstimada ? `${v.duracionEstimada} días estimados` : '';
-  return rango ? rango + (v.confirmado===false?' · provisional':'') : [v.periodoAproximado,duracion].filter(Boolean).join(' · ') || (v.fechaInicio ? formatoFecha(v.fechaInicio,{day:'numeric',month:'long',year:'numeric'})+' · vuelta por definir' : 'Sin fechas');
+  return rango ? rango : [v.periodoAproximado,duracion].filter(Boolean).join(' · ') || (v.fechaInicio ? formatoFecha(v.fechaInicio,{day:'numeric',month:'long',year:'numeric'})+' · vuelta por definir' : 'Sin fechas');
 }
 function href(v){return '#/viaje/'+encodeURIComponent(v.id);}
 function portada(v, etiqueta='') {
@@ -47,7 +40,7 @@ function portada(v, etiqueta='') {
 }
 function tarjetaProxima(v, els) {
   const estado=clasificarViaje(v), d=diasPara(v.fechaInicio), dias=diasEntre(v.fechaInicio,v.fechaFin).length;
-  const cuenta=estado==='actual'?'De viaje ahora':d===1?'Mañana':d>1?`En ${d} días`:'Próximo';
+  const cuenta=estado==='actual'?'En curso':d===1?'Mañana':d>1?`En ${d} días`:'Planeado';
   const total=els ? totalesViaje(els,v).total : 0;
   const pend=els?.filter(e=>estadoReserva(e)==='por-reservar'&&!['idea','descartado','alternativa'].includes(e.estado)).length||0;
   const ruta=(v.etapas||[]).map(e=>esc(e.nombre)).join('<span class="ruta-sep">→</span>');
@@ -60,7 +53,7 @@ function tarjetaCompacta(v) {
 }
 export async function montar(root,params,ctx) {
   const descubrir=params[0]==='deseos';
-  const mas=$('#btnMas',root); mas.innerHTML=icono('mas')+(descubrir?'Añadir destino':'Nuevo viaje'); mas.onclick=()=>descubrir?hojaViaje(null,{tipo:'deseo',alGuardar:v=>ctx.ir(href(v))}):menuMas(ctx);
+  const mas=$('#btnMas',root); mas.innerHTML=icono('mas')+(descubrir?'Añadir destino':'Nuevo viaje'); mas.onclick=()=>descubrir?hojaViaje(null,{ctx,tipo:'deseo',alGuardar:v=>ctx.ir(href(v))}):menuMas(ctx);
   if(descubrir){
     $('#tituloViajes',root).textContent='Por descubrir';
     $('#subtituloViajes',root).textContent='Destinos para soñar y empezar a planear.';
@@ -71,7 +64,7 @@ export async function montar(root,params,ctx) {
     const viajes=await ctx.datos.listViajes(); estado.hidden=true;
     const grupos={actual:[],proximo:[],deseo:[],pasado:[],cancelado:[]};
     viajes.forEach(v=>grupos[clasificarViaje(v)].push(v));
-    grupos.proximo.sort((a,b)=>String(a.fechaInicio||'9999').localeCompare(String(b.fechaInicio||'9999')));
+    grupos.proximo.sort((a,b)=>clavePlaneado(a).localeCompare(clavePlaneado(b)));
     const pintar=(id,grupo,fn)=>{ const bloque=$('#bloque'+id,root); bloque.hidden=!grupo.length; $('#'+id.toLowerCase(),root).innerHTML=grupo.map(fn).join(''); };
     grupos.pasado.sort((a,b)=>String(b.fechaFin||b.fechaInicio||'').localeCompare(String(a.fechaFin||a.fechaInicio||'')));
     if(descubrir){

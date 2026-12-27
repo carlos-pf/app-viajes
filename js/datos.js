@@ -406,14 +406,19 @@ async function obtenerIntercambio(viajeId,id) {
   const s=await getDoc(doc(db,'viajes',viajeId,'elementos',id));
   return s.exists()?{...s.data(),id:s.id}:null;
 }
-export async function revisarIntercambio(viajeId,raw) {
+export function validarAmbitoIntercambio(ticket,esperado){
+  if(esperado&&(!ticket||ticket.ambito?.tipo!==esperado.tipo||ticket.ambito?.id!==esperado.id))throw Error("La propuesta corresponde a otro ámbito.");
+}
+export async function revisarIntercambio(viajeId,raw,ambito) {
   validarPropuesta(raw);
   if(raw.viajeId!==viajeId)throw Error('La propuesta corresponde a otro viaje.');
   const [ticket,viaje,registros]=await Promise.all([obtenerIntercambio(viajeId,ticketId(raw.intercambioId)),getViaje(viajeId),getRegistros(viajeId)]);
+  validarAmbitoIntercambio(ticket,ambito);
   return prepararPropuesta(ticket,raw,viaje,registros);
 }
-function calcularIntercambio(ticket,viaje,registros,raw,esperados,recuperar) {
+function calcularIntercambio(ticket,viaje,registros,raw,esperados,recuperar,ambito) {
   if(!ticket||ticket.viajeId!==viaje.id||ticket.entidad!=='intercambio')throw Error('Intercambio no encontrado.');
+  validarAmbitoIntercambio(ticket,ambito);
   if(!recuperar&&ticket.estado==='aplicado'){
     // Repetición literal: no se vuelven a aplicar altas ni ediciones.
     if(ticket.propuesta===JSON.stringify(raw))return {repetido:true};
@@ -427,13 +432,13 @@ function calcularIntercambio(ticket,viaje,registros,raw,esperados,recuperar) {
     {estado:'aplicado',historial:resultado.historial,propuesta:JSON.stringify(raw),autorAplicacion:auth?.currentUser?.uid||'local'};
   return {...resultado,meta:{...meta,actualizado:ahora}};
 }
-async function ejecutarIntercambio(viajeId,id,raw,esperados,recuperar=false) {
+async function ejecutarIntercambio(viajeId,id,raw,esperados,recuperar=false,ambito) {
   if(raw){validarPropuesta(raw);if(raw.viajeId!==viajeId)throw Error('Viaje incorrecto.');}
   const rid=ticketId(id);
   if(!firebaseReady){
     const data=loadLocal(),i=data.viajes.findIndex(v=>v.id===viajeId),registros=localGetElementos(viajeId);
     if(i<0)throw Error('Viaje inexistente.');
-    const t=registros.find(e=>e.id===rid);const plan=calcularIntercambio(t,adaptarViaje(data.viajes[i]),registros,raw,esperados,recuperar);
+    const t=registros.find(e=>e.id===rid);const plan=calcularIntercambio(t,adaptarViaje(data.viajes[i]),registros,raw,esperados,recuperar,ambito);
     if(plan.repetido)return {repetido:true};
     const prevData=JSON.stringify(data),prevEls=JSON.stringify(registros);
     const mapa=new Map(registros.map(r=>[r.id,r]));
@@ -451,6 +456,7 @@ async function ejecutarIntercambio(viajeId,id,raw,esperados,recuperar=false) {
     if(!ts.exists()||!vs.exists())throw Error('Intercambio o viaje no encontrado.');
     const t={...ts.data(),id:rid},v=adaptarViaje({...vs.data(),id:viajeId});
     if(t.entidad!=='intercambio'||t.viajeId!==viajeId)throw Error('Intercambio no válido.');
+    validarAmbitoIntercambio(t,ambito);
     if(!recuperar&&t.estado==='aplicado'){
       if(t.propuesta===JSON.stringify(raw))return {repetido:true};
       throw Error('Este intercambio ya fue aplicado.');
@@ -458,7 +464,7 @@ async function ejecutarIntercambio(viajeId,id,raw,esperados,recuperar=false) {
     const ids=recuperar?[...new Set([...(t.jornadaIds||[]),...(t.historial||[]).filter(c=>c.tipo==='actividad'||c.tipo==='jornada').map(c=>c.id)])]:idsLectura(t,raw);
     const snapshots=await Promise.all(ids.map(e=>tx.get(refE(e))));
     const registros=snapshots.filter(s=>s.exists()).map(s=>({...s.data(),id:s.id}));
-    const plan=calcularIntercambio(t,v,registros,raw,esperados,recuperar);
+    const plan=calcularIntercambio(t,v,registros,raw,esperados,recuperar,ambito);
     if(plan.repetido)return {repetido:true};
     if(plan.patchViaje)tx.update(refV,plan.patchViaje);
     for(const f of plan.filas)tx.set(refE(f.id),f.patch,{merge:true});
@@ -467,10 +473,10 @@ async function ejecutarIntercambio(viajeId,id,raw,esperados,recuperar=false) {
   });
   notify(viajeId);return res;
 }
-export function aplicarIntercambio(viajeId,raw,esperados){
-  return ejecutarIntercambio(viajeId,raw.intercambioId,raw,esperados);
+export function aplicarIntercambio(viajeId,raw,esperados,ambito){
+  return ejecutarIntercambio(viajeId,raw.intercambioId,raw,esperados,false,ambito);
 }
-export function recuperarIntercambio(viajeId,id){return ejecutarIntercambio(viajeId,id,null,null,true);}
+export function recuperarIntercambio(viajeId,id,ambito){return ejecutarIntercambio(viajeId,id,null,null,true,ambito);}
 
 // Biblioteca compartida en ruta privada existente.
 

@@ -80,26 +80,16 @@ export function enlacesHtml(el, viaje, { conMapa = true } = {}) {
 
 /** Tarjeta de actividad del plan o de una idea. */
 export function tarjetaElemento(el, viaje, { modo = 'plan' } = {}) {
-  const color = COLOR_TIPO[el.tipo] || 'atlantico';
-  const hora = el.hora ? `<span class="act-hora">${esc(el.hora)}${el.horaFin ? '–' + esc(el.horaFin) : ''}</span>` : '';
-  const extra = [
-    el.condicional ? '<span class="dist dist--cond">Según el tiempo</span>' : '',
-    el.recomendadoPor ? `<span class="dist dist--rec">${icono('estrella')}${esc(el.recomendadoPor)}</span>` : '',
-  ].join('');
-  const acciones =
-    modo === 'idea'
-      ? `<button type="button" class="btn btn--sm" data-accion="anadir">${icono('mas')}Añadir al viaje</button>
-         <button type="button" class="btn-icono" data-accion="editar" aria-label="Editar">${icono('editar')}</button>`
-      : `<button type="button" class="btn-icono" data-accion="editar" aria-label="Editar">${icono('editar')}</button>`;
-  return `<article class="act act--${color}" data-id="${esc(el.id)}">
-    <div class="act-ico">${icono(iconoElemento(el))}</div>
-    <div class="act-cuerpo">
-      <div class="act-fila">${hora}${distintivoReserva(el)}${extra}</div>
-      <h4 class="act-titulo">${esc(el.titulo)}</h4>
-      ${el.ubicacion && el.ubicacion !== el.titulo ? `<p class="act-meta">${icono('pin')}${esc(el.ubicacion)}</p>` : ''}
-      ${el.descripcion || el.notas ? `<p class="act-desc">${esc(el.descripcion || el.notas)}</p>` : ''}
-      <div class="act-acciones">${enlacesHtml(el, viaje)}${acciones}</div>
-    </div>
+  const color=COLOR_TIPO[el.tipo]||'atlantico';
+  return `<article class="act act--${color} act--compacta" data-id="${esc(el.id)}">
+    <button type="button" class="act-ver" data-accion="ver" aria-label="Ver detalle de ${esc(el.titulo)}">
+      <span class="act-ico">${icono(iconoElemento(el))}</span><span class="act-cuerpo">
+       <span class="act-fila">${el.hora?`<span class="act-hora">${esc(el.hora)}${el.horaFin?' – '+esc(el.horaFin):''}</span>`:''}${distintivoReserva(el)}</span>
+       <strong class="act-titulo">${esc(el.titulo)}</strong>
+       ${el.ubicacion&&el.ubicacion!==el.titulo?`<span class="act-meta">${icono('pin')}${esc(el.ubicacion)}</span>`:''}
+      </span>${icono('adelante')}
+    </button>
+    ${modo==='idea'?'<button type="button" class="btn btn--fantasma btn--sm act-anadir" data-accion="anadir">'+icono('mas')+'Añadir al viaje</button>':''}
   </article>`;
 }
 

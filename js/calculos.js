@@ -17,12 +17,11 @@ export function normalizarFranja(f) {
 }
 
 export function franjaDesdeHora(h) {
-  if (!h) return null;
-  const hour = parseInt(String(h).split(':')[0], 10);
-  if (Number.isNaN(hour)) return null;
-  if (hour < 12) return 'mañana';
-  if (hour < 16) return 'mediodía';
-  if (hour < 20) return 'tarde';
+  if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(h||''))) return null;
+  const hour=Number(h.slice(0,2));
+  if(hour>=6&&hour<12)return 'mañana';
+  if(hour>=12&&hour<15)return 'mediodía';
+  if(hour>=15&&hour<21)return 'tarde';
   return 'noche';
 }
 
@@ -196,7 +195,7 @@ export function elementosPorFranja(elementos, fecha) {
     if (['idea','descartado','alternativa'].includes(e.estado)) continue;
     if (e.fecha !== fecha) continue;
     if (e.tipo === 'alojamiento' && e.fechaFin) continue;
-    const fr = normalizarFranja(e.franja) || franjaDesdeHora(e.hora) || 'tarde';
+    const fr = franjaDesdeHora(e.hora) || normalizarFranja(e.franja) || 'tarde';
     porFranja[fr].push(e);
   }
   for (const fr of FRANJAS) {

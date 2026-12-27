@@ -1,5 +1,6 @@
 import { $, $$, esc, aviso, banderas } from '../ui.js';
 import { icono } from '../iconos.js';
+import {opcionesPaises} from '../paises.js';
 import { rangoFechas } from '../calculos.js';
 import { extraerJsonDeTexto, validarBoceto, convertirGomeraJson, importarExcelWorkbook } from '../importar.js';
 
@@ -31,6 +32,7 @@ export async function montar(root, params, ctx) {
   };
 
   $('#btnPrevia', root).onclick = async () => {
+    previa=null;$('#resultado',root).innerHTML='';
     const archivo = $('#archivo', root).files?.[0];
     const texto = $('#texto', root).value.trim();
     try {
@@ -57,7 +59,8 @@ export async function montar(root, params, ctx) {
           <span class="chip">${icono('idea')}${previa.resumen.ideas} ideas</span>
         </div>
         ${previa.avisos.map((a) => `<p class="aviso-linea">${icono('alerta')}${esc(a.msg)}</p>`).join('')}
-        <button type="button" class="btn btn--bloque" id="btnConfirmar">${destino ? 'Añadir a este viaje' : 'Crear viaje'}</button>
+        ${!destino&&!v.paises?.length?'<label class="campo"><span>País del viaje (obligatorio)</span><select id="paisImportar"><option value="">Selecciona un país</option>'+opcionesPaises('')+'</select></label>':''}
+        <button type="button" class="btn btn--bloque" id="btnConfirmar" ${previa.avisos.some(a=>a.tipo==='error')?'disabled':''}>${destino ? 'Añadir a este viaje' : 'Crear viaje'}</button>
       </section>`;
       $('#btnConfirmar', root).onclick = confirmar;
     } catch (e) {
@@ -66,6 +69,7 @@ export async function montar(root, params, ctx) {
   };
 
   async function confirmar() {
+    if(!previa||previa.avisos.some(a=>a.tipo==='error'))return aviso('Corrige los errores de fechas antes de importar.');
     const { viaje, elementos } = previa;
     const boton = $('#btnConfirmar',root); boton.disabled=true;
     try {
@@ -80,6 +84,7 @@ export async function montar(root, params, ctx) {
       aviso(`${nuevos.length} elementos añadidos`);
       ctx.ir(`#/viaje/${destino.id}/ideas`);
     } else {
+      if(!viaje.paises?.length){const pais=$('#paisImportar',root)?.value;if(!pais){aviso('Selecciona el país del viaje antes de confirmar.');return;}viaje.paises=[pais];}
       await ctx.datos.crearViajeCompleto({ ...viaje, confirmado: false }, elementos);
       aviso('Viaje creado');
       ctx.ir(`#/viaje/${viaje.id}/resumen`);

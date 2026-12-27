@@ -1,4 +1,4 @@
-import {editarRegistro} from './editar-registro.js';
+import {verRegistro} from './editar-registro.js';
 // Subpestaña Resumen: la "ficha de agencia" del viaje.
 import { calcularPresupuesto } from '../presupuesto.js';
 import { $, $$, esc, distintivoReserva, enlacesHtml } from '../ui.js';
@@ -71,8 +71,8 @@ function pintarDeseo(cont, ctx) {
   const ideas = els.filter((e) => e.estado === 'idea').length;
   cont.innerHTML = `
     <section class="bloque bloque--destacado">
-      <h2 class="bloque-titulo">${icono('globo')}En planificación</h2>
-      <p class="suave">Puedes guardar ideas y actividades; añade o confirma fechas cuando lo tengáis claro.</p>
+      <h2 class="bloque-titulo">${icono('globo')}Por descubrir</h2>
+      <p class="suave">Puedes guardar ideas y actividades; añade fechas cuando lo tengáis claro.</p>
       <button type="button" class="btn btn--bloque" id="aFechas">${icono('calendario')}Editar fechas y estado</button>
     </section>
     <section class="bloque">
@@ -84,7 +84,7 @@ function pintarDeseo(cont, ctx) {
       <div class="kpi">${icono('idea')}<strong>${ideas}</strong><span>ideas</span></div>
       <div class="kpi">${icono('ruta')}<strong>${(viaje.etapas || []).length}</strong><span>lugares</span></div>
     </div>`;
-  $('#aFechas', cont).onclick = () => hojaViaje(viaje, { tipo: 'fechas' });
+  $('#aFechas', cont).onclick = () => hojaViaje(viaje, { tipo: 'fechas',ctx });
 }
 
 export function pintar(cont, ctx) {
@@ -146,12 +146,12 @@ export function pintar(cont, ctx) {
       }
     </section>`;
 
-  $('#editNotas', cont).onclick = () => hojaViaje(viaje);
+  $('#editNotas', cont).onclick = () => hojaViaje(viaje,{ctx});
   $$('[data-id]', cont).forEach((b) => {
     b.onclick = (ev) => {
       if (ev.target.closest('a')) return;
       const el = els.find((x) => x.id === b.dataset.id);
-      if (el) editarRegistro(ctx, el);
+      if (el) verRegistro(ctx, el);
     };
   });
 }

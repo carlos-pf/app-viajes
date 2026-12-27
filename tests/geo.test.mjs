@@ -27,8 +27,8 @@ test('las recomendaciones sin viajes aparecen por país',()=>{
  assert.equal(r.FR.estado,'recomendado');assert.equal(r.FR.recomendaciones,1);assert.equal(r.ES,undefined);
 });
 
-test('Recuerdos distingue viajes en curso y mantiene precedencia de visitas pasadas',()=>{
+test('Recuerdos distingue viajes en curso y prioriza viaje en curso',()=>{
  const viajes=[{estadoManual:'actual',paises:['ES','PT']},{estadoManual:'pasado',paises:['ES']},{estadoManual:'proximo',paises:['PT','FR']},{estadoManual:'deseo',paises:['JP']},{estadoManual:'cancelado',paises:['IT']}];
  const r=resumenPorPais(viajes);
- assert.equal(r.ES.estado,'viajado');assert.equal(r.PT.estado,'actual');assert.equal(r.FR.estado,'planeado');assert.equal(r.JP.estado,'deseo');assert.equal(r.IT,undefined);
+ assert.equal(r.ES.estado,'actual');assert.equal(r.PT.estado,'actual');assert.equal(r.FR.estado,'planeado');assert.equal(r.JP.estado,'deseo');assert.equal(r.IT,undefined);
 });

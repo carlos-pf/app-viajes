@@ -1,6 +1,7 @@
 // Subpestaña Ideas: banco de ideas por etapa (cada idea guarda país + etapa).
 import { $, $$, esc, tarjetaElemento, vacio } from '../ui.js';
 import { icono } from '../iconos.js';
+import {verRegistro} from './editar-registro.js';
 import { pais } from '../paises.js';
 import { hojaElemento, hojaAnadirAlViaje } from '../hojas.js';
 
@@ -36,11 +37,12 @@ export function pintar(cont, ctx) {
     pintar(cont, ctx);
     const nuevo = $('#busca', cont);
     nuevo.focus();
-    nuevo.setSelectionRange(nuevo.value.length, nuevo.value.length);
+    // El tipo search admite selección en navegadores compatibles.
+    try{nuevo.setSelectionRange(nuevo.value.length,nuevo.value.length);}catch{}
   };
   $$('.act', cont).forEach((card) => {
     const el = elementos.find((x) => x.id === card.dataset.id);
     $('[data-accion="anadir"]', card).onclick = () => hojaAnadirAlViaje(ctx, el);
-    $('[data-accion="editar"]', card).onclick = () => hojaElemento(ctx, el);
+    $('[data-accion="ver"]', card).onclick = () => verRegistro(ctx, el);
   });
 }

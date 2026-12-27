@@ -7,7 +7,7 @@ const PASOS=[
   ['calendario','Construye el plan','Abre un viaje y entra en Plan. Añade actividades, asigna días y franjas y revisa los movimientos antes de aplicarlos. Las reservas fijas tienen protección.','#/viajes','Elegir un viaje'],
   ['libro','Guarda ideas para más adelante','En Biblioteca puedes conservar recomendaciones y reutilizarlas en diferentes viajes. En Ideas de cada viaje puedes organizar lo que aún no tiene fecha.','#/biblioteca','Ir a Biblioteca'],
   ['avion','Prepara la logística','En cada viaje, Logística permite consultar y añadir reservas, alojamiento, transporte, documentos y preparativos. En Costes puedes revisar el presupuesto.','#/viajes','Elegir un viaje'],
-  ['documento','Planifica con ChatGPT','En el menú de un viaje, elige Intercambiar con ChatGPT. Exporta el contexto, trabaja con la IA y revisa la propuesta antes de aplicar cambios.','#/viajes','Elegir un viaje'],
+  ['documento','Planifica con ChatGPT','Al crear o editar un viaje, etapa o actividad, abre ChatGPT desde ese formulario. Exporta el contexto, trabaja con la IA y revisa la propuesta antes de aplicar cambios.','#/viajes','Elegir un viaje'],
   ['globo','Recuerda y sigue descubriendo','En Recuerdos puedes consultar los países vinculados con viajes y recomendaciones. En Por descubrir conservas destinos para el futuro.','#/mapa','Ir a Recuerdos']
 ];
 export function montar(root,_params,ctx) {

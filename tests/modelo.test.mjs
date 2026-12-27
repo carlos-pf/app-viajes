@@ -12,13 +12,13 @@ import { montar as montarInicio } from '../js/vistas/inicio.js';
 const memory = new Map();
 globalThis.localStorage = { getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,String(v)),removeItem:k=>memory.delete(k) };
 const fecha = {fechaInicio:'2030-05-01',fechaFin:'2030-05-03'};
-test('legado fechado mantiene estado; fecha provisional no confirma; corrección manual prevalece',()=>{
+test('fechas exactas prevalecen; cancelación explícita se conserva',()=>{
   assert.equal(estadoViaje({...fecha,tipo:'fechas'},'2030-04-30'),'proximo');
   assert.equal(estadoViaje({...fecha,confirmado:true},'2030-05-01'),'actual');
   assert.equal(estadoViaje({...fecha,confirmado:true},'2030-05-04'),'pasado');
-  assert.equal(estadoViaje({...fecha,confirmado:false},'2030-05-04'),'deseo');
+  assert.equal(estadoViaje({...fecha,confirmado:false},'2030-05-04'),'pasado');
   assert.equal(estadoViaje({...fecha,confirmado:true,estadoManual:'cancelado'},'2030-05-04'),'cancelado');
-  assert.equal(estadoViaje({...fecha,confirmado:true,estadoManual:'deseo'},'2030-05-04'),'deseo');
+  assert.equal(estadoViaje({...fecha,confirmado:true,estadoManual:'deseo'},'2030-05-04'),'pasado');
   assert.equal(estadoViaje({...fecha,confirmado:true,estadoManual:null},'2030-05-04'),'pasado');
   assert.equal(estadoViaje({nombre:'Solo nombre'},'2030-05-04'),'deseo');
 });
@@ -75,12 +75,15 @@ const viajesVista=[
   {id:'anulado',nombre:'Cancelado',estadoManual:'cancelado',paises:[],etapas:[]},
 ];
 const ctx = {usuario:{displayName:'Prueba'},datos:{listViajes:async()=>viajesVista,getElementos:async()=>[],getMode:()=> 'local'},ir(){}};
-test('Inicio muestra plan de hoy y próximo sin estadísticas de relleno',async()=>{
-  const root=fakeRoot(); await montarInicio(root,[],ctx);
-  assert.equal(root.querySelector('#hoy').hidden,false);
-  assert.ok(root.querySelector('#hoy').href.endsWith('/curso/hoy'));
-  assert.match(root.querySelector('#proximo').innerHTML,/Viaje próximo/);
-  assert.equal(root.querySelector('#inicioEstado').hidden,true);
+test('Inicio muestra solo el viaje activo y saludo personalizado',async()=>{
+  const root=fakeRoot();await montarInicio(root,[],ctx);
+  assert.equal(root.querySelector('#viajeActivo').hidden,false);
+  assert.ok(root.querySelector('#viajeActivo').href.endsWith('/curso/plan/hoy'));
+  assert.match(root.querySelector('#viajeActivo').innerHTML,/Viaje activo/);
+  assert.match(root.querySelector('#saludo').textContent,/Prueba/);
+  const otro=fakeRoot();await montarInicio(otro,[],{...ctx,usuario:{displayName:'Ana'},datos:{...ctx.datos,listViajes:async()=>viajesVista.filter(v=>v.id!=='curso')}});
+  assert.match(otro.querySelector('#saludo').textContent,/Ana/);
+  assert.match(otro.querySelector('#viajeActivo').innerHTML,/Viaje próximo/);
 });
 test('Viajes distribuye todos los estados y mantiene cancelados en su sección',async()=>{
   const root=fakeRoot(); await montarViajes(root,[],ctx);

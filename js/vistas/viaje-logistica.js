@@ -33,12 +33,12 @@ function tarjeta(el, viaje) {
             : ''
       }
       <div class="logi-datos">
-        ${el.localizador ? `<span>${icono('documento')}Localizador <strong>${esc(el.localizador)}</strong></span>` : ''}
-        ${coste ? `<span>${icono('cartera')}${formatoEuros(coste, viaje.moneda)} pp estimado</span>` : ''}
+         ${false&&el.localizador ? `<span>${icono('documento')}Localizador <strong>${esc(el.localizador)}</strong></span>` : ''}
+         ${false&&coste ? `<span>${icono('cartera')}${formatoEuros(coste, viaje.moneda)} pp estimado</span>` : ''}
         ${real ? `<span>${icono('moneda')}${formatoEuros(real, viaje.moneda)} pp real</span>` : ''}
       </div>
-      ${el.descripcion ? `<p class="act-desc">${esc(el.descripcion)}</p>` : ''}
-      <div class="act-acciones">${enlacesHtml(el, viaje)}<button type="button" class="btn-icono" data-accion="editar" aria-label="Editar">${icono('editar')}</button></div>
+       ${false&&el.descripcion ? `<p class="act-desc">${esc(el.descripcion)}</p>` : ''}
+      <div class="act-acciones"><button type="button" class="btn btn--sm" data-accion="ver">Ver detalle</button><button type="button" class="btn-icono" data-accion="editar" aria-label="Editar">${icono('editar')}</button></div>
     </div>
   </article>`;
 }

@@ -13,8 +13,8 @@ test('fechas inclusivas, noches y fechas invertidas', () => {
 test('normalización y franjas horarias', () => {
   assert.equal(normalizarFranja('MAÑANA'), 'mañana');
   assert.equal(normalizarFranja('Mediodia'), 'mediodía');
-  assert.equal(franjaDesdeHora('15:00'), 'mediodía');
-  assert.equal(franjaDesdeHora('20:00'), 'noche');
+  assert.equal(franjaDesdeHora('15:00'), 'tarde');
+  assert.equal(franjaDesdeHora('20:00'), 'tarde');
 });
 test('alojamiento total repartido entre viajeros y noches', () => {
   assert.equal(costeElementoPP(alojamiento, viaje), 100);

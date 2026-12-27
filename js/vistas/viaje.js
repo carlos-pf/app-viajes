@@ -8,9 +8,9 @@ import { clasificarViaje, diasPara, rangoFechas, paisesDeViaje, diasEntre } from
 import { exportarViajeJson, exportarCsv } from '../importar.js';
 import { portadaClase, portadaEstilo } from './viajes.js';
 import {leerModo,guardarModo} from '../modo-viaje.js';
-import { pais } from '../paises.js';
+import { ETIQUETAS_VIAJE } from '../modelo.js';
 
-const SUBS = ['hoy','resumen', 'plan', 'mapa', 'ideas', 'logistica', 'costes'];
+const SUBS = ['resumen', 'plan', 'mapa', 'ideas', 'logistica', 'costes'];
 const modulos = {};
 
 function descargar(nombre, contenido) {
@@ -20,20 +20,11 @@ function descargar(nombre, contenido) {
   a.click();
 }
 
-function estadoTexto(v) {
-  const e = clasificarViaje(v);
-  if (e === 'deseo') return 'En planificación';
-  if (e === 'cancelado') return 'Cancelado';
-  if (e === 'actual') return 'De viaje ahora';
-  if (e === 'pasado') return 'Viaje vivido';
-  const d = diasPara(v.fechaInicio);
-  return d === 1 ? 'Empieza mañana' : d > 1 ? `Faltan ${d} días` : 'Próximo';
-}
-
+const estadoTexto=v=>ETIQUETAS_VIAJE[clasificarViaje(v)];
 export async function montar(root, params, app) {
   const [rawId, subInicial, foco] = params; const id = decodeURIComponent(rawId || '');
   const modo=leerModo(localStorage,app.usuario,id);
-  const ctx = { ...app,modo,estadoDatos:{completo:false}, viaje: null, elementos: [], jornadas: [], logistica: [], focoHoy: foco === 'hoy', filtros: {}, sub: foco==='hoy'?'hoy':SUBS.includes(subInicial)?subInicial:modo.activo?'hoy':'resumen' };
+  const ctx = { ...app,modo,estadoDatos:{completo:false}, viaje: null, elementos: [], jornadas: [], logistica: [], focoHoy: foco === 'hoy'||subInicial==='hoy'||modo.activo, filtros: {}, sub: foco==='hoy'||subInicial==='hoy'?'plan':SUBS.includes(subInicial)?subInicial:modo.activo?'plan':'resumen' };
   const cont = $('#contenido', root);
   let limpiarSub=null,generacion=0,activo=true;
 
@@ -50,10 +41,8 @@ export async function montar(root, params, app) {
     hero.setAttribute('style', portadaEstilo(v));
     $('#heroEstado', root).innerHTML = `${banderas(paisesDeViaje(v))} <span>${estadoTexto(v)}</span>`;
     $('#heroNombre', root).textContent = v.nombre;
-    $('#heroFechas', root).textContent =
-      rangoFechas(v.fechaInicio, v.fechaFin)
-        ? `${rangoFechas(v.fechaInicio, v.fechaFin)}${v.confirmado===false?' · provisional':''}`
-        : [v.periodoAproximado,paisesDeViaje(v).map(p=>pais(p)?.nombre).filter(Boolean).join(' · ')].filter(Boolean).join(' · ') || 'Sin fechas';
+    $('#heroEtapas',root).textContent=(v.etapas||[]).map(e=>e.nombre).filter(Boolean).join(' → ');
+    $('#heroFechas',root).textContent=rangoFechas(v.fechaInicio,v.fechaFin)||v.periodoAproximado||'Sin fechas';
   };
 
   ctx.pintar = async () => {
@@ -62,12 +51,13 @@ export async function montar(root, params, app) {
     $$('#subpestanas button', root).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sub===ctx.sub)));
     pintarHero();
     const modoBtn=$('#modoViaje',root);modoBtn.textContent=ctx.modo.activo?'Desactivar modo viaje':'Activar modo viaje';modoBtn.setAttribute('aria-pressed',String(ctx.modo.activo));
-    $('#hoyViaje',root).setAttribute('aria-current',ctx.sub==='hoy'?'page':'false');
+    modoBtn.hidden=clasificarViaje(ctx.viaje)!=='actual';
     const meta=ctx.estadoDatos;$('#estadoDatos',root).textContent=[meta.local?'Datos de demostración':meta.error?'Error de sincronización':!meta.completo?'Cargando información…':meta.fromCache?'Copia de caché · puede estar incompleta':'',meta.pendiente?'Cambios pendientes de sincronizar':'',meta.ultimaConfirmacion?'Última confirmación del servidor: '+new Date(meta.ultimaConfirmacion).toLocaleString('es-ES'):meta.fromCache?'Antigüedad desconocida':''].filter(Boolean).join(' · ');
     $$('#subpestanas button', root).forEach((b) => b.classList.toggle('activa', b.dataset.sub === ctx.sub));
     const fab = $('#fab', root);
-    fab.hidden = ['costes','mapa','hoy'].includes(ctx.sub) || clasificarViaje(ctx.viaje)==='cancelado';
+    fab.hidden = ['costes','mapa'].includes(ctx.sub) || clasificarViaje(ctx.viaje)==='cancelado';
     fab.onclick = () => {
+      if(ctx.sub==='plan'&&ctx.planSeleccion){const j=ctx.planSeleccion;return hojaElemento(ctx,{estado:'planificado',fecha:j.fecha||null,jornadaId:j.id||null,etapaId:j.etapaIds?.[0]||null});}
       if(ctx.sub==='logistica')return hojaLogistica(ctx,{entidad:'reserva',tipo:'transporte'});
       const base = { ideas: { estado: 'idea' }, logistica: { tipo: 'transporte', estado: 'planificado', fecha: ctx.viaje.fechaInicio } };
       hojaElemento(ctx, base[ctx.sub] || { estado: ctx.viaje.fechaInicio ? 'planificado' : 'sin-asignar', fecha: ctx.viaje.fechaInicio });
@@ -82,8 +72,9 @@ export async function montar(root, params, app) {
 
   ctx.cambiarSub=sub=>{ctx.sub=sub;history.replaceState(null,'',`#/viaje/${encodeURIComponent(id)}/${sub}`);ctx.pintar();};
   ctx.guardarModo=preferencia=>{guardarModo(localStorage,app.usuario,id,preferencia);ctx.modo=preferencia;};
-  $('#modoViaje',root).onclick=()=>{try{ctx.guardarModo({...ctx.modo,activo:!ctx.modo.activo});if(ctx.modo.activo)ctx.cambiarSub('hoy');else ctx.cambiarSub('resumen');}catch(e){aviso(e.message);}};
-  $('#hoyViaje',root).onclick=()=>ctx.cambiarSub('hoy');
+  $('#modoViaje',root).onclick=()=>{try{ctx.guardarModo({...ctx.modo,activo:!ctx.modo.activo});ctx.focoHoy=ctx.modo.activo;ctx.cambiarSub('plan');}catch(e){aviso(e.message);}};
+  const iconos={resumen:'libro',plan:'calendario',mapa:'mapa',ideas:'idea',logistica:'maleta',costes:'cartera'};
+  $$('#subpestanas button',root).forEach(b=>b.insertAdjacentHTML('afterbegin',icono(iconos[b.dataset.sub])));
   $$('#subpestanas button', root).forEach(
     (b) =>
       (b.onclick = () => {
@@ -98,7 +89,7 @@ export async function montar(root, params, app) {
   const cancelar = await app.datos.subscribeViajeFirebase(id, (v, els, jornadas, logistica,meta={completo:true}) => {
     if(!activo)return;
     ctx.estadoDatos=meta;
-    if(meta.error){limpiarSub?.();limpiarSub=null;generacion++;ctx.viaje=null;ctx.elementos=[];ctx.jornadas=[];ctx.logistica=[];cerrarHoja();$('#hero',root).removeAttribute('style');for(const id of ['heroNombre','heroEstado','heroFechas'])$('#'+id,root).textContent='';$('#estadoDatos',root).textContent='Error de sincronización';cont.innerHTML='<p class="suave" role="alert">No ha sido posible consultar el viaje. Revisa tu conexión y tus permisos.</p>';return;}
+    if(meta.error){limpiarSub?.();limpiarSub=null;generacion++;ctx.viaje=null;ctx.elementos=[];ctx.jornadas=[];ctx.logistica=[];cerrarHoja();$('#hero',root).removeAttribute('style');for(const id of ['heroNombre','heroEstado','heroFechas','heroEtapas'])$('#'+id,root).textContent='';$('#estadoDatos',root).textContent='Error de sincronización';cont.innerHTML='<p class="suave" role="alert">No ha sido posible consultar el viaje. Revisa tu conexión y tus permisos.</p>';return;}
     if (!v) {if(meta.completo)cont.innerHTML='<p class="suave">No encontramos el viaje o no está disponible en caché.</p>';return;}
     ctx.viaje = v;
     ctx.elementos = els || [];
@@ -118,7 +109,7 @@ function menu(ctx) {
   const c = abrirHoja(`
     <h2 class="hoja-titulo">${esc(ctx.viaje.nombre)}</h2>
     <div class="menu-opciones">
-      <button type="button" class="opcion" data-op="editar">${icono('editar')}<span><strong>Editar viaje</strong><small>Fechas, etapas, portada y notas prácticas</small></span></button>
+      <button type="button" class="opcion" data-op="editar">${icono('editar')}<span><strong>Editar viaje</strong><small>Fechas, etapas y notas prácticas</small></span></button>
       <button type="button" class="opcion" data-op="importar">${icono('subir')}<span><strong>Importar ideas</strong><small>Añadir un boceto de Copilot a este viaje</small></span></button>
       <button type="button" class="opcion" data-op="ia">${icono('documento')}<span><strong>Intercambiar con ChatGPT</strong><small>Exportar contexto y revisar cambios</small></span></button>
       <button type="button" class="opcion" data-op="json">${icono('bajar')}<span><strong>Descargar copia</strong><small>Archivo JSON con todo el viaje</small></span></button>
@@ -130,7 +121,7 @@ function menu(ctx) {
     (b) =>
       (b.onclick = async () => {
         const op = b.dataset.op;
-        if (op === 'editar') return hojaViaje(ctx.viaje);
+        if (op === 'editar') return hojaViaje(ctx.viaje,{ctx});
         if (op === 'ia') return hojaIntercambio(ctx);
         cerrarHoja();
         if (op === 'importar') ctx.ir(`#/importar/${ctx.viaje.id}`);

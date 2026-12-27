@@ -1,12 +1,13 @@
 // Formularios que se abren desde abajo (editar actividad, añadir al plan, viaje...).
 import { FRANJAS } from './config.js';
-import { normalizarCoordenadas } from './geo.js';
 import { esFijo } from './planificador.js';
-import { tieneFechas, revisionDe, cambiosViaje, VERSION_ESQUEMA } from './modelo.js';
+import { tieneFechas, revisionDe, cambiosViaje, VERSION_ESQUEMA, TEMPORADAS, leerPeriodo, nombrePeriodo, ordenarEtapas } from './modelo.js';
 import * as datos from './datos.js';
-import { diasEntre, formatoFecha, inferirEtapaId, normalizarFranja, uuid } from './calculos.js';
-import { opcionesPaises } from './paises.js';
+import { diasEntre, formatoFecha, inferirEtapaId, normalizarFranja, franjaDesdeHora, uuid } from './calculos.js';
+import { opcionesPaises, PAISES, pais } from './paises.js';
 import { $, $$, esc, abrirHoja, cerrarHoja, aviso, estadoReserva } from './ui.js';
+import { imagenPortada } from './destinos.js';
+import { montarBorradorIA } from './ia-borrador.js';
 import { icono } from './iconos.js';
 
 const TIPOS = [
@@ -89,42 +90,26 @@ export function hojaElemento(ctx, parcial = {}) {
     <h2 class="hoja-titulo">${existe ? 'Editar' : esIdea ? 'Nueva idea' : 'Nuevo elemento'}</h2>
     <form id="fEl" class="form">
       <label class="campo"><span>Título</span><input name="titulo" required value="${esc(el.titulo)}" placeholder="Ej. Ruta por el Garajonay"></label>
-      <div class="fila2">
-        <label class="campo"><span>Tipo</span><select name="tipo">${opciones(TIPOS, el.tipo)}</select></label>
-        <label class="campo"><span>Estado</span><select name="estado">${opciones(ESTADOS, el.estado)}</select></label>
-      </div>
-      <div class="fila2">
-        <label class="campo"><span>País</span><select name="pais"><option value="">Elige país</option>${opcionesPaises(el.pais)}</select></label>
-        <label class="campo"><span>Etapa</span><select name="etapaId">${opcionesEtapas(viaje, el.etapaId)}</select></label>
-      </div>
-      <label class="campo"><span>Jornada</span><select name="jornadaId"><option value="">Sin jornada explícita</option>${(ctx.jornadas || []).map((j,i)=>`<option value="${esc(j.id)}" ${j.id===el.jornadaId?'selected':''}>${esc(j.nombre || 'Jornada '+(i+1))}${j.fecha?' · '+esc(j.fecha):''}</option>`).join('')}</select></label>
-      <div class="fila2">
-        <label class="campo"><span>Fecha</span><input type="date" name="fecha" value="${el.fecha || ''}" min="${viaje.fechaInicio || ''}" max="${viaje.fechaFin || ''}"></label>
-        <label class="campo" data-solo="rango"><span>Hasta</span><input type="date" name="fechaFin" value="${el.fechaFin || ''}"></label>
-      </div>
-      <div class="fila2">
-        <label class="campo"><span>Franja</span><select name="franja"><option value="">—</option>${FRANJAS.map((f) => `<option ${f === el.franja ? 'selected' : ''}>${f}</option>`).join('')}</select></label>
-        <label class="campo"><span>Hora</span><input type="time" name="hora" value="${el.hora || ''}"></label>
-      </div>
-      <div class="fila2"><label class="campo"><span>Hora final</span><input type="time" name="horaFin" value="${esc(el.horaFin || '')}"></label><label class="campo"><span>Orden (sin hora)</span><input type="number" step="1" min="0" name="orden" value="${el.orden ?? ''}"></label></div>
-      <label class="check"><input type="checkbox" name="fijo" ${el.fijo?'checked':''}> Compromiso fijo</label>
+      <fieldset class="grupo-form"><legend>${icono('brujula')} Qué y dónde</legend>
+      <label class="campo"><span>Tipo</span><select name="tipo">${opciones(TIPOS, el.tipo)}</select></label>
+      <div class="fila2"><label class="campo"><span>País</span><select name="pais"><option value="">Elige país</option>${opcionesPaises(el.pais)}</select></label>
+      <label class="campo"><span>Etapa</span><select name="etapaId">${opcionesEtapas(viaje, el.etapaId)}</select></label></div>
       <label class="campo"><span>Dirección o lugar</span><input name="ubicacion" value="${esc(el.ubicacion || '')}" placeholder="Calle, pueblo o nombre del sitio"></label>
-      <div class="fila2"><label class="campo"><span>Latitud (opcional)</span><input type="number" step="any" min="-90" max="90" name="lat" value="${esc(el.lat??'')}"></label><label class="campo"><span>Longitud (opcional)</span><input type="number" step="any" min="-180" max="180" name="lng" value="${esc((el.lng!==undefined?el.lng:el.lon)??'')}"></label></div>
-      <label class="campo"><span>Descripción</span><textarea name="descripcion" rows="3">${esc(el.descripcion || el.notas || '')}</textarea></label>
-      <div class="fila2">
-        <label class="campo"><span>Reserva</span><select name="reserva">${opciones(RESERVAS, estadoReserva(el) || '')}</select></label>
-        <label class="campo"><span>Localizador</span><input name="localizador" value="${esc(el.localizador || '')}"></label>
-      </div>
-      <div class="fila2">
-        <label class="campo"><span>Coste real (opcional)</span><input type="number" min="0" step="0.01" name="costeReal" value="${esc(el.costeReal ?? '')}"></label>
-        <label class="campo"><span>Por</span><select name="unidadCoste">${opciones([['pp', 'persona'], ['total', 'total']], el.unidadCoste)}</select></label>
-      </div>
-      <details><summary>Estimación individual histórica (opcional)</summary><label class="campo"><span>Coste estimado anterior</span><input type="number" min="0" step="0.01" name="coste" value="${esc(el.coste ?? '')}"></label></details>
-      <label class="campo"><span>Enlaces <em>(uno por línea: nombre | url)</em></span><textarea name="enlaces" rows="3" placeholder="Reserva | https://...">${esc(enlacesATexto(el.enlaces))}</textarea></label>
-      <div class="fila2">
-        <label class="campo"><span>Recomendado por</span><input name="recomendadoPor" value="${esc(el.recomendadoPor || '')}"></label>
-        <label class="check"><input type="checkbox" name="condicional" ${el.condicional ? 'checked' : ''}> Según el tiempo</label>
-      </div>
+      <label class="campo"><span>Descripción</span><textarea name="descripcion" rows="3">${esc(el.descripcion || el.notas || '')}</textarea></label></fieldset>
+      <fieldset class="grupo-form"><legend>${icono('calendario')} Cuándo</legend>
+      <div class="fila2"><label class="campo"><span>Fecha</span><input type="date" name="fecha" value="${esc(el.fecha || '')}"></label>
+      <label class="campo"><span>Hasta (opcional)</span><input type="date" name="fechaFin" value="${esc(el.fechaFin || '')}"></label></div>
+      <div class="fila2"><label class="campo"><span>Hora inicial</span><input type="time" name="hora" value="${esc(el.hora || '')}"></label>
+      <label class="campo"><span>Hora final</span><input type="time" name="horaFin" value="${esc(el.horaFin || '')}"></label></div>
+      <label class="campo" id="franjaManual"><span>Momento del día (sin hora exacta)</span><select name="franja"><option value="">Sin horario</option>${FRANJAS.map(f=>`<option ${f===el.franja?'selected':''}>${f}</option>`).join('')}</select></label><small id="franjaAuto" role="status"></small></fieldset>
+      <details class="form-detalles"><summary>${icono('cartera')} Reserva, coste y enlaces (opcional)</summary>
+      <div class="fila2"><label class="campo"><span>Reserva</span><select name="reserva">${opciones(RESERVAS, estadoReserva(el)||'')}</select></label>
+      <label class="campo"><span>Localizador</span><input name="localizador" value="${esc(el.localizador||'')}"></label></div>
+      <div class="fila2"><label class="campo"><span>Coste real</span><input type="number" min="0" step="0.01" name="costeReal" value="${esc(el.costeReal??'')}"></label>
+      <label class="campo"><span>Por</span><select name="unidadCoste">${opciones([['pp','persona'],['total','total']],el.unidadCoste)}</select></label></div>
+      <label class="campo"><span>Enlaces (nombre | url)</span><textarea name="enlaces" rows="3">${esc(enlacesATexto(el.enlaces))}</textarea></label>
+      <label class="campo"><span>Recomendado por</span><input name="recomendadoPor" value="${esc(el.recomendadoPor||'')}"></label></details>
+      ${existe?'':'<div id="iaActividad"></div>'}
       <div class="hoja-botones">
         ${existe ? `<button type="button" class="btn btn--fantasma" id="fIA">ChatGPT</button><button type="button" class="btn btn--peligro" id="fBorrar">${icono('papelera')}Eliminar</button>` : ''}
         <button type="button" class="btn btn--fantasma" data-cerrar>Cancelar</button>
@@ -133,18 +118,14 @@ export function hojaElemento(ctx, parcial = {}) {
     </form>`);
 
   const form = $('#fEl', c);
-  const actualizarRango = () => {
-    const t = form.tipo.value;
-    $('[data-solo="rango"]', form).hidden = !(t === 'alojamiento' || t === 'coche');
-  };
-  form.jornadaId.onchange = () => {
-    const j=(ctx.jornadas || []).find(x=>x.id===form.jornadaId.value);
-    form.fecha.disabled=!!j;
-    if(j) form.fecha.value=j.fecha || '';
-  };
-  form.jornadaId.onchange();
-  form.tipo.onchange = actualizarRango;
-  actualizarRango();
+  vincularRango(form.fecha,form.fechaFin);
+  const ajustarFranja=()=>{const f=franjaDesdeHora(form.hora.value);$('#franjaManual',c).hidden=!!f;$('#franjaAuto',c).textContent=f?'Momento del día: '+f:'';};
+  form.hora.addEventListener('input',ajustarFranja);ajustarFranja();
+  if(!existe)montarBorradorIA($('#iaActividad',c),'actividad',{viaje:viaje.nombre,etapas:(viaje.etapas||[]).map(e=>({nombre:e.nombre,pais:e.pais})),fecha:el.fecha||null},d=>{
+    const mapa={titulo:'titulo',tipo:'tipo',pais:'pais',fecha:'fecha',fechaFin:'fechaFin',hora:'hora',horaFin:'horaFin',franja:'franja',ubicacion:'ubicacion',descripcion:'descripcion'};
+    for(const [k,n] of Object.entries(mapa))if(k in d)form.elements[n].value=d[k]??'';
+    vincularRango(form.fecha,form.fechaFin);ajustarFranja();
+  });
   form.etapaId.onchange = () => {
     const et = (viaje.etapas || []).find((e) => e.id === form.etapaId.value);
     if (et?.pais) form.pais.value = et.pais;
@@ -153,47 +134,45 @@ export function hojaElemento(ctx, parcial = {}) {
   form.onsubmit = async (ev) => {
     ev.preventDefault();
     const f = new FormData(form);
-    const jornadaId=f.get('jornadaId') || null;
-    const jornada=(ctx.jornadas || []).find(j=>j.id===jornadaId);
-    const fecha = jornada ? jornada.fecha || null : f.get('fecha') || null;
-    let estado = f.get('estado');
+    const fecha=f.get('fecha')||null;
+    const j=(ctx.jornadas||[]).find(x=>x.id===el.jornadaId);
+    const jornadaId=el.jornadaId&&((j?.fecha||null)===fecha)?el.jornadaId:null;
+    let estado=el.estado;
     if (!f.get('titulo').trim()) return aviso('Escribe un nombre.');
     if (estado === 'planificado' && !fecha && !jornadaId) estado = 'sin-asignar';
     if (estado === 'sin-asignar' && (fecha || jornadaId)) estado = 'planificado';
+    if (!fecha && f.get('fechaFin')) return aviso('Indica primero la fecha inicial.');
     if (fecha && f.get('fechaFin') && f.get('fechaFin') < fecha) return aviso('La fecha final es anterior al inicio.');
-    let coords;try{coords=normalizarCoordenadas(f.get('lat'),f.get('lng'));}catch(e){return aviso(e.message);}
     const costeReal = f.get('costeReal');
     const row = {
       ...el,
-      ...coords,
       titulo: f.get('titulo').trim() || 'Sin título',
       tipo: f.get('tipo'),
       estado,
       pais: f.get('pais') || null,
-      etapaId: f.get('etapaId') || null,
-      fecha, jornadaId, fijo:!!f.get('fijo'), orden: f.get('orden') === '' ? null : Number(f.get('orden')), horaFin:f.get('horaFin')||null,
+      etapaId: f.get('etapaId') || (fecha?inferirEtapaId(viaje,fecha):null),
+      fecha, jornadaId, horaFin:f.get('horaFin')||null,
       fechaFin: f.get('fechaFin') || null,
-      franja: f.get('franja') ? normalizarFranja(f.get('franja')) : null,
+      franja: franjaDesdeHora(f.get('hora')) || (f.get('franja') ? normalizarFranja(f.get('franja')) : null),
       hora: f.get('hora') || null,
       ubicacion: f.get('ubicacion').trim() || null,
       descripcion: f.get('descripcion').trim() || null,
-      notas: null,
+      notas: !el.descripcion&&el.notas&&f.get('descripcion').trim()!==el.notas?null:el.notas??null,
       reserva: f.get('reserva') || null,
       localizador: f.get('localizador').trim() || null,
-      coste: f.get('coste') === '' || f.get('coste') === null ? null : Number(f.get('coste')),
       costeReal: costeReal === '' ? null : Number(costeReal),
       unidadCoste: f.get('unidadCoste'),
       enlaces: textoAEnlaces(f.get('enlaces')),
       recomendadoPor: f.get('recomendadoPor').trim() || null,
-      condicional: !!f.get('condicional'),
     };
-    if (row.hora && row.horaFin && row.horaFin<=row.hora) return aviso('La hora final debe ser posterior a la inicial.');
+    if (row.hora && row.horaFin && row.horaFin<=row.hora && !(row.fechaFin>row.fecha)) return aviso('La hora final debe ser posterior a la inicial.');
     if (existe && (esFijo(original)||ctx.elementos.some(r=>r.entidad==='reserva'&&r.actividadIds?.includes(original.id)&&esFijo(r))) && ['fecha','fechaFin','hora','horaFin','jornadaId','estado'].some(k=>(original[k]??null)!==(row[k]??null)) &&
         !confirm('Vas a modificar un compromiso fijo. Este cambio no modifica la contratación con el proveedor. ¿Continuar?')) return;
+    const boton=form.querySelector('[type=submit]');boton.disabled=true;
     try {
       await datos.saveElemento(viaje.id, row);
       cerrarHoja(); aviso('Guardado');
-    } catch (e) { aviso(e.message || 'No se ha podido guardar.'); }
+    } catch (e) { aviso(e.message || 'No se ha podido guardar.'); } finally {boton.disabled=false;}
   };
 
   $('#fIA',c)?.addEventListener('click',async()=>{const {hojaIntercambio}=await import('./vistas/viaje-intercambio.js');hojaIntercambio(ctx,{tipo:'actividad',id:el.id});});
@@ -211,7 +190,12 @@ export function hojaAnadirAlViaje(ctx, el) {
   const dias = diasEntre(viaje.fechaInicio, viaje.fechaFin);
   const etapa = (viaje.etapas || []).find((e) => e.id === el.etapaId);
   const enEtapa = (d) => !etapa?.fechaInicio || (d >= etapa.fechaInicio && d <= etapa.fechaFin);
-  if (!dias.length || ctx.jornadas?.length) return hojaElemento(ctx, { ...el, estado: 'sin-asignar', fecha:null, jornadaId:null });
+  if (!dias.length || ctx.jornadas?.length) {
+    const opcionesDia=[...(ctx.jornadas||[]).map((j,i)=>({...j,etiqueta:j.nombre||'Día '+(i+1)})),...dias.filter(d=>!(ctx.jornadas||[]).some(j=>j.fecha===d)).map(d=>({fecha:d,id:null,etiqueta:formatoFecha(d)}))];
+    if(!opcionesDia.length)return hojaElemento(ctx,{...el,estado:'sin-asignar',fecha:null,jornadaId:null});
+    const c=abrirHoja(`<h2 class="hoja-titulo">Añadir al plan</h2><p>${esc(el.titulo)}</p><label class="campo"><span>Día</span><select id="ideaDia">${opcionesDia.map((j,i)=>`<option value="${i}">${esc(j.etiqueta)}${j.fecha?' · '+esc(j.fecha):''}</option>`).join('')}<option value="-1">Sin asignar</option></select></label><div class="hoja-botones"><button type="button" class="btn btn--fantasma" data-cerrar>Cancelar</button><button type="button" class="btn" id="ideaContinuar">Continuar</button></div>`);
+    $('#ideaContinuar',c).onclick=()=>{const j=opcionesDia[Number($('#ideaDia',c).value)];hojaElemento(ctx,{...el,estado:j?'planificado':'sin-asignar',fecha:j?.fecha||null,jornadaId:j?.id||null,etapaId:el.etapaId||j?.etapaIds?.[0]||null});};return;
+  }
   let dia = dias.find(enEtapa) || dias[0];
   let franja = el.franja || 'tarde';
 
@@ -251,7 +235,7 @@ export function hojaAnadirAlViaje(ctx, el) {
       ...el,
       estado: 'planificado',
       fecha: dia,
-      franja: exacta ? null : franja,
+      franja: franjaDesdeHora(hora) || franja,
       hora,
       etapaId: el.etapaId || inferirEtapaId(viaje, dia),
     });
@@ -280,7 +264,7 @@ export function hojaHueco(ctx, fecha, franja) {
   $$('[data-iid]', c).forEach((b) =>
     b.addEventListener('click', async () => {
       const el = ctx.elementos.find((x) => x.id === b.dataset.iid);
-      await datos.saveElemento(ctx.viaje.id, { ...el, estado: 'planificado', fecha, franja, etapaId: el.etapaId || etapaId });
+      await datos.saveElemento(ctx.viaje.id, { ...el, estado: 'planificado', fecha, franja:franjaDesdeHora(el.hora)||franja, etapaId: el.etapaId || etapaId });
       cerrarHoja();
       aviso('Añadido al plan');
     }),
@@ -290,17 +274,19 @@ export function hojaHueco(ctx, fecha, franja) {
 const COLORES_ETAPA = ['#2E6F95', '#D9734E', '#7A9A5B', '#F2B84B', '#8C6BB1', '#3F8F8A'];
 
 function filaEtapa(e = {}, i = 0) {
-  return `<div class="etapa-fila" data-id="${e.id || ''}">
-    <span class="etapa-num" style="background:${e.color || COLORES_ETAPA[i % COLORES_ETAPA.length]}">${i + 1}</span>
-    <div class="etapa-campos">
-      <input name="nombre" placeholder="Nombre (isla, ciudad...)" value="${esc(e.nombre || '')}">
-      <select name="pais"><option value="">País</option>${opcionesPaises(e.pais)}</select>
-      <div class="fila2"><input type="date" name="ini" value="${e.fechaInicio || ''}"><input type="date" name="fin" value="${e.fechaFin || ''}"></div>
-    </div>
-    <button type="button" class="btn-icono" data-quitar aria-label="Quitar etapa">${icono('papelera')}</button>
+  return `<div class="etapa-fila" data-id="${esc(e.id||'')}">
+    <span class="etapa-num" style="background:${/^#[0-9a-f]{6}$/i.test(e.color||'')?e.color:COLORES_ETAPA[i%COLORES_ETAPA.length]}">${i+1}</span>
+    <div class="etapa-campos"><label class="campo"><span>Nombre de la etapa</span><input name="et_nombre" placeholder="Isla, ciudad…" value="${esc(e.nombre||'')}"></label>
+      <label class="campo"><span>País</span><select name="et_pais"><option value="">País</option>${opcionesPaises(e.pais)}</select></label>
+      <div class="fila2"><label class="campo"><span>Inicio</span><input type="date" name="et_ini" value="${esc(e.fechaInicio||'')}"></label><label class="campo"><span>Fin</span><input type="date" name="et_fin" value="${esc(e.fechaFin||'')}"></label></div>
+      <div class="ia-etapa"></div>
+    </div><button type="button" class="btn-icono" data-quitar aria-label="Quitar etapa">${icono('papelera')}</button>
   </div>`;
 }
-
+export function vincularRango(inicio,fin){
+  const actualizar=()=>{fin.min=inicio.value||'';inicio.max=fin.value||'';};
+  inicio.oninput=actualizar;fin.oninput=actualizar;actualizar();
+}
 const NOTAS = [
   ['moneda', 'moneda', 'Moneda y pagos'],
   ['enchufes', 'enchufe', 'Enchufes'],
@@ -311,89 +297,91 @@ const NOTAS = [
 ];
 export { NOTAS };
 
-/** Crear o editar un viaje; solo el nombre es obligatorio. */
-export function hojaViaje(viaje, { alGuardar, tipo } = {}) {
-  const nuevo = !viaje;
-  const v = viaje || { etapas: [], paises: [], notas: {}, viajeros: 2, moneda: 'EUR' };
-  const confirmado = typeof v.confirmado === 'boolean' ? v.confirmado : !!viaje && v.tipo !== 'deseo' && tieneFechas(v);
-  const c = abrirHoja(`
-    <h2 class="hoja-titulo">${nuevo ? 'Nuevo viaje' : 'Editar viaje'}</h2>
+/** Crear o editar un viaje sin modificar automáticamente registros vinculados. */
+export function hojaViaje(viaje, { alGuardar, tipo, ctx } = {}) {
+  const nuevo=!viaje, v=viaje||{etapas:[],paises:[],notas:{},viajeros:2,moneda:'EUR'};
+  const seleccion=new Set([...(v.paises||[]),...(v.etapas||[]).map(e=>e.pais)].filter(Boolean));
+  const periodo=leerPeriodo(v.periodoAproximado);
+  const modoInicial=v.fechaInicio||v.fechaFin?'exactas':v.periodoAproximado?'aproximadas':'libre';
+  const c=abrirHoja(`
+    <h2 class="hoja-titulo">${nuevo?'Nuevo viaje':'Editar viaje'}</h2>
     <form id="fViaje" class="form">
-      <label class="campo"><span>Nombre</span><input name="nombre" required value="${esc(v.nombre || '')}" placeholder="Ej. Japón en primavera"></label>
-      <label class="campo"><span>Países (opcional)</span><select name="paises" multiple size="4">${opcionesPaises('')}</select><small>Selecciona uno o varios; también puedes añadirlos desde las etapas.</small></label>
-      <details class="form-detalles" ${!nuevo || tipo === 'fechas' ? 'open' : ''}>
-        <summary>Fechas y estado</summary>
-        <div class="fila2">
-          <label class="campo"><span>Ida</span><input type="date" name="ini" value="${esc(v.fechaInicio || '')}"></label>
-          <label class="campo"><span>Vuelta</span><input type="date" name="fin" value="${esc(v.fechaFin || '')}"></label>
-        </div>
-        <div class="fila2">
-          <label class="campo"><span>Periodo aproximado</span><input name="periodo" placeholder="Ej. verano de 2027" value="${esc(v.periodoAproximado || '')}"></label>
-          <label class="campo"><span>Duración estimada (días)</span><input type="number" min="1" max="3660" step="1" name="duracion" value="${v.duracionEstimada ?? ''}"></label>
-        </div>
-        <label class="check"><input type="checkbox" name="confirmado" ${confirmado ? 'checked' : ''}> Fechas confirmadas</label>
-        <label class="campo"><span>Estado</span><select name="estadoManual">${opciones([['','Automático'],['deseo','En planificación'],['proximo','Próximo'],['actual','En curso'],['pasado','Realizado'],['cancelado','Cancelado']], v.estadoManual || '')}</select></label>
-        <small>El estado automático solo avanza si confirmas las fechas. Puedes corregirlo manualmente.</small>
+      <label class="campo"><span>Nombre</span><input name="nombre" required value="${esc(v.nombre||'')}" placeholder="Ej. Japón en primavera"></label>
+      <fieldset class="grupo-form"><legend>${icono('globo')} Países</legend>
+        <div id="paisesElegidos" class="chips-filtro"></div>
+        <label class="campo"><span>Buscar país</span><input type="search" id="buscarPais" placeholder="Escribe el nombre"></label>
+        <div class="pais-opciones" id="paisOpciones">${PAISES.map(p=>`<label class="check" data-pais="${p.codigo}"><input type="checkbox" value="${p.codigo}" ${seleccion.has(p.codigo)?'checked':''}>${p.bandera} ${esc(p.nombre)}</label>`).join('')}</div>
+        <p id="avisoPais" role="status" class="suave"></p><img id="fotoAuto" class="foto-auto" alt="Vista inspiracional del destino">
+      </fieldset>
+      <fieldset class="grupo-form"><legend>${icono('calendario')} Fechas</legend>
+        <div class="opciones-fecha">${[['exactas','Ya tengo fechas'],['aproximadas','Periodo aproximado'],['libre','Aún sin fechas']].map(([k,t])=>`<label class="check"><input type="radio" name="modoFecha" value="${k}" ${modoInicial===k?'checked':''}>${t}</label>`).join('')}</div>
+        <div id="fechasExactas" class="fila2"><label class="campo"><span>Ida</span><input type="date" name="ini" value="${esc(v.fechaInicio||'')}"></label><label class="campo"><span>Vuelta</span><input type="date" name="fin" value="${esc(v.fechaFin||'')}"></label></div>
+        <div id="fechasAprox" class="fila2"><label class="campo"><span>Año</span><select name="anio"><option value="">Selecciona</option>${Array.from({length:300},(_,i)=>1900+i).map(y=>`<option value="${y}" ${periodo.anio===y?'selected':''}>${y}</option>`).join('')}</select></label><label class="campo"><span>Temporada</span><select name="temporada"><option value="">Selecciona</option>${opciones(TEMPORADAS,periodo.temporada)}</select></label></div>
+        <label class="campo" id="duracionWrap"><span>Duración estimada (días, opcional)</span><input type="number" min="1" max="3660" step="1" name="duracion" value="${esc(v.duracionEstimada??'')}"></label>
+        ${v.periodoAproximado&&!periodo.temporada?`<small>Periodo anterior: ${esc(v.periodoAproximado)}</small>`:''}
+      </fieldset>
+      <details class="form-detalles" ${v.etapas.length?'open':''}><summary>${icono('ruta')} Etapas (opcional)</summary><div id="etapas">${v.etapas.map(filaEtapa).join('')}</div><button type="button" class="btn btn--fantasma btn--sm" id="addEtapa">${icono('mas')}Añadir etapa</button></details>
+      <details class="form-detalles"><summary>${icono('info')} Otros detalles (opcional)</summary>
+        <fieldset><legend>Intención del viaje</legend>${[['','Automático según las fechas'],['proximo','Planeado aunque no tenga fechas'],['deseo','Por descubrir'],['cancelado','Cancelado'],...(['actual','pasado'].includes(v.estadoManual)?[[v.estadoManual,'Conservar estado previo']]:[])].map(([k,t])=>`<label class="check"><input type="radio" name="estadoManual" value="${k}" ${(v.estadoManual||'')===k?'checked':''}>${t}</label>`).join('')}</fieldset>
+        <div class="fila2"><label class="campo"><span>Viajeros</span><input type="number" min="1" name="viajeros" value="${v.viajeros||2}"></label><label class="campo"><span>Moneda</span><input name="moneda" value="${esc(v.moneda||'EUR')}" maxlength="3"></label></div>
+        ${NOTAS.map(([k,,t])=>`<label class="campo"><span>${t}</span><input name="n_${k}" value="${esc(v.notas?.[k]||'')}"></label>`).join('')}
       </details>
-      <details class="form-detalles" ${!nuevo ? 'open' : ''}>
-        <summary>Etapas y otros detalles</summary>
-        <div class="fila2">
-          <label class="campo"><span>Viajeros</span><input type="number" min="1" name="viajeros" value="${v.viajeros || 2}"></label>
-          <label class="campo"><span>Moneda</span><input name="moneda" value="${esc(v.moneda || 'EUR')}" maxlength="3"></label>
-        </div>
-        <label class="campo"><span>Foto de portada (enlace opcional)</span><input name="portadaUrl" value="${esc(v.portadaUrl || '')}" placeholder="https://..."></label>
-        <p class="etiqueta">Etapas (opcional)</p>
-        <div id="etapas">${(v.etapas || []).map(filaEtapa).join('')}</div>
-        <button type="button" class="btn btn--fantasma btn--sm" id="addEtapa">${icono('mas')}Añadir etapa</button>
-        ${nuevo ? '' : `<p class="etiqueta">Notas prácticas</p>${NOTAS.map(([k,,t]) => `<label class="campo"><span>${t}</span><input name="n_${k}" value="${esc(v.notas?.[k] || '')}"></label>`).join('')}`}
-      </details>
+      ${nuevo?'<div id="iaViaje"></div>':ctx?'<button class="btn btn--fantasma" type="button" id="iaViajeExistente">ChatGPT · este viaje</button>':''}
       <p class="form-error" id="viajeError" role="alert" hidden></p>
-      <div class="hoja-botones">
-        <button type="button" class="btn btn--fantasma" data-cerrar>Cancelar</button>
-        <button type="submit" class="btn">${nuevo ? 'Crear viaje' : 'Guardar'}</button>
-      </div>
+      <div class="hoja-botones"><button type="button" class="btn btn--fantasma" data-cerrar>Cancelar</button><button type="submit" class="btn">${nuevo?'Crear viaje':'Guardar'}</button></div>
     </form>`);
-  const form = $('#fViaje', c), cont = $('#etapas', c), error = $('#viajeError', c);
-  const mostrarError = msg => { error.hidden = false; error.textContent = msg; };
-  for (const opt of form.elements.paises.options) opt.selected = (v.paises || []).includes(opt.value);
-  const enganchar = () => $$('[data-quitar]', cont).forEach(b => b.onclick = () => b.closest('.etapa-fila').remove());
-  enganchar();
-  $('#addEtapa', c).onclick = () => { cont.insertAdjacentHTML('beforeend', filaEtapa({}, cont.children.length)); enganchar(); };
-
-  form.onsubmit = async ev => {
-    ev.preventDefault(); error.hidden = true;
-    const f = new FormData(form), nombre = f.get('nombre').trim(), fi = f.get('ini') || null, ff = f.get('fin') || null;
-    if (!nombre) return mostrarError('El nombre es obligatorio.');
-    const moneda=(f.get('moneda') || 'EUR').trim().toUpperCase();
-    if (!/^[A-Z]{3}$/.test(moneda)) return mostrarError('Usa un código de moneda de tres letras (ej. EUR).');
-    if (fi && ff && ff < fi) return mostrarError('La vuelta es antes que la ida.');
-    if (f.get('confirmado') && (!fi || !ff)) return mostrarError('Para confirmar las fechas, indica ida y vuelta.');
-    const filas = $$('.etapa-fila', cont).map((fila,i) => {
-      const old = v.etapas.find(e => e.id === fila.dataset.id);
-      return { ...(old || {}), id: old?.id || uuid(), nombre: $('[name=nombre]', fila).value.trim(),
-        pais: $('[name=pais]', fila).value || null, fechaInicio: $('[name=ini]', fila).value || null,
-        fechaFin: $('[name=fin]', fila).value || null, color: old?.color || COLORES_ETAPA[i % COLORES_ETAPA.length] };
-    });
-    if (filas.some(e => e.fechaInicio && e.fechaFin && e.fechaFin < e.fechaInicio)) return mostrarError('Hay una etapa con fechas invertidas.');
-    if (filas.some(e => !e.nombre && (e.fechaInicio || e.fechaFin))) return mostrarError('Pon nombre a la etapa que tiene fechas.');
-    const etapas = filas.filter(e => e.nombre);
-    const notas = { ...(v.notas || {}) };
-    if (!nuevo) for (const [k] of NOTAS) notas[k] = (f.get('n_'+k) || '').trim();
-    const row = { ...v, id: v.id || uuid(), tipo: fi && ff ? 'fechas' : 'deseo', nombre,
-      fechaInicio: fi, fechaFin: ff, confirmado: !!f.get('confirmado'), estadoManual: f.get('estadoManual') || null,
-      periodoAproximado: f.get('periodo').trim() || null, duracionEstimada: Number(f.get('duracion')) || null,
-      viajeros: Number(f.get('viajeros')) || 2, moneda,
-      portadaUrl: f.get('portadaUrl').trim() || null, etapas,
-      paises: [...new Set([...f.getAll('paises'), ...filas.map(e=>e.pais)].filter(Boolean))], notas,
-      notasDia: v.notasDia || {} };
-    if (!nuevo && (fi !== v.fechaInicio || ff !== v.fechaFin) && !confirm('Cambiar las fechas no mueve las actividades o reservas existentes. ¿Mantener sus fechas y actualizar el viaje?')) return;
-    const boton = form.querySelector('[type=submit]'); boton.disabled = true;
-    try {
-      if (!nuevo && v.etapas.some(e => !etapas.some(n => n.id === e.id))) { const eliminadas = v.etapas.filter(e => !etapas.some(n => n.id === e.id)); const registros = [...await datos.getElementos(v.id), ...await datos.getJornadas(v.id)]; if (registros.some(e => eliminadas.some(et => e.etapaId === et.id || e.etapaIds?.includes(et.id)))) return mostrarError('Hay etapas con actividades o jornadas vinculadas. Reasígnalas antes de eliminarlas.'); }
-      if (nuevo) await datos.crearViajeCompleto({ ...row, versionEsquema: VERSION_ESQUEMA, versionContenido:1 }, []);
-      else await datos.actualizarViajeParcial(row.id, cambiosViaje(v, row), revisionDe(v));
-      cerrarHoja(); aviso(nuevo ? 'Viaje creado' : 'Viaje actualizado'); alGuardar?.(row);
-    } catch(e) { mostrarError(e.message || 'No se ha podido guardar.'); }
-    finally { boton.disabled = false; }
+  const form=$('#fViaje',c),cont=$('#etapas',c),error=$('#viajeError',c), e=form.elements;
+  const mostrarError=msg=>{error.hidden=false;error.textContent=msg;};
+  const actualizarPaises=()=>{
+    $('#paisesElegidos',c).innerHTML=[...seleccion].map(k=>`<button type="button" class="chip-filtro sel" data-quitar-pais="${esc(k)}">${esc(pais(k)?.bandera||'')} ${esc(pais(k)?.nombre||k)} ×</button>`).join('')||'<small class="suave">Selecciona al menos un país.</small>';
+    $$('[data-pais] input',c).forEach(b=>b.checked=seleccion.has(b.value));
+    $$('[data-quitar-pais]',c).forEach(b=>b.onclick=()=>{const k=b.dataset.quitarPais;if($$('[name=et_pais]',cont).some(x=>x.value===k)){ $('#avisoPais',c).textContent='Este país está vinculado a una etapa.';return;}seleccion.delete(k);actualizarPaises();});
+    $('#fotoAuto',c).src=imagenPortada({paises:[...seleccion]});
+  };
+  const agregarPais=k=>{if(k&&!seleccion.has(k)){seleccion.add(k);$('#avisoPais',c).textContent=(pais(k)?.nombre||k)+' añadido automáticamente por la etapa.';actualizarPaises();}};
+  $$('[data-pais] input',c).forEach(b=>b.onchange=()=>{if(b.checked)seleccion.add(b.value);else if(!$$('[name=et_pais]',cont).some(x=>x.value===b.value))seleccion.delete(b.value);else $('#avisoPais',c).textContent='El país pertenece a una etapa.';actualizarPaises();});
+  const normal=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  $('#buscarPais',c).oninput=ev=>$$('[data-pais]',c).forEach(l=>l.hidden=!normal(l.textContent).includes(normal(ev.target.value)));
+  actualizarPaises();
+  const actualizarModo=()=>{const m=e.modoFecha.value,exactas=m==='exactas',aprox=m==='aproximadas';$('#fechasExactas',c).hidden=!exactas;$('#fechasAprox',c).hidden=!aprox;$('#duracionWrap',c).hidden=exactas;for(const k of ['ini','fin']){e[k].disabled=!exactas;e[k].required=exactas;}for(const k of ['anio','temporada']){e[k].disabled=!aprox;e[k].required=aprox&&!(v.periodoAproximado&&!periodo.temporada&&!e.anio.value&&!e.temporada.value);}e.duracion.disabled=exactas;};
+  vincularRango(e.ini,e.fin);$$('[name=modoFecha]',form).forEach(b=>b.onchange=actualizarModo);actualizarModo();
+  const engancharFila=fila=>{
+    const ini=$('[name=et_ini]',fila),fin=$('[name=et_fin]',fila),p=$('[name=et_pais]',fila);vincularRango(ini,fin);p.onchange=()=>agregarPais(p.value);
+    $('[data-quitar]',fila).onclick=()=>fila.remove();
+    const ia=$('.ia-etapa',fila);
+    if(fila.dataset.id&&ctx){ia.innerHTML='<button class="btn btn--fantasma btn--sm" type="button">ChatGPT · esta etapa</button>';ia.firstElementChild.onclick=async()=>{const {hojaIntercambio}=await import('./vistas/viaje-intercambio.js');hojaIntercambio(ctx,{tipo:'etapa',id:fila.dataset.id});};}
+    else if(!fila.dataset.id)montarBorradorIA(ia,'etapa',{viaje:e.nombre.value,paises:[...seleccion]},d=>{for(const [k,n] of Object.entries({nombre:'et_nombre',pais:'et_pais',fechaInicio:'et_ini',fechaFin:'et_fin'}))if(k in d)$('[name='+n+']',fila).value=d[k]??'';agregarPais(p.value);vincularRango(ini,fin);});
+  };
+  $$('.etapa-fila',cont).forEach(engancharFila);
+  const anadirEtapa=(d={})=>{cont.insertAdjacentHTML('beforeend',filaEtapa(d,cont.children.length));engancharFila(cont.lastElementChild);agregarPais(d.pais);};
+  $('#addEtapa',c).onclick=()=>anadirEtapa();
+  $('#iaViajeExistente',c)?.addEventListener('click',async()=>{const {hojaIntercambio}=await import('./vistas/viaje-intercambio.js');hojaIntercambio(ctx,{tipo:'viaje',id:v.id});});
+  if(nuevo)montarBorradorIA($('#iaViaje',c),'viaje',{paises:[],nombre:''},d=>{
+    if(d.nombre)e.nombre.value=d.nombre;if(d.paises){d.paises.forEach(k=>seleccion.add(k));actualizarPaises();}
+    if(d.fechaInicio&&d.fechaFin){e.modoFecha.value='exactas';e.ini.value=d.fechaInicio;e.fin.value=d.fechaFin;}else if(d.anio&&d.temporada){e.modoFecha.value='aproximadas';e.anio.value=d.anio;e.temporada.value=d.temporada;}
+    if(d.duracionEstimada)e.duracion.value=d.duracionEstimada;if(d.etapas)d.etapas.forEach(anadirEtapa);actualizarModo();vincularRango(e.ini,e.fin);
+  });
+  form.onsubmit=async ev=>{
+    ev.preventDefault();error.hidden=true;
+    const f=new FormData(form),nombre=f.get('nombre').trim(),modo=e.modoFecha.value,fi=modo==='exactas'?f.get('ini')||null:null,ff=modo==='exactas'?f.get('fin')||null:null;
+    if(!nombre)return mostrarError('El nombre es obligatorio.');
+    if(modo==='exactas'&&(!fi||!ff||ff<fi))return mostrarError('Indica ida y vuelta válidas.');
+    const aprox=modo==='aproximadas'?(nombrePeriodo(f.get('anio'),f.get('temporada'))||(!periodo.temporada&&!f.get('anio')&&!f.get('temporada')?v.periodoAproximado:null)):null;
+    if(modo==='aproximadas'&&!aprox)return mostrarError('Indica año y temporada.');
+    const moneda=(f.get('moneda')||'EUR').trim().toUpperCase();if(!/^[A-Z]{3}$/.test(moneda))return mostrarError('Usa un código de moneda de tres letras.');
+    const filas=$$('.etapa-fila',cont).map((fila,i)=>{const old=v.etapas.find(e=>e.id===fila.dataset.id);return {...(old||{}),id:old?.id||uuid(),nombre:$('[name=et_nombre]',fila).value.trim(),pais:$('[name=et_pais]',fila).value||null,fechaInicio:$('[name=et_ini]',fila).value||null,fechaFin:$('[name=et_fin]',fila).value||null,color:old?.color||COLORES_ETAPA[i%COLORES_ETAPA.length]};});
+    if(filas.some(x=>x.fechaInicio&&x.fechaFin&&x.fechaFin<x.fechaInicio))return mostrarError('Hay una etapa con fechas invertidas.');
+    if(filas.some(x=>!x.nombre&&(x.fechaInicio||x.fechaFin||x.pais)))return mostrarError('Pon nombre a todas las etapas rellenadas.');
+    const etapas=ordenarEtapas(filas.filter(x=>x.nombre)),paises=[...new Set([...seleccion,...etapas.map(x=>x.pais)].filter(Boolean))];
+    if(!paises.length)return mostrarError('Selecciona al menos un país.');
+    const notas={...(v.notas||{})};for(const [k] of NOTAS)notas[k]=(f.get('n_'+k)||'').trim();
+    const row={...v,id:v.id||uuid(),tipo:fi&&ff?'fechas':'deseo',nombre,fechaInicio:fi,fechaFin:ff,confirmado:!!(fi&&ff),estadoManual:f.get('estadoManual')||null,periodoAproximado:aprox,duracionEstimada:modo==='exactas'?null:Number(f.get('duracion'))||null,viajeros:Number(f.get('viajeros'))||2,moneda,etapas,paises,notas,notasDia:v.notasDia||{}};
+    if(!nuevo&&(fi!==v.fechaInicio||ff!==v.fechaFin)&&!confirm('Cambiar las fechas no mueve las actividades o reservas existentes. ¿Mantener sus fechas y actualizar el viaje?'))return;
+    const boton=form.querySelector('[type=submit]');boton.disabled=true;
+    try{
+      if(!nuevo&&v.etapas.some(x=>!etapas.some(n=>n.id===x.id))){const eliminadas=v.etapas.filter(x=>!etapas.some(n=>n.id===x.id));const registros=[...await datos.getElementos(v.id),...await datos.getJornadas(v.id)];if(registros.some(x=>eliminadas.some(et=>x.etapaId===et.id||x.etapaIds?.includes(et.id))))return mostrarError('Hay etapas con actividades o días vinculados. Reasígnalas antes de eliminarlas.');}
+      if(nuevo)await datos.crearViajeCompleto({...row,versionEsquema:VERSION_ESQUEMA,versionContenido:1},[]);else await datos.actualizarViajeParcial(row.id,cambiosViaje(v,row),revisionDe(v));
+      cerrarHoja();aviso(nuevo?'Viaje creado':'Viaje actualizado');alGuardar?.(row);
+    }catch(err){mostrarError(err.message||'No se ha podido guardar.');}finally{boton.disabled=false;}
   };
 }

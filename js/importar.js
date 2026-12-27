@@ -1,4 +1,5 @@
-import { uuid, normalizarFranja, parseFecha, toIso } from './calculos.js';
+import {fechaIsoValida,ordenarEtapas} from './modelo.js';
+import { uuid, normalizarFranja, franjaDesdeHora, parseFecha, toIso } from './calculos.js';
 
 const ETAPA_COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#dc2626', '#0891b2'];
 
@@ -23,14 +24,15 @@ export function validarBoceto(raw) {
   if (!v?.nombre || !v?.fechaInicio || !v?.fechaFin) {
     throw new Error('El boceto necesita viaje.nombre, fechaInicio y fechaFin.');
   }
+  if (!fechaIsoValida(v.fechaInicio)||!fechaIsoValida(v.fechaFin)) avisos.push({tipo:'error',msg:'Fechas de viaje no válidas.'});
   if (v.fechaFin < v.fechaInicio) avisos.push({ tipo: 'error', msg: 'La fecha de vuelta es anterior a la de ida.' });
   const etapasIn = raw.etapas || [];
   const claveToId = {};
   const etapas = etapasIn.map((e, i) => {
     const id = e.clave || `etapa-${i}`;
     claveToId[e.clave || id] = id;
-    if (e.fechaInicio && e.fechaFin && e.fechaFin < e.fechaInicio) {
-      avisos.push({ tipo: 'warn', msg: `Etapa "${e.nombre}": fechas incoherentes.` });
+    if ((e.fechaInicio&&!fechaIsoValida(e.fechaInicio))||(e.fechaFin&&!fechaIsoValida(e.fechaFin))||(e.fechaInicio && e.fechaFin && e.fechaFin < e.fechaInicio)) {
+      avisos.push({ tipo: 'error', msg: `Etapa "${e.nombre}": fechas incoherentes.` });
     }
     return {
       id,
@@ -48,6 +50,7 @@ export function validarBoceto(raw) {
       avisos.push({ tipo: 'warn', msg: `Elemento ${idx + 1}: falta tipo o título, omitido.` });
       continue;
     }
+    if((el.fecha&&!fechaIsoValida(el.fecha))||(el.fechaFin&&!fechaIsoValida(el.fechaFin))||(el.fechaFin&&(!el.fecha||el.fechaFin<el.fecha)))avisos.push({tipo:'error',msg:'Fechas incoherentes: '+el.titulo});
     let estado = el.estado || 'idea';
     let fecha = el.fecha || null;
     if (estado === 'planificado' && !fecha) {
@@ -85,7 +88,7 @@ export function validarBoceto(raw) {
       etapaId,
       fecha,
       fechaFin: el.fechaFin || null,
-      franja: el.franja ? normalizarFranja(el.franja) : null,
+      franja: franjaDesdeHora(el.hora) || (el.franja ? normalizarFranja(el.franja) : null),
       hora: el.hora || null,
       horaFin: el.horaFin || null,
       titulo: el.titulo,
@@ -117,7 +120,7 @@ export function validarBoceto(raw) {
     moneda: v.moneda || 'EUR',
     portada: ETAPA_COLORS[0],
     estado: 'boceto',
-    etapas,
+    etapas:ordenarEtapas(etapas),
     paises: [...new Set([v.pais, ...(v.paises || []), ...etapas.map((e) => e.pais)].filter(Boolean).map((p) => p.toUpperCase()))],
     notas: v.notas || {},
     notasDia: v.notasDia || {},
@@ -155,7 +158,7 @@ export function convertirGomeraJson(raw) {
       estado: estadoMap[it.estado] || (it.fecha ? 'planificado' : 'idea'),
       etapaId,
       fecha: it.fecha || null,
-      franja: it.franja ? normalizarFranja(it.franja) : franjaDesdeHora(it.hora_inicio_local),
+      franja: franjaDesdeHora(it.hora_inicio_local) || (it.franja ? normalizarFranja(it.franja) : null),
       hora: it.hora_inicio_local || null,
       horaFin: it.hora_fin_local || null,
       titulo: it.titulo,
@@ -176,7 +179,7 @@ export function convertirGomeraJson(raw) {
     moneda: v.moneda || 'EUR',
     portada: ETAPA_COLORS[1],
     estado: 'boceto',
-    etapas,
+    etapas:ordenarEtapas(etapas),
     notasDia: {},
   };
   return validarBoceto({
@@ -204,15 +207,6 @@ function mapTipoGomera(t) {
   return m[t] || 'actividad';
 }
 
-function franjaDesdeHora(h) {
-  if (!h) return null;
-  const hour = parseInt(String(h).split(':')[0], 10);
-  if (hour < 12) return 'mañana';
-  if (hour < 15) return 'mediodía';
-  if (hour < 20) return 'tarde';
-  return 'noche';
-}
-
 function cellStr(v) {
   if (v == null) return '';
   if (v instanceof Date) return toIso(v);
@@ -236,6 +230,7 @@ export function importarExcelWorkbook(wb, nombreSugerido) {
   };
   const fi = fechaDeCelda(get(consolidado, 'C2'));
   const ff = fechaDeCelda(get(consolidado, 'C3'));
+  if(fi&&ff&&(!fechaIsoValida(fi)||!fechaIsoValida(ff)||ff<fi))throw Error('Fechas de ida y vuelta incoherentes en Excel.');
   if (!fi || !ff) throw new Error('No se leyeron Fecha Ida/Vuelta en Consolidado C2/C3.');
   const viajeros = Number(get(consolidado, 'C5')) || 2;
 
@@ -379,6 +374,7 @@ export function importarExcelWorkbook(wb, nombreSugerido) {
     for (let r = 23; r <= 30; r++) {
       const fiA = fechaDeCelda(trans[XLSX.utils.encode_cell({ r, c: 1 })]?.v);
       const ffA = fechaDeCelda(trans[XLSX.utils.encode_cell({ r, c: 2 })]?.v);
+      if (fiA&&ffA&&ffA<fiA)throw Error('Fechas de alquiler invertidas en Excel.');
       if (!fiA) continue;
       const alquiler = Number(trans[XLSX.utils.encode_cell({ r, c: 5 })]?.v);
       if (!alquiler) continue;
@@ -405,6 +401,7 @@ export function importarExcelWorkbook(wb, nombreSugerido) {
       const entrada = fechaDeCelda(alo[XLSX.utils.encode_cell({ r, c: 1 })]?.v);
       const salida = fechaDeCelda(alo[XLSX.utils.encode_cell({ r, c: 2 })]?.v);
       const precio = Number(alo[XLSX.utils.encode_cell({ r, c: 7 })]?.v);
+      if(entrada&&salida&&salida<entrada)throw Error('Fechas de alojamiento invertidas en Excel.');
       if (nombre && entrada && salida && precio) {
         const ubic = cellStr(alo[XLSX.utils.encode_cell({ r, c: 4 })]?.v);
         elementos.push({
@@ -445,7 +442,7 @@ export function importarExcelWorkbook(wb, nombreSugerido) {
     moneda: 'EUR',
     portada: ETAPA_COLORS[0],
     estado: 'planificando',
-    etapas,
+    etapas:ordenarEtapas(etapas),
     notasDia: {},
   };
   return {

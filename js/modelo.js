@@ -9,14 +9,41 @@ export function fechaIsoValida(valor) {
 export function tieneFechas(v) {
   return fechaIsoValida(v?.fechaInicio) && fechaIsoValida(v?.fechaFin) && v.fechaInicio <= v.fechaFin;
 }
+export const TEMPORADAS = [['invierno','Invierno',1],['primavera','Primavera',3],['semana-santa','Semana Santa',4],['verano','Verano',6],['otono','Otoño',9],['navidades','Navidades',12]];
+const normal = t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+export function leerPeriodo(texto) {
+  const t=normal(texto), year=t.match(/\b(19\d{2}|20\d{2}|21\d{2})\b/);
+  const estacion=TEMPORADAS.find(([k,n])=>t.includes(normal(n)));
+  return {anio:year?Number(year[1]):null,temporada:estacion?.[0]||null};
+}
+export function nombrePeriodo(anio,temporada) {
+  const t=TEMPORADAS.find(([k])=>k===temporada);
+  if(!Number.isInteger(Number(anio))||Number(anio)<1900||Number(anio)>2199||!t)return null;
+  return t[1]+' de '+Number(anio);
+}
+// Solo para ordenar, nunca para inventar fechas de viaje.
+export function clavePlaneado(v) {
+  if(fechaIsoValida(v.fechaInicio))return v.fechaInicio;
+  if(fechaIsoValida(v.fechaFin))return v.fechaFin;
+  const {anio,temporada}=leerPeriodo(v.periodoAproximado);
+  const mes=TEMPORADAS.find(([k])=>k===temporada)?.[2];
+  return anio?String(anio)+'-'+String(mes||12).padStart(2,'0')+'-01':'9999-12-31';
+}
 export function estadoViaje(v, hoy) {
-  if (ESTADOS_VIAJE.includes(v.estadoManual)) return v.estadoManual;
-  // Los registros anteriores mantenían el cálculo por fechas.
-  const confirmado = typeof v.confirmado === 'boolean' ? v.confirmado : v.tipo !== 'deseo' && tieneFechas(v);
-  if (!confirmado || !tieneFechas(v)) return 'deseo';
-  if (v.fechaFin < hoy) return 'pasado';
-  if (v.fechaInicio > hoy) return 'proximo';
-  return 'actual';
+  if (v.estadoManual==='cancelado')return 'cancelado';
+  if(tieneFechas(v)){
+    if(v.fechaFin<hoy)return 'pasado';
+    if(v.fechaInicio>hoy)return 'proximo';
+    return 'actual';
+  }
+  // Conservar correcciones manuales históricas sin fechas completas.
+  if(['actual','pasado'].includes(v.estadoManual))return v.estadoManual;
+  if(v.estadoManual==='proximo'||String(v.periodoAproximado||'').trim()||fechaIsoValida(v.fechaInicio)||fechaIsoValida(v.fechaFin))return 'proximo';
+  return 'deseo';
+}
+export const ETIQUETAS_VIAJE={deseo:'Por descubrir',proximo:'Planeado',actual:'En curso',pasado:'Pasado',cancelado:'Cancelado'};
+export function ordenarEtapas(etapas) {
+  return [...etapas].sort((a,b)=>(fechaIsoValida(a.fechaInicio)?a.fechaInicio:'9999-12-31').localeCompare(fechaIsoValida(b.fechaInicio)?b.fechaInicio:'9999-12-31'));
 }
 export function adaptarViaje(v) {
   return { ...v, fechaInicio: v.fechaInicio ?? null, fechaFin: v.fechaFin ?? null,

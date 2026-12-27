@@ -9,13 +9,13 @@ import { clasificarViaje, paisesDeViaje, rangoFechas, formatoFecha, nochesEntre,
 const ARREGLOS_ISO = { France: 'FR', Norway: 'NO' };
 
 const ESTADOS = {
-  viajado: { color: '#7A9A5B', texto: 'Pasado' },
+  viajado: { color: '#7A9A5B', texto: 'Pasados' },
   actual: { color:'#9A4C2F', texto:'En curso' },
-  planeado: { color: '#2E6F95', texto: 'Planeado' },
+  planeado: { color: '#2E6F95', texto: 'Planeados' },
   deseo: { color: '#F2B84B', texto: 'Por descubrir' },
-  recomendado: {color:'#8B5C92',texto:'Con recomendaciones'},
+  recomendado: {color:'#8B5C92',texto:'Recomendaciones sin viaje'},
 };
-const PRIORIDAD = ['viajado', 'actual', 'planeado', 'deseo','recomendado'];
+const PRIORIDAD = ['actual','viajado','planeado','deseo','recomendado'];
 
 function estadoDeViaje(v) {
   const c = clasificarViaje(v);
@@ -87,7 +87,7 @@ export async function montar(root, _params, ctx) {
   $('#mapamundiCifras', root).innerHTML = `<div class="cifra"><strong>${activos.length}</strong><span>viajes</span></div><div class="cifra"><strong>${visitados.size}</strong><span>países visitados</span></div><div class="cifra"><strong>${vividos.reduce((n,v)=>n+diasEntre(v.fechaInicio,v.fechaFin).length,0)}</strong><span>días viajados</span></div>`;
   const porPais = resumenPorPais(activos,recomendaciones);
   const cuenta = (est) => Object.values(porPais).filter((x) => x.estado === est).length;
-  $('#leyenda', root).innerHTML = PRIORIDAD.map(
+  $('#leyenda', root).innerHTML = PRIORIDAD.filter(k=>k!=='recomendado'||cuenta(k)>0).map(
     (k) => `<span class="leyenda-item"><i style="background:${ESTADOS[k].color}"></i>${ESTADOS[k].texto} <strong>${cuenta(k)}</strong></span>`,
   ).join('');
 

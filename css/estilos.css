@@ -2112,3 +2112,58 @@ button {
 a.opcion {
   text-decoration: none;
 }
+
+/* Ronda 1 · calendario, ficha de lectura y edición agrupada */
+[hidden]{display:none!important}
+.grupo-form{display:grid;gap:.8rem;border:1px solid var(--linea);border-radius:var(--radio);padding:.9rem;min-width:0;}
+.grupo-form legend,.form-detalles summary{font-weight:650;color:var(--marca);}
+.grupo-form legend .ico,.form-detalles summary .ico{width:18px;height:18px;vertical-align:middle;margin-right:.35rem;}
+.form-detalles{min-width:0;padding:.85rem;border:1px solid var(--linea);border-radius:var(--radio-s);}
+.form-detalles[open]>summary{margin-bottom:1rem;}
+.form .fila2{grid-template-columns:repeat(2,minmax(0,1fr));}
+.form input,.form select,.form textarea{min-width:0;max-width:100%;width:100%;}
+.form input[type=checkbox],.form input[type=radio]{width:auto;}
+.pais-opciones{max-height:180px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.15rem .65rem;}
+.pais-opciones .check{min-height:36px;font-size:.88rem;}
+.foto-auto{width:100%;height:100px;object-fit:cover;border-radius:var(--radio-s);}
+.opciones-fecha{display:grid;gap:.45rem;}
+.etapa-fila{min-width:0;margin:.7rem 0;}
+.etapa-campos{min-width:0;display:grid;gap:.6rem;flex:1;}
+.ia-previa{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;font-size:.78rem;}
+.subpestanas button{display:inline-flex;align-items:center;justify-content:center;gap:.3rem;white-space:nowrap;min-height:48px;}
+.subpestanas .ico{width:18px;height:18px;}
+.plan-etapas{margin:.75rem 0;}
+.punto-color{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:.35rem;}
+.cal-mes h3{text-transform:capitalize;margin:0 0 .75rem;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}
+.cal-semana,.cal-fuera{text-align:center;color:var(--tinta-suave);font-size:.77rem;align-self:center;}
+.cal-dia{position:relative;display:grid;place-items:center;min-height:48px;padding:.3rem .1rem .5rem;overflow:hidden;border:1px solid var(--linea);background:var(--tarjeta);color:var(--tinta);border-radius:7px;cursor:pointer;line-height:1.05;}
+.cal-dia strong{font-size:.95rem;}
+.cal-dia small{font-size:.65rem;color:var(--tinta-suave);}
+.cal-banda{position:absolute;height:6px;bottom:0;left:0;right:0;background:var(--etapa-color);}
+.cal-hoy{border:2px solid var(--marca);box-shadow:0 0 0 1px var(--marca);}
+.cal-dia:hover{background:var(--atlantico-claro);}
+.dia-selector{display:flex;align-items:center;gap:.5rem;margin:.75rem 0;}
+.dia-selector .campo{flex:1;min-width:0;margin:0;}
+.plan-acciones{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0;}
+.act.act--compacta{display:block;padding:0;overflow:hidden;margin-bottom:.5rem;}
+.act-ver{display:flex;gap:.65rem;width:100%;align-items:center;text-align:left;border:0;background:none;color:inherit;padding:.7rem;cursor:pointer;}
+.act-ver .act-cuerpo{display:grid;min-width:0;flex:1;gap:.2rem;}
+.act-ver>.ico{flex-shrink:0;width:17px;color:var(--tinta-suave);}
+.act-ver .act-fila:empty{display:none;}
+.act-ver .act-titulo{font-size:1rem;line-height:1.25;overflow-wrap:anywhere;}
+.act-ver .act-meta{font-size:.78rem;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.act-anadir{margin:0 .7rem .6rem;}
+.act-aparece{animation:act-entrada .36s ease-out both;}
+@keyframes act-entrada{from{transform:translateY(9px);opacity:.45}to{transform:none;opacity:1}}
+.ficha-registro{display:grid;gap:.85rem;margin:1.25rem 0;}
+.ficha-registro dt{color:var(--tinta-suave);font-size:.76rem;font-weight:650;text-transform:uppercase;}
+.ficha-registro dd{margin:.2rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere;}
+.ficha-registro-icono,.mapa-preparacion-icono{display:grid;place-items:center;border-radius:50%;width:58px;height:58px;background:var(--atlantico-claro);color:var(--marca);margin-bottom:1rem;}
+.ficha-registro-icono .ico,.mapa-preparacion-icono .ico{width:30px;height:30px;}
+.mapa-preparacion{text-align:center;padding:2rem 1rem;}
+.mapa-preparacion .mapa-preparacion-icono{margin:0 auto 1rem;}
+@media(max-width:400px){.cal-grid{gap:3px}.cal-dia{min-height:43px}.form .fila2{gap:.45rem}.franja{grid-template-columns:1fr}.franja-etiqueta{display:flex;gap:.35rem;align-items:center}.franja-items{min-width:0}.act-ver{padding:.55rem;gap:.4rem}}
+.cal-dia{background:color-mix(in srgb,var(--etapa-base) 20%,var(--tarjeta));}
+.hoja-botones{flex-wrap:wrap;}
+.hoja-contenido{overflow-x:hidden;}

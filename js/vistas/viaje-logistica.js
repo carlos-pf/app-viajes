@@ -44,7 +44,7 @@ function tarjeta(el, viaje) {
 
 export function pintar(cont, ctx) {
   const { viaje, elementos } = ctx;
-  const activos = elementos.filter((e) => e.estado !== 'idea' && e.estado !== 'descartado');
+  const activos = elementos.filter((e) => !['idea','descartado','alternativa'].includes(e.estado));
   const html = GRUPOS.map(([tipo, titulo, ico]) => {
     const lista = activos
       .filter((e) => e.tipo === tipo)

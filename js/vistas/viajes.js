@@ -49,7 +49,7 @@ function tarjetaProxima(v, els) {
   const estado=clasificarViaje(v), d=diasPara(v.fechaInicio), dias=diasEntre(v.fechaInicio,v.fechaFin).length;
   const cuenta=estado==='actual'?'De viaje ahora':d===1?'Mañana':d>1?`En ${d} días`:'Próximo';
   const total=els ? totalesViaje(els,v).total : 0;
-  const pend=els?.filter(e=>estadoReserva(e)==='por-reservar'&&e.estado!=='idea'&&e.estado!=='descartado').length||0;
+  const pend=els?.filter(e=>estadoReserva(e)==='por-reservar'&&!['idea','descartado','alternativa'].includes(e.estado)).length||0;
   const ruta=(v.etapas||[]).map(e=>esc(e.nombre)).join('<span class="ruta-sep">→</span>');
   return `<a class="tarjeta-viaje" href="${href(v)}">${portada(v,cuenta)}<div class="tarjeta-cuerpo"><h3>${esc(v.nombre)}</h3><p class="tarjeta-fechas">${icono('calendario')}${esc(fechas(v))}</p>
     ${ruta?`<p class="tarjeta-ruta">${ruta}</p>`:''}<div class="chips">${dias?`<span class="chip">${dias} días</span>`:''}${v.etapas?.length?`<span class="chip">${v.etapas.length} etapas</span>`:''}

@@ -25,3 +25,6 @@ Desde la raíz, `python tests/test_previsualizacion.py` comprueba la copia aisla
 
 ## Bloques 7.1–7.3
 Pruebas unitarias: 14/14 superadas (incluye las 7 previas y las 7 nuevas de fechas opcionales, estados, agrupación, jornadas y revisiones); pruebas HTTP de previsualización: 4/4 superadas. Comprobación sintáctica de JavaScript y git diff --check sin errores. No se ha ejecutado la prueba de reglas con el emulador en este incremento (falta Java 25/emulador), ni la revisión visual interactiva en el navegador (binario no disponible). No se ha conectado la app de desarrollo a los datos reales.
+
+## Planificador (7.4)
+`node --test tests/unit.test.mjs tests/modelo.test.mjs tests/planificador.test.mjs`: 17/17 pruebas superadas. Incluye combinación de jornadas relativas y días heredados, actividades sin asignar, reservas protegidas, solapamientos y alternativas excluidas del presupuesto. Sigue pendiente prueba interactiva y concurrencia de escrituras Firebase.

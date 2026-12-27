@@ -106,7 +106,7 @@ function num(n) {
 }
 
 function cuenta(el) {
-  return el && el.estado !== 'idea' && el.estado !== 'descartado';
+  return el && !['idea','descartado','alternativa'].includes(el.estado);
 }
 
 function totalGrupo(el, viaje, campo) {
@@ -191,7 +191,7 @@ export function diasPara(fechaIso) {
 export function elementosPorFranja(elementos, fecha) {
   const porFranja = Object.fromEntries(FRANJAS.map((f) => [f, []]));
   for (const e of elementos) {
-    if (e.estado === 'idea' || e.estado === 'descartado') continue;
+    if (['idea','descartado','alternativa'].includes(e.estado)) continue;
     if (e.fecha !== fecha) continue;
     if (e.tipo === 'alojamiento' && e.fechaFin) continue;
     const fr = normalizarFranja(e.franja) || franjaDesdeHora(e.hora) || 'tarde';
@@ -209,8 +209,7 @@ export function alojamientoDeNoche(elementos, fecha) {
   return elementos.find(
     (e) =>
       e.tipo === 'alojamiento' &&
-      e.estado !== 'idea' &&
-      e.estado !== 'descartado' &&
+      !['idea','descartado','alternativa'].includes(e.estado) &&
       e.fecha &&
       e.fechaFin &&
       fecha >= e.fecha &&

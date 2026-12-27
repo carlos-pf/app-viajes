@@ -31,7 +31,7 @@ function ruta(viaje) {
 function kpis(viaje, els) {
   const est = totalesViaje(els, viaje, 'coste').total;
   const real = totalesViaje(els, viaje, 'costeReal').total;
-  const planes = els.filter((e) => e.estado !== 'idea' && e.estado !== 'descartado' && e.tipo !== 'alojamiento').length;
+  const planes = els.filter((e) => !['idea','descartado','alternativa'].includes(e.estado) && e.tipo !== 'alojamiento').length;
   const ideas = els.filter((e) => e.estado === 'idea').length;
   const pend = porReservar(els).length;
   const k = (ico, valor, txt, clase = '') => `<div class="kpi ${clase}">${icono(ico)}<strong>${valor}</strong><span>${txt}</span></div>`;
@@ -58,7 +58,7 @@ function filaMini(el, viaje) {
 function proxima(viaje, els) {
   const hoy = hoyIso();
   const plan = els
-    .filter((e) => e.fecha && e.estado !== 'idea' && e.estado !== 'descartado' && e.estado !== 'hecho')
+    .filter((e) => e.fecha && !['idea','descartado','alternativa'].includes(e.estado) && e.estado !== 'hecho')
     .sort((a, b) => (a.fecha + (a.hora || '99')).localeCompare(b.fecha + (b.hora || '99')));
   return plan.find((e) => e.fecha >= hoy) || null;
 }
@@ -75,7 +75,7 @@ function pintarDeseo(cont, ctx) {
     </section>
     <section class="bloque">
       <h2 class="bloque-titulo">${icono('mapa')}Dónde</h2>
-      <div class="chips">${paises.map((p) => `<span class="chip">${pais(p).bandera} ${esc(pais(p).nombre)}</span>`).join('') || '<span class="suave">Sin país todavía</span>'}</div>
+      <div class="chips">${paises.map((p) => `<span class="chip">${pais(p)?.bandera||''} ${esc(pais(p)?.nombre||p)}</span>`).join('') || '<span class="suave">Sin país todavía</span>'}</div>
       ${(viaje.etapas || []).length ? `<div style="margin-top:.9rem">${ruta(viaje)}</div>` : ''}
     </section>
     <div class="kpis">
@@ -90,8 +90,8 @@ export function pintar(cont, ctx) {
   const { viaje, elementos: els } = ctx;
   const sig = proxima(viaje, els);
   const pend = porReservar(els).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
-  const alojamientos = els.filter((e) => e.tipo === 'alojamiento' && e.estado !== 'descartado' && e.estado !== 'idea').sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
-  const vuelos = els.filter((e) => e.tipo === 'transporte' && e.estado !== 'descartado' && e.estado !== 'idea').sort((a, b) => (a.fecha + (a.hora || '')).localeCompare(b.fecha + (b.hora || '')));
+  const alojamientos = els.filter((e) => e.tipo === 'alojamiento' && !['idea','descartado','alternativa'].includes(e.estado)).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+  const vuelos = els.filter((e) => e.tipo === 'transporte' && !['idea','descartado','alternativa'].includes(e.estado)).sort((a, b) => (a.fecha + (a.hora || '')).localeCompare(b.fecha + (b.hora || '')));
   const notas = viaje.notas || {};
   const hayNotas = NOTAS.some(([k]) => notas[k]);
 

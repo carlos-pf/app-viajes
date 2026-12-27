@@ -1,5 +1,6 @@
 // Formularios que se abren desde abajo (editar actividad, añadir al plan, viaje...).
 import { FRANJAS } from './config.js';
+import { esFijo } from './planificador.js';
 import { tieneFechas, revisionDe, cambiosViaje, VERSION_ESQUEMA } from './modelo.js';
 import * as datos from './datos.js';
 import { diasEntre, formatoFecha, inferirEtapaId, normalizarFranja, uuid } from './calculos.js';
@@ -20,6 +21,7 @@ const ESTADOS = [
   ['idea', 'Idea (sin fecha)'],
   ['planificado', 'En el plan'],
   ['sin-asignar', 'Actividad sin asignar'],
+  ['alternativa', 'Alternativa (fuera del plan activo)'],
   ['hecho', 'Hecho'],
   ['descartado', 'Descartado'],
 ];
@@ -60,7 +62,8 @@ function textoAEnlaces(txt) {
 /** Crear o editar una actividad, idea, vuelo, alojamiento... */
 export function hojaElemento(ctx, parcial = {}) {
   const { viaje } = ctx;
-  const existe = !!parcial.id && ctx.elementos.some((x) => x.id === parcial.id);
+  const original=parcial.id?ctx.elementos.find(x=>x.id===parcial.id):null;
+  const existe=!!original;
   const etapaDef = (viaje.etapas || []).find((e) => e.id === parcial.etapaId);
   const el = {
     id: uuid(),
@@ -89,6 +92,7 @@ export function hojaElemento(ctx, parcial = {}) {
         <label class="campo"><span>País</span><select name="pais"><option value="">Elige país</option>${opcionesPaises(el.pais)}</select></label>
         <label class="campo"><span>Etapa</span><select name="etapaId">${opcionesEtapas(viaje, el.etapaId)}</select></label>
       </div>
+      <label class="campo"><span>Jornada</span><select name="jornadaId"><option value="">Sin jornada explícita</option>${(ctx.jornadas || []).map((j,i)=>`<option value="${esc(j.id)}" ${j.id===el.jornadaId?'selected':''}>${esc(j.nombre || 'Jornada '+(i+1))}${j.fecha?' · '+esc(j.fecha):''}</option>`).join('')}</select></label>
       <div class="fila2">
         <label class="campo"><span>Fecha</span><input type="date" name="fecha" value="${el.fecha || ''}" min="${viaje.fechaInicio || ''}" max="${viaje.fechaFin || ''}"></label>
         <label class="campo" data-solo="rango"><span>Hasta</span><input type="date" name="fechaFin" value="${el.fechaFin || ''}"></label>
@@ -97,6 +101,8 @@ export function hojaElemento(ctx, parcial = {}) {
         <label class="campo"><span>Franja</span><select name="franja"><option value="">—</option>${FRANJAS.map((f) => `<option ${f === el.franja ? 'selected' : ''}>${f}</option>`).join('')}</select></label>
         <label class="campo"><span>Hora</span><input type="time" name="hora" value="${el.hora || ''}"></label>
       </div>
+      <div class="fila2"><label class="campo"><span>Hora final</span><input type="time" name="horaFin" value="${esc(el.horaFin || '')}"></label><label class="campo"><span>Orden (sin hora)</span><input type="number" step="1" min="0" name="orden" value="${el.orden ?? ''}"></label></div>
+      <label class="check"><input type="checkbox" name="fijo" ${el.fijo?'checked':''}> Compromiso fijo</label>
       <label class="campo"><span>Dirección o lugar</span><input name="ubicacion" value="${esc(el.ubicacion || '')}" placeholder="Calle, pueblo o nombre del sitio"></label>
       <label class="campo"><span>Descripción</span><textarea name="descripcion" rows="3">${esc(el.descripcion || el.notas || '')}</textarea></label>
       <div class="fila2">
@@ -125,6 +131,12 @@ export function hojaElemento(ctx, parcial = {}) {
     const t = form.tipo.value;
     $('[data-solo="rango"]', form).hidden = !(t === 'alojamiento' || t === 'coche');
   };
+  form.jornadaId.onchange = () => {
+    const j=(ctx.jornadas || []).find(x=>x.id===form.jornadaId.value);
+    form.fecha.disabled=!!j;
+    if(j) form.fecha.value=j.fecha || '';
+  };
+  form.jornadaId.onchange();
   form.tipo.onchange = actualizarRango;
   actualizarRango();
   form.etapaId.onchange = () => {
@@ -135,11 +147,13 @@ export function hojaElemento(ctx, parcial = {}) {
   form.onsubmit = async (ev) => {
     ev.preventDefault();
     const f = new FormData(form);
-    const fecha = f.get('fecha') || null;
+    const jornadaId=f.get('jornadaId') || null;
+    const jornada=(ctx.jornadas || []).find(j=>j.id===jornadaId);
+    const fecha = jornada ? jornada.fecha || null : f.get('fecha') || null;
     let estado = f.get('estado');
     if (!f.get('titulo').trim()) return aviso('Escribe un nombre.');
-    if (estado === 'planificado' && !fecha) estado = 'sin-asignar';
-    if (estado === 'sin-asignar' && fecha) estado = 'planificado';
+    if (estado === 'planificado' && !fecha && !jornadaId) estado = 'sin-asignar';
+    if (estado === 'sin-asignar' && (fecha || jornadaId)) estado = 'planificado';
     if (fecha && f.get('fechaFin') && f.get('fechaFin') < fecha) return aviso('La fecha final es anterior al inicio.');
     const costeReal = f.get('costeReal');
     const row = {
@@ -149,7 +163,7 @@ export function hojaElemento(ctx, parcial = {}) {
       estado,
       pais: f.get('pais') || null,
       etapaId: f.get('etapaId') || null,
-      fecha,
+      fecha, jornadaId, fijo:!!f.get('fijo'), orden: f.get('orden') === '' ? null : Number(f.get('orden')), horaFin:f.get('horaFin')||null,
       fechaFin: f.get('fechaFin') || null,
       franja: f.get('franja') ? normalizarFranja(f.get('franja')) : null,
       hora: f.get('hora') || null,
@@ -165,6 +179,9 @@ export function hojaElemento(ctx, parcial = {}) {
       recomendadoPor: f.get('recomendadoPor').trim() || null,
       condicional: !!f.get('condicional'),
     };
+    if (row.hora && row.horaFin && row.horaFin<=row.hora) return aviso('La hora final debe ser posterior a la inicial.');
+    if (existe && esFijo(original) && ['fecha','fechaFin','hora','horaFin','jornadaId','estado'].some(k=>(original[k]??null)!==(row[k]??null)) &&
+        !confirm('Vas a modificar un compromiso fijo. Este cambio no modifica la contratación con el proveedor. ¿Continuar?')) return;
     try {
       await datos.saveElemento(viaje.id, row);
       cerrarHoja(); aviso('Guardado');
@@ -185,7 +202,7 @@ export function hojaAnadirAlViaje(ctx, el) {
   const dias = diasEntre(viaje.fechaInicio, viaje.fechaFin);
   const etapa = (viaje.etapas || []).find((e) => e.id === el.etapaId);
   const enEtapa = (d) => !etapa?.fechaInicio || (d >= etapa.fechaInicio && d <= etapa.fechaFin);
-  if (!dias.length) return hojaElemento(ctx, { ...el, estado: 'sin-asignar', fecha:null });
+  if (!dias.length || ctx.jornadas?.length) return hojaElemento(ctx, { ...el, estado: 'sin-asignar', fecha:null, jornadaId:null });
   let dia = dias.find(enEtapa) || dias[0];
   let franja = el.franja || 'tarde';
 

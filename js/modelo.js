@@ -52,6 +52,6 @@ export function prepararJornada(j) {
     etapaIds:[...new Set(j.etapaIds || [])].filter(Boolean) };
 }
 export function separarElementos(registros) {
-  return { elementos: registros.filter(e => !['jornada','intercambio','recomendacion','captura','biblioteca-importacion'].includes(e.entidad)),
+  return { elementos: registros.filter(e => !['jornada','intercambio','recomendacion','captura','biblioteca-importacion','documento','preparativo','logistica-importacion'].includes(e.entidad)),
     jornadas: registros.filter(e => e.entidad === 'jornada').sort((a,b) => (a.orden ?? 0)-(b.orden ?? 0) || a.id.localeCompare(b.id)) };
 }

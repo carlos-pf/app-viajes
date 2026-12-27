@@ -1,4 +1,5 @@
 // Tres vistas del mismo plan: distribución, jornadas y una jornada detallada.
+import { elementosAgenda } from '../logistica.js';
 import { FRANJAS } from '../config.js';
 import { $, $$, esc, tarjetaElemento, abrirHoja, cerrarHoja, aviso } from '../ui.js';
 import { icono } from '../iconos.js';
@@ -51,8 +52,9 @@ function editarJornada(ctx,j={},fechaInicial=null) {
 function dia(j,i,ctx) {
   const {viaje,elementos,jornadas}=ctx;
   const etapas=viaje.etapas.filter(e=>j.etapaIds?.includes(e.id));
-  const lista=actividadesJornada(elementos,j,jornadas);
-  const conflictos=conflictosJornada(elementos,j,jornadas);
+  const agenda=elementosAgenda(elementos);
+  const lista=actividadesJornada(agenda,j,jornadas);
+  const conflictos=conflictosJornada(agenda,j,jornadas);
   const alternativas=elementos.filter(e=>e.estado==='alternativa'&&perteneceJornada(e,j,jornadas));
   const aloj=j.fecha?alojamientoDeNoche(elementos,j.fecha):null;
   const grupos=[...FRANJAS,'Sin horario'].map(f=>{
@@ -75,7 +77,8 @@ function dia(j,i,ctx) {
 
 export function pintar(cont,ctx) {
   const {viaje,jornadas,elementos}=ctx;
-  const todas=jornadasPlan(jornadas,diasEntre(viaje.fechaInicio,viaje.fechaFin),elementos,f=>etapasEnDia(viaje,f));
+  const agenda=elementosAgenda(elementos);
+  const todas=jornadasPlan(jornadas,diasEntre(viaje.fechaInicio,viaje.fechaFin),agenda,f=>etapasEnDia(viaje,f));
   const sel=ctx.filtros.planEtapa||'';
   const lista=todas.filter(j=>!sel||j.etapaIds?.includes(sel));
   let vista=ctx.filtros.planVista||'jornadas';
@@ -92,7 +95,7 @@ export function pintar(cont,ctx) {
     <section class="bloque"><div class="chips-filtro"><button type="button" class="chip-filtro ${!sel?'sel':''}" data-etapa="">Todas las etapas</button>
       ${viaje.etapas.map(e=>`<button type="button" class="chip-filtro ${sel===e.id?'sel':''}" data-etapa="${esc(e.id)}">${esc(e.nombre)}</button>`).join('')}</div>
       <button type="button" class="btn btn--sm" id="nuevaJornada">${icono('mas')}Nueva jornada</button></section>
-    ${vista==='general'?`<section class="bloque"><h2>Distribución del viaje</h2>${lista.map(j=>`<button class="mini" type="button" data-dia="${esc(j.clave)}"><span class="mini-texto"><strong>${esc(nombreJornada(j,todas.indexOf(j)))}</strong><small>${esc(fechaTexto(j))} · ${actividadesJornada(elementos,j,jornadas).length} actividades · ${esc(viaje.etapas.filter(e=>j.etapaIds?.includes(e.id)).map(e=>e.nombre).join(' / '))}</small></span></button>`).join('')}</section>`:''}
+    ${vista==='general'?`<section class="bloque"><h2>Distribución del viaje</h2>${lista.map(j=>`<button class="mini" type="button" data-dia="${esc(j.clave)}"><span class="mini-texto"><strong>${esc(nombreJornada(j,todas.indexOf(j)))}</strong><small>${esc(fechaTexto(j))} · ${actividadesJornada(agenda,j,jornadas).length} actividades · ${esc(viaje.etapas.filter(e=>j.etapaIds?.includes(e.id)).map(e=>e.nombre).join(' / '))}</small></span></button>`).join('')}</section>`:''}
     ${vista==='dia'&&lista.length?`<label class="campo"><span>Jornada</span><select id="diaElegido">${lista.map(j=>`<option value="${esc(j.clave)}" ${j===elegida?'selected':''}>${esc(nombreJornada(j,todas.indexOf(j)))} · ${esc(fechaTexto(j))}</option>`).join('')}</select></label>`:''}
     <div class="dias">${(vista==='jornadas'?lista:vista==='dia'&&elegida?[elegida]:[]).map(j=>dia(j,todas.indexOf(j),ctx)).join('')}</div>
     ${!lista.length?'<p class="suave">No hay jornadas en esta selección. Puedes crear una jornada sin fecha.</p>':''}`;
@@ -109,11 +112,11 @@ export function pintar(cont,ctx) {
     const j=todas.find(x=>x.clave===b.dataset.add), franja=b.dataset.franja||null;
     if(!j.explicita&&franja)return hojaHueco(ctx,j.fecha,franja);
     const base={estado:'planificado',jornadaId:j.id,fecha:j.fecha,franja,etapaId:j.etapaIds?.[0]||null};
-    const candidatas=elementos.filter(e=>e.estado==='idea'||pendientes.includes(e));
+    const candidatas=elementos.filter(e=>e.entidad!=='reserva'&&(e.estado==='idea'||pendientes.includes(e)));
     const c=abrirHoja(`<h2 class="hoja-titulo">Añadir a la jornada</h2><button type="button" class="btn btn--bloque" id="nuevaAct">Nueva actividad</button>
       ${candidatas.map(e=>`<button type="button" class="mini" data-add-existente="${esc(e.id)}"><span class="mini-texto"><strong>${esc(e.titulo)}</strong><small>${e.estado==='idea'?'Idea':'Sin asignar'}</small></span></button>`).join('')}`);
     $('#nuevaAct',c).onclick=()=>{cerrarHoja();hojaElemento(ctx,base);};
     $$('[data-add-existente]',c).forEach(x=>x.onclick=()=>{const e=elementos.find(y=>y.id===x.dataset.addExistente);cerrarHoja();hojaElemento(ctx,{...e,...base,etapaId:e.etapaId||base.etapaId});});
   });
-  $$('.act',cont).forEach(card=>{const b=$('[data-accion="editar"]',card);if(b)b.onclick=()=>hojaElemento(ctx,elementos.find(x=>x.id===card.dataset.id));});
+  $$('.act',cont).forEach(card=>{const b=$('[data-accion="editar"]',card);if(b)b.onclick=()=>hojaElemento(ctx,agenda.find(x=>x.id===card.dataset.id)||elementos.find(x=>x.id===card.dataset.id));});
 }

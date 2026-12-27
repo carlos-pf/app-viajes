@@ -4,6 +4,7 @@ import {
   emailsPermitidos,
   STORAGE_KEY,
 } from './config.js';
+import { prepararLogistica, validarReferenciasLogistica, cambioReservaProtegido } from './logistica.js';
 import { BIBLIOTECA_ID, prepararRecomendacion, prepararCaptura, copiarRecomendacion, idImportacionBiblioteca } from './biblioteca.js';
 import { construirIntercambio, validarPropuesta, prepararPropuesta, prepararEscrituras, prepararRecuperacion, idsLectura, ticketId } from './intercambio.js';
 import { normalizarFranja, uuid } from './calculos.js';
@@ -272,8 +273,9 @@ function notify(viajeId) {
 export async function subscribeViajeFirebase(viajeId, onChange) {
   const emitLocal = async () => {
     const v = await getViaje(viajeId);
-    const { elementos, jornadas } = separarElementos(await getRegistros(viajeId));
-    onChange(v, elementos, jornadas);
+    const registros=await getRegistros(viajeId);
+    const { elementos, jornadas } = separarElementos(registros);
+    onChange(v, elementos, jornadas, registros.filter(e=>['documento','preparativo'].includes(e.entidad)));
   };
   if (!firebaseReady) {
     await emitLocal();
@@ -284,7 +286,7 @@ export async function subscribeViajeFirebase(viajeId, onChange) {
   );
   let viaje = null;
   let elementos = [];
-  const emit = () => { const separados = separarElementos(elementos); onChange(viaje, separados.elementos, separados.jornadas); };
+  const emit = () => { const separados = separarElementos(elementos); onChange(viaje, separados.elementos, separados.jornadas, elementos.filter(e=>['documento','preparativo'].includes(e.entidad))); };
   const u1 = onSnapshot(doc(db, 'viajes', viajeId), (s) => {
     viaje = s.exists() ? adaptarViaje({ ...s.data(), id: s.id }) : null;
     emit();
@@ -479,4 +481,60 @@ export function recuperarIntercambio(viajeId,id){return ejecutarIntercambio(viaj
   if(!firebaseReady){cb(await listarBiblioteca());return subscribeViaje(BIBLIOTECA_ID,async()=>cb(await listarBiblioteca()));}
   const {collection,onSnapshot}=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
   return onSnapshot(collection(db,'viajes',BIBLIOTECA_ID,'elementos'),s=>cb(s.docs.map(d=>({...d.data(),id:d.id})).filter(e=>['recomendacion','captura'].includes(e.entidad))),e=>cb(null,e));
+ }
+
+
+ export async function getLogistica(viajeId){return (await getRegistros(viajeId)).filter(e=>['documento','preparativo'].includes(e.entidad));}
+ export async function guardarLogistica(viajeId,raw,revision=null,confirmado=false){
+  if(viajeId===BIBLIOTECA_ID)throw Error('Selecciona un viaje.');
+  const id=raw.id||uuid(),row=prepararLogistica(raw);
+  const refs=[...new Set([...row.actividadIds,...row.jornadaIds,...(row.reservaIds||[])])];
+  const preparar=(actual,viaje,registros)=>{
+   if(!viaje)throw Error('Viaje no encontrado.');
+   if(actual&&(!revision||!mismaRevision(actual,revision)))throw Error('El registro cambió. Abre de nuevo la edición.');
+   if(!actual&&revision)throw Error('Registro no encontrado.');
+   if(actual&&actual.entidad!==row.entidad)throw Error('Tipo de registro incompatible.');
+   if(cambioReservaProtegido(actual,row)&&!confirmado)throw Error('Confirma los cambios del compromiso fijo.');
+   validarReferenciasLogistica(row,viaje,registros);
+   return {...row,id,versionContenido:revisionDe(actual).version+1,actualizado:new Date().toISOString()};
+  };
+  if(!firebaseReady){
+   const viaje=await getViaje(viajeId),registros=localGetElementos(viajeId),i=registros.findIndex(e=>e.id===id);
+   const patch=preparar(registros[i],viaje,registros);
+   if(i>=0)registros[i]={...registros[i],...patch};else registros.push(patch);
+   localSetElementos(viajeId,registros);notify(viajeId);return id;
+  }
+  const {doc,runTransaction}=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+  const v=doc(db,'viajes',viajeId),ref=i=>doc(db,'viajes',viajeId,'elementos',i);
+  await runTransaction(db,async tx=>{
+   const [vs,actual,...otros]=await Promise.all([tx.get(v),tx.get(ref(id)),...refs.map(i=>tx.get(ref(i)))]);
+   const patch=preparar(actual.exists()?actual.data():null,vs.exists()?adaptarViaje({...vs.data(),id:vs.id}):null,otros.filter(s=>s.exists()).map(s=>({...s.data(),id:s.id})));
+   tx.set(ref(id),patch,{merge:true});
+  });
+  notify(viajeId);return id;
+ }
+
+
+ export async function importarLogistica(viajeId,raws){
+  if(viajeId===BIBLIOTECA_ID||!Array.isArray(raws)||!raws.length||raws.length>20)throw Error('Selecciona hasta 20 registros.');
+  const rows=raws.map(r=>prepararLogistica({...r,actividadIds:[],jornadaIds:[],etapaIds:[],reservaIds:[],...(r.entidad==='reserva'?{contratacion:'pendiente',pago:null,localizador:null,fijo:false,cubrirCoste:false}:{})}));
+  const marca='log-'+await idImportacionBiblioteca(rows),altas=rows.map((r,i)=>({...r,id:marca+'-'+i,versionContenido:1,actualizado:new Date().toISOString()}));
+  if(!firebaseReady){
+   if(!await getViaje(viajeId))throw Error('Viaje no encontrado.');
+   const registros=localGetElementos(viajeId);if(registros.some(e=>e.id===marca))return {repetido:true};
+   localSetElementos(viajeId,[...registros,...altas,{id:marca,entidad:'logistica-importacion',cantidad:altas.length}]);
+   notify(viajeId);return {aplicado:true};
+  }
+  const {doc,runTransaction}=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+  const v=doc(db,'viajes',viajeId),ref=i=>doc(db,'viajes',viajeId,'elementos',i);
+  const res=await runTransaction(db,async tx=>{
+   const [vs,m,...otros]=await Promise.all([tx.get(v),tx.get(ref(marca)),...altas.map(r=>tx.get(ref(r.id)))]);
+   if(!vs.exists()||vs.data().entidad==='biblioteca')throw Error('Viaje no encontrado.');
+   if(m.exists())return {repetido:true};
+   if(otros.some(s=>s.exists()))throw Error('Hay registros de esta importación.');
+   for(const a of altas)tx.set(ref(a.id),a);
+   tx.set(ref(marca),{entidad:'logistica-importacion',cantidad:altas.length,actualizado:new Date().toISOString()});
+   return {aplicado:true};
+  });
+  notify(viajeId);return res;
  }

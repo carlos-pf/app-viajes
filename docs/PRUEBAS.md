@@ -34,3 +34,6 @@ Pruebas unitarias: 14/14 superadas (incluye las 7 previas y las 7 nuevas de fech
 
 ## Biblioteca (7.6)
 Se añadieron dos suites Node de biblioteca, pendientes de ejecución por desconexión del entorno. Verificación independiente en JavaScript: ocho comprobaciones lógicas y cinco recorridos con almacenamiento en memoria, incluyendo simulación del identificador hash (no prueba SHA-256 real ni URL del navegador); sintaxis de cuatro módulos mediante análisis JS sin resolución de imports. No se han ejecutado aún la suite Node completa, transacciones del emulador ni revisión visual. No publicar hasta completar las pruebas.
+
+## Logística (7.7)
+Verificaciones independientes en JavaScript: ocho comprobaciones lógicas/de almacenamiento sintético (estado/pago, eventos derivados, costes vinculados, protección, separación y referencias) y dos validaciones de extracción; sintaxis de 12 módulos sin resolución de imports. Se añaden pruebas Node de integración local; todavía no ejecutadas por entorno desconectado. No se probaron transacciones remotas, SHA-256 del flujo ni navegador.

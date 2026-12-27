@@ -89,6 +89,7 @@ export function pintar(cont, ctx) {
   if (clasificarViaje(ctx.viaje) === 'deseo' && !ctx.viaje.fechaInicio && !ctx.viaje.fechaFin) return pintarDeseo(cont, ctx);
   const { viaje, elementos: els } = ctx;
   const sig = proxima(viaje, els);
+  const preparativos=(ctx.logistica||[]).filter(e=>e.entidad==='preparativo'&&e.estado==='pendiente');
   const pend = porReservar(els).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
   const alojamientos = els.filter((e) => e.tipo === 'alojamiento' && !['idea','descartado','alternativa'].includes(e.estado)).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
   const vuelos = els.filter((e) => e.tipo === 'transporte' && !['idea','descartado','alternativa'].includes(e.estado)).sort((a, b) => (a.fecha + (a.hora || '')).localeCompare(b.fecha + (b.hora || '')));
@@ -102,6 +103,7 @@ export function pintar(cont, ctx) {
     </section>
 
     ${kpis(viaje, els)}
+    <section class="bloque"><h2 class="bloque-titulo">Preparativos pendientes</h2><p>${preparativos.length} pendientes</p><a class="btn btn--fantasma btn--sm" href="#/viaje/${encodeURIComponent(viaje.id)}/logistica">Ver logística</a></section>
 
     ${
       sig

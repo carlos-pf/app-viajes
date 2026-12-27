@@ -1,0 +1,87 @@
+import {$,$$,esc,abrirHoja,cerrarHoja,aviso,distintivoReserva,enlacesHtml} from '../ui.js';
+import {icono,iconoElemento} from '../iconos.js';
+import {revisionDe} from '../modelo.js';
+import {extraerJsonDeTexto} from '../importar.js';
+import {prepararLogistica,cambioReservaProtegido,validarImportacionLogistica} from '../logistica.js';
+import {urlSegura} from '../biblioteca.js';
+import {formatoFecha,formatoEuros} from '../calculos.js';
+import {hojaElemento} from '../hojas.js';
+
+ const tipos=[['transporte','Transportes'],['alojamiento','Alojamientos'],['coche','Vehículo'],['entrada','Entradas y reservas'],['otro','Otras reservas']];
+ const opts=(arr,s)=>arr.map(([k,t])=>`<option value="${esc(k)}" ${k===s?'selected':''}>${esc(t)}</option>`).join('');
+ const checks=(name,arr,seleccion=[])=>arr.map(([id,n])=>`<label class="check"><input type="checkbox" name="${name}" value="${esc(id)}" ${seleccion.includes(id)?'checked':''}> ${esc(n)}</label>`).join('')||'<p class="suave">Sin registros disponibles.</p>';
+ function hojaLogistica(ctx,raw={entidad:'reserva',tipo:'transporte'}){
+  const {viaje,elementos=[],jornadas=[],logistica=[]}=ctx;
+  const previo=raw.id?[...elementos,...logistica].find(e=>e.id===raw.id)||raw:null;
+  const tipo=raw.entidad,res=tipo==='reserva',doc=tipo==='documento';
+  const actividad=elementos.filter(e=>!e.entidad||e.entidad==='actividad').map(e=>[e.id,e.titulo]);
+  const reservas=elementos.filter(e=>e.entidad==='reserva'||((!e.entidad||e.entidad==='actividad')&&(['transporte','coche','alojamiento'].includes(e.tipo)||!!e.reserva))).map(e=>[e.id,e.titulo]);
+  const c=abrirHoja(`<h2 class="hoja-titulo">${previo?'Editar':'Nuevo'} ${res?'reserva':doc?'documento':'preparativo'}</h2><form id="formLog" class="form">
+   <label class="campo"><span>Nombre ${doc?'(opcional)':''}</span><input name="titulo" ${doc?'':'required'} value="${esc(raw.titulo||'')}"></label>
+   ${res?`<div class="fila2"><label class="campo"><span>Tipo</span><select name="tipo">${opts(tipos,raw.tipo)}</select></label><label class="campo"><span>Contratación</span><select name="contratacion">${opts([['pendiente','Pendiente'],['contratada','Contratada'],['cancelada','Cancelada']],raw.contratacion)}</select></label></div>
+   <div class="fila2"><label class="campo"><span>Pago (opcional)</span><select name="pago">${opts([['','Sin indicar'],['pendiente','Pendiente'],['pagado','Pagado']],raw.pago||'')}</select></label><label class="check"><input name="fijo" type="checkbox" ${raw.fijo?'checked':''}> Compromiso fijo</label></div>
+   <div class="fila2"><label class="campo"><span>Proveedor</span><input name="proveedor" value="${esc(raw.proveedor||'')}"></label><label class="campo"><span>Localizador privado</span><input name="localizador" value="${esc(raw.localizador||'')}"></label></div>
+   <div class="fila2"><label class="campo"><span>Fecha inicial</span><input type="date" name="fecha" value="${esc(raw.fecha||'')}"></label><label class="campo"><span>Fecha final</span><input type="date" name="fechaFin" value="${esc(raw.fechaFin||'')}"></label></div>
+   <div class="fila2"><label class="campo"><span>Hora inicial</span><input type="time" name="hora" value="${esc(raw.hora||'')}"></label><label class="campo"><span>Hora final</span><input type="time" name="horaFin" value="${esc(raw.horaFin||'')}"></label></div>
+   <label class="campo"><span>Ubicación</span><input name="ubicacion" value="${esc(raw.ubicacion||'')}"></label>
+   <div class="fila2"><label class="campo"><span>Coste real (${esc(viaje.moneda||'EUR')}, opcional)</span><input type="number" step=".01" min="0" name="costeReal" value="${esc(raw.costeReal??'')}"></label><label class="campo"><span>Por</span><select name="unidadCoste">${opts([['total','Grupo'],['pp','Persona']],raw.unidadCoste||'total')}</select></label></div>
+   <label class="check"><input type="checkbox" name="cubrirCoste" ${raw.cubrirCoste?'checked':''}> El coste de esta reserva cubre el de las actividades vinculadas</label>
+   <label class="campo"><span>Enlaces (nombre | URL)</span><textarea name="enlaces">${esc((raw.enlaces||[]).map(l=>l.etiqueta+' | '+l.url).join('\n'))}</textarea></label>`:doc?`<label class="campo"><span>Enlace privado</span><input name="url" type="url" value="${esc(raw.url||'')}"></label><label class="campo"><span>Contenido o referencia</span><textarea name="contenido" rows="5">${esc(raw.contenido||'')}</textarea></label><p class="suave">No se suben archivos binarios. Los enlaces requieren el permiso correspondiente del proveedor.</p>`:`<div class="fila2"><label class="campo"><span>Fecha límite</span><input type="date" name="fechaLimite" value="${esc(raw.fechaLimite||'')}"></label><label class="campo"><span>Responsable</span><input name="responsable" value="${esc(raw.responsable||'')}"></label></div><label class="check"><input name="completado" type="checkbox" ${raw.estado==='completado'?'checked':''}> Completado</label>`}
+   ${doc?'':`<label class="campo"><span>Notas</span><textarea name="descripcion" rows="4">${esc(raw.descripcion||'')}</textarea></label>`}
+   <details><summary>Vincular actividades, jornadas y etapas</summary><fieldset><legend>Actividades</legend>${checks('actividadIds',actividad,raw.actividadIds)}</fieldset><fieldset><legend>Jornadas</legend>${checks('jornadaIds',jornadas.map((j,i)=>[j.id,j.nombre||'Jornada '+(i+1)]),raw.jornadaIds)}</fieldset><fieldset><legend>Etapas</legend>${checks('etapaIds',viaje.etapas.map(e=>[e.id,e.nombre]),raw.etapaIds)}</fieldset>${res?'':`<fieldset><legend>Reservas</legend>${checks('reservaIds',reservas,raw.reservaIds)}</fieldset>`}</details>
+   ${res?'<p class="suave">Editar aquí no contrata, modifica ni cancela nada con el proveedor.</p>':''}<p role="alert" id="logError"></p><div class="hoja-botones"><button type="button" class="btn btn--fantasma" data-cerrar>Cancelar</button><button type="submit" class="btn">Guardar</button></div></form>`);
+  const form=$('#formLog',c);
+  form.onsubmit=async ev=>{ev.preventDefault();const f=new FormData(form),btn=form.querySelector('[type=submit]');btn.disabled=true;const error=$('#logError',c);error.textContent='';
+   try{
+    const row={...raw,...Object.fromEntries(f),actividadIds:f.getAll('actividadIds'),jornadaIds:f.getAll('jornadaIds'),etapaIds:f.getAll('etapaIds'),reservaIds:f.getAll('reservaIds')};
+    if(res){row.fijo=!!f.get('fijo');row.cubrirCoste=!!f.get('cubrirCoste');row.enlaces=String(f.get('enlaces')||'').split('\n').filter(x=>x.trim()).map(x=>{const [etiqueta,...resto]=x.split('|');return resto.length?{etiqueta:etiqueta.trim(),url:resto.join('|').trim()}:{url:etiqueta.trim()};});}
+    if(!res&&!doc)row.estado=f.get('completado')?'completado':'pendiente';
+    const normal=prepararLogistica(row);
+    const cambio=cambioReservaProtegido(previo,normal);
+    if(cambio&&!confirm('Esta reserva fija cambia. No se realizará ninguna acción con el proveedor. ¿Guardar la modificación de la agenda?'))return;
+    await ctx.datos.guardarLogistica(viaje.id,{...normal,id:raw.id},previo?revisionDe(previo):null,cambio);
+    cerrarHoja();aviso('Guardado');
+   }catch(e){error.textContent=e.message;}finally{btn.disabled=false;}
+  };
+ }
+ function tarjetaReserva(r,viaje){
+  const fecha=r.fecha?formatoFecha(r.fecha,{day:'numeric',month:'short'}):'Sin fecha';
+  const fin=r.fechaFin?' → '+formatoFecha(r.fechaFin,{day:'numeric',month:'short'}):'';
+  const precio=r.costeReal==null?'Coste sin indicar':formatoEuros(r.costeReal,viaje.moneda)+(r.unidadCoste==='pp'?' por persona':' grupo');
+  return `<article class="logi" data-reserva="${esc(r.id)}"><span class="logi-punto">${icono(iconoElemento(r))}</span><div class="logi-cuerpo">
+   <div class="act-fila"><span class="logi-fecha">${esc(fecha+fin+(r.hora?' · '+r.hora:''))}</span>${distintivoReserva(r)}</div><h4>${esc(r.titulo)}</h4><p class="act-meta">${esc([r.proveedor,r.ubicacion].filter(Boolean).join(' · '))}</p><p>${esc(precio)}${r.pago?' · Pago '+esc(r.pago):''}${r.contratacion==='cancelada'?' · Cancelada':''}</p>
+   ${r.localizador?`<p>Localizador <strong>${esc(r.localizador)}</strong></p>`:''}${r.descripcion?`<p class="act-desc">${esc(r.descripcion)}</p>`:''}
+   ${r.actividadIds?.length?`<p class="suave">${r.actividadIds.length} actividades vinculadas${r.cubrirCoste?' · coste cubierto':''}</p>`:''}<div class="act-acciones">${enlacesHtml(r,viaje)}<button type="button" data-edit-res="${esc(r.id)}" class="btn btn--fantasma btn--sm">Editar</button></div></div></article>`;
+ }
+ function pintarLogistica(cont,ctx,tarjetaLegada){
+  const {viaje,elementos,logistica=[]}=ctx;
+  const activas=elementos.filter(e=>e.entidad==='reserva'?e.contratacion!=='cancelada':!['idea','descartado','alternativa'].includes(e.estado));
+  const canceladas=elementos.filter(e=>e.entidad==='reserva'&&e.contratacion==='cancelada');
+  const docs=logistica.filter(e=>e.entidad==='documento'),preps=logistica.filter(e=>e.entidad==='preparativo');
+  const bloque=(titulo,entidad,registros)=>`<section class="bloque"><h2 class="bloque-titulo">${titulo}<button class="btn-texto" type="button" data-nuevo-log="${entidad}">Añadir</button></h2>${registros.length?registros.map(r=>`<article class="bloque bloque--plano"><h3>${esc(r.titulo)}</h3>${r.entidad==='documento'?`${r.url&&urlSegura(r.url)?`<a class="chip-enlace" href="${esc(urlSegura(r.url))}" target="_blank" rel="noopener noreferrer">Abrir documento</a>`:''}${r.contenido?`<p>${esc(r.contenido)}</p>`:''}`:`<p>${r.estado==='completado'?'Completado':'Pendiente'} ${r.fechaLimite?'· '+esc(r.fechaLimite):''} ${esc(r.responsable||'')}</p><p>${esc(r.descripcion||'')}</p>`}<div class="hoja-botones"><button type="button" class="btn btn--fantasma btn--sm" data-edit-log="${esc(r.id)}">Editar</button>${r.entidad==='preparativo'&&r.estado!=='archivado'?`<button type="button" class="btn btn--sm" data-toggle-log="${esc(r.id)}">${r.estado==='completado'?'Reabrir':'Completar'}</button>`:''}<button type="button" class="btn btn--fantasma btn--sm" data-arch-log="${esc(r.id)}">${r.estado==='archivado'?'Restaurar':'Archivar'}</button></div></article>`).join(''):'<p class="suave">Nada todavía.</p>'}</section>`;
+  cont.innerHTML='<button class="btn btn--fantasma" id="logImportar" type="button">Importar propuestas de ChatGPT</button>'+tipos.map(([tipo,n])=>{const r=activas.filter(e=>e.tipo===tipo&&(e.entidad==='reserva'||['transporte','alojamiento','coche'].includes(tipo)||e.reserva));return `<section class="bloque"><h2 class="bloque-titulo">${n}<button class="btn-texto" type="button" data-new-res="${tipo}">Añadir</button></h2>${r.length?r.map(e=>e.entidad==='reserva'?tarjetaReserva(e,viaje):tarjetaLegada(e,viaje)).join(''):'<p class="suave">Nada todavía.</p>'}</section>`;}).join('')+bloque('Documentación','documento',docs.filter(x=>x.estado!=='archivado'))+bloque('Preparativos','preparativo',preps.filter(x=>x.estado!=='archivado'))+
+   `<details class="bloque"><summary>Cancelados y archivados</summary>${canceladas.map(e=>tarjetaReserva(e,viaje)).join('')}${bloque('Documentos archivados','documento',docs.filter(e=>e.estado==='archivado'))}${bloque('Preparativos archivados','preparativo',preps.filter(e=>e.estado==='archivado'))}</details>`;
+  $('#logImportar',cont).onclick=()=>hojaImportarLogistica(ctx);
+  $('[data-new-res]',cont).forEach(b=>b.onclick=()=>hojaLogistica(ctx,{entidad:'reserva',tipo:b.dataset.newRes}));
+  $$('[data-edit-res]',cont).forEach(b=>b.onclick=()=>hojaLogistica(ctx,elementos.find(e=>e.id===b.dataset.editRes)));
+  $$('.logi[data-id]',cont).forEach(card=>{const b=$('[data-accion="editar"]',card);if(b)b.onclick=()=>hojaElemento(ctx,elementos.find(e=>e.id===card.dataset.id));});
+  $$('[data-nuevo-log]',cont).forEach(b=>b.onclick=()=>hojaLogistica(ctx,{entidad:b.dataset.nuevoLog}));
+  $$('[data-edit-log]',cont).forEach(b=>b.onclick=()=>hojaLogistica(ctx,logistica.find(e=>e.id===b.dataset.editLog)));
+  const cambiar=async(b,r,estado)=>{b.disabled=true;try{await ctx.datos.guardarLogistica(viaje.id,{...r,estado},revisionDe(r));aviso('Guardado');}catch(e){aviso(e.message);}finally{b.disabled=false;}};
+  $$('[data-toggle-log]',cont).forEach(b=>b.onclick=()=>{const r=logistica.find(e=>e.id===b.dataset.toggleLog);cambiar(b,r,r.estado==='completado'?'pendiente':'completado');});
+  $$('[data-arch-log]',cont).forEach(b=>b.onclick=()=>{const r=logistica.find(e=>e.id===b.dataset.archLog);cambiar(b,r,r.estado==='archivado'?(r.entidad==='documento'?'activo':'pendiente'):'archivado');});
+ }
+
+export {hojaLogistica,pintarLogistica};
+
+
+ function hojaImportarLogistica(ctx){
+  const instrucciones='Extrae reservas, preparativos y documentos de un material que yo aporte. No inventes datos ni incluyas localizadores, billetes, QR, credenciales, datos de pago ni información personal. Devuelve únicamente JSON con formato: '+JSON.stringify({formato:'logistica-propuestas-v1',registros:[{entidad:'reserva',titulo:'Nombre',tipo:'transporte',fecha:null,fechaFin:null,proveedor:'',costeReal:null},{entidad:'preparativo',titulo:'Preparativo',fechaLimite:null}]},null,2)+'. Tipos de reserva: transporte, alojamiento, coche, entrada u otro. Las reservas se crearán como pendientes y se revisarán manualmente.';
+  const c=abrirHoja(`<h2 class="hoja-titulo">Extraer información con ChatGPT</h2><label class="campo"><span>Instrucciones para usar con el material que decidas compartir</span><textarea rows="7" readonly>${esc(instrucciones)}</textarea></label><p class="suave">Copia las instrucciones y añade tu propio material. No se envían automáticamente datos del viaje.</p><label class="campo"><span>Respuesta JSON o texto</span><textarea id="logJson" rows="7"></textarea></label><label class="campo"><span>O archivo JSON</span><input id="logArchivo" type="file" accept=".json,.txt"></label><button class="btn" type="button" id="logVista">Revisar</button><div id="logPrevia"></div><p role="alert" id="logImpError"></p>`);
+  const entrada=$('#logJson',c),previa=$('#logPrevia',c),err=$('#logImpError',c);let rows=[];
+  entrada.oninput=()=>{rows=[];previa.innerHTML='';};
+  $('#logArchivo',c).onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>1000000){err.textContent='Archivo demasiado grande.';return;}try{entrada.value=await f.text();entrada.oninput();}catch(e){err.textContent=e.message;}};
+  $('#logVista',c).onclick=()=>{try{err.textContent='';previa.innerHTML='';if(entrada.value.length>1000000)throw Error('Texto demasiado largo.');rows=validarImportacionLogistica(extraerJsonDeTexto(entrada.value));previa.innerHTML=rows.map((r,i)=>`<section class="bloque"><label class="check"><input type="checkbox" data-log-import="${i}" checked><strong>${esc(r.titulo)}</strong></label><pre>${esc(JSON.stringify(r,null,2))}</pre></section>`).join('')+'<button type="button" class="btn" id="logAplicar">Confirmar altas</button>';
+    $('#logAplicar',previa).onclick=async()=>{const b=$('#logAplicar',previa);b.disabled=true;try{const sel=$$('[data-log-import]:checked',previa).map(x=>rows[Number(x.dataset.logImport)]);const res=await ctx.datos.importarLogistica(ctx.viaje.id,sel);cerrarHoja();aviso(res.repetido?'Importación ya realizada':'Registros guardados');}catch(e){err.textContent=e.message;b.disabled=false;}};
+   }catch(e){err.textContent=e.message;}};
+ }

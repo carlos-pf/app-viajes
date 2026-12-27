@@ -1,5 +1,6 @@
 // Subpestaña Logística: transportes, alojamientos y coche en línea de tiempo.
-import { $$, esc, distintivoReserva, enlacesHtml, vacio } from '../ui.js';
+import { pintarLogistica } from './logistica-form.js';
+import { $, esc, distintivoReserva, enlacesHtml, vacio } from '../ui.js';
 import { icono, iconoElemento } from '../iconos.js';
 import { hojaElemento } from '../hojas.js';
 import { formatoFecha, nochesEntre, diasEntre, costeElementoPP, formatoEuros } from '../calculos.js';
@@ -42,25 +43,4 @@ function tarjeta(el, viaje) {
   </article>`;
 }
 
-export function pintar(cont, ctx) {
-  const { viaje, elementos } = ctx;
-  const activos = elementos.filter((e) => !['idea','descartado','alternativa'].includes(e.estado));
-  const html = GRUPOS.map(([tipo, titulo, ico]) => {
-    const lista = activos
-      .filter((e) => e.tipo === tipo)
-      .sort((a, b) => ((a.fecha || '') + (a.hora || '')).localeCompare((b.fecha || '') + (b.hora || '')));
-    return `<section class="bloque">
-      <h2 class="bloque-titulo">${icono(ico)}${titulo} <span class="contador">${lista.length}</span>
-        <button type="button" class="btn-texto" data-nuevo="${tipo}">${icono('mas')}Añadir</button></h2>
-      ${lista.length ? `<div class="linea-tiempo">${lista.map((e) => tarjeta(e, viaje)).join('')}</div>` : '<p class="suave">Nada todavía.</p>'}
-    </section>`;
-  }).join('');
-  cont.innerHTML = activos.some((e) => GRUPOS.some(([t]) => t === e.tipo)) ? html : vacio('Aquí irán vuelos, ferris, alojamientos y coche.', 'maleta') + html;
-
-  $$('[data-nuevo]', cont).forEach(
-    (b) => (b.onclick = () => hojaElemento(ctx, { tipo: b.dataset.nuevo, estado: 'planificado', fecha: viaje.fechaInicio, reserva: 'por-reservar' })),
-  );
-  $$('.logi', cont).forEach((card) => {
-    card.querySelector('[data-accion="editar"]').onclick = () => hojaElemento(ctx, elementos.find((x) => x.id === card.dataset.id));
-  });
-}
+export function pintar(cont, ctx) { pintarLogistica(cont,ctx,tarjeta); }

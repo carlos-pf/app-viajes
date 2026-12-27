@@ -22,7 +22,7 @@ export function conflictosJornada(elementos,jornada,jornadas=[]) {
 export function validarCambioJornada(antes,despues,jornadas,elementos) {
   if (despues.fecha && jornadas.some(j=>j.id!==despues.id && j.fecha===despues.fecha))
     throw new Error('Ya hay una jornada con esa fecha.');
-  if (antes && antes.fecha!==despues.fecha && actividadesJornada(elementos,antes,jornadas).some(e=>e.fecha || esFijo(e)))
+  if (antes && antes.fecha!==despues.fecha && (actividadesJornada(elementos,antes,jornadas).some(e=>e.fecha || esFijo(e)) || elementos.some(e=>e.entidad==='reserva' && e.jornadaIds?.includes(antes.id) && (e.fecha || esFijo(e)))))
     throw new Error('La jornada tiene actividades fechadas o compromisos fijos. Revisa y reasigna esas actividades antes de cambiar su fecha.');
 }
 

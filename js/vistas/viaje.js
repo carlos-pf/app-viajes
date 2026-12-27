@@ -1,6 +1,7 @@
 // Ficha del viaje. Cada subpestaña vive en su propio archivo: js/vistas/viaje-<sub>.js
 import { $, $$, esc, banderas, abrirHoja, cerrarHoja, aviso } from '../ui.js';
 import { icono } from '../iconos.js';
+import { hojaLogistica } from './logistica-form.js';
 import { hojaIntercambio } from './viaje-intercambio.js';
 import { hojaViaje, hojaElemento } from '../hojas.js';
 import { clasificarViaje, diasPara, rangoFechas, paisesDeViaje, diasEntre } from '../calculos.js';
@@ -30,7 +31,7 @@ function estadoTexto(v) {
 
 export async function montar(root, params, app) {
   const [rawId, subInicial, foco] = params; const id = decodeURIComponent(rawId || '');
-  const ctx = { ...app, viaje: null, elementos: [], jornadas: [], focoHoy: foco === 'hoy', filtros: {}, sub: SUBS.includes(subInicial) ? subInicial : 'resumen' };
+  const ctx = { ...app, viaje: null, elementos: [], jornadas: [], logistica: [], focoHoy: foco === 'hoy', filtros: {}, sub: SUBS.includes(subInicial) ? subInicial : 'resumen' };
   const cont = $('#contenido', root);
 
   $('#btnVolver', root).innerHTML = icono('atras');
@@ -60,6 +61,7 @@ export async function montar(root, params, app) {
     const fab = $('#fab', root);
     fab.hidden = ctx.sub === 'costes' || clasificarViaje(ctx.viaje)==='cancelado';
     fab.onclick = () => {
+      if(ctx.sub==='logistica')return hojaLogistica(ctx,{entidad:'reserva',tipo:'transporte'});
       const base = { ideas: { estado: 'idea' }, logistica: { tipo: 'transporte', estado: 'planificado', fecha: ctx.viaje.fechaInicio } };
       hojaElemento(ctx, base[ctx.sub] || { estado: ctx.viaje.fechaInicio ? 'planificado' : 'sin-asignar', fecha: ctx.viaje.fechaInicio });
     };
@@ -80,11 +82,12 @@ export async function montar(root, params, app) {
       }),
   );
 
-  const cancelar = await app.datos.subscribeViajeFirebase(id, (v, els, jornadas) => {
+  const cancelar = await app.datos.subscribeViajeFirebase(id, (v, els, jornadas, logistica) => {
     if (!v) return;
     ctx.viaje = v;
     ctx.elementos = els || [];
     ctx.jornadas = jornadas || [];
+    ctx.logistica = logistica || [];
     ctx.pintar();
   });
 
@@ -115,7 +118,7 @@ function menu(ctx) {
         if (op === 'ia') return hojaIntercambio(ctx);
         cerrarHoja();
         if (op === 'importar') ctx.ir(`#/importar/${ctx.viaje.id}`);
-        if (op === 'json') descargar(`${ctx.viaje.nombre}.json`, exportarViajeJson(ctx.viaje, ctx.elementos));
+        if (op === 'json') descargar(`${ctx.viaje.nombre}.json`, exportarViajeJson(ctx.viaje, [...ctx.elementos,...ctx.jornadas,...ctx.logistica]));
         if (op === 'csv') descargar(`${ctx.viaje.nombre}.csv`, exportarCsv(ctx.elementos, ctx.viaje));
         if (op === 'borrar' && confirm(`¿Eliminar "${ctx.viaje.nombre}" y todo su contenido?`)) {
           await ctx.datos.deleteViaje(ctx.viaje.id);

@@ -61,6 +61,10 @@ function textoAEnlaces(txt) {
 
 /** Crear o editar una actividad, idea, vuelo, alojamiento... */
 export function hojaElemento(ctx, parcial = {}) {
+  if(parcial.entidad==='reserva'||parcial.entidad==='evento-reserva'){
+    const r=parcial.entidad==='evento-reserva'?ctx.elementos.find(e=>e.id===parcial.reservaOrigenId):parcial;
+    if(r)import('./vistas/logistica-form.js').then(m=>m.hojaLogistica(ctx,r));return;
+  }
   const { viaje } = ctx;
   const original=parcial.id?ctx.elementos.find(x=>x.id===parcial.id):null;
   const existe=!!original;
@@ -180,7 +184,7 @@ export function hojaElemento(ctx, parcial = {}) {
       condicional: !!f.get('condicional'),
     };
     if (row.hora && row.horaFin && row.horaFin<=row.hora) return aviso('La hora final debe ser posterior a la inicial.');
-    if (existe && esFijo(original) && ['fecha','fechaFin','hora','horaFin','jornadaId','estado'].some(k=>(original[k]??null)!==(row[k]??null)) &&
+    if (existe && (esFijo(original)||ctx.elementos.some(r=>r.entidad==='reserva'&&r.actividadIds?.includes(original.id)&&esFijo(r))) && ['fecha','fechaFin','hora','horaFin','jornadaId','estado'].some(k=>(original[k]??null)!==(row[k]??null)) &&
         !confirm('Vas a modificar un compromiso fijo. Este cambio no modifica la contratación con el proveedor. ¿Continuar?')) return;
     try {
       await datos.saveElemento(viaje.id, row);

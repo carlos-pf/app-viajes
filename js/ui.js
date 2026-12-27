@@ -1,3 +1,4 @@
+import { urlSegura } from './biblioteca.js';
 import { icono, iconoElemento, COLOR_TIPO } from './iconos.js';
 import { pais } from './paises.js';
 
@@ -54,8 +55,8 @@ export function distintivoReserva(el) {
 }
 
 export function urlMapa(el, viaje) {
-  const mapa = (el.enlaces || []).find((l) => l.clase === 'mapa');
-  if (mapa) return mapa.url;
+  const mapa = (el.enlaces || []).find((l) => l.clase === 'mapa' && urlSegura(l.url));
+  if (mapa) return urlSegura(mapa.url);
   const etapa = (viaje?.etapas || []).find((e) => e.id === el.etapaId);
   const q = [el.ubicacion || el.titulo, etapa?.nombre].filter(Boolean).join(', ');
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
@@ -63,12 +64,12 @@ export function urlMapa(el, viaje) {
 
 export function enlacesHtml(el, viaje, { conMapa = true } = {}) {
   const links = (el.enlaces || [])
-    .filter((l) => l.clase !== 'mapa')
+    .filter((l) => l.clase !== 'mapa' && urlSegura(l.url))
     .map(
       (l) =>
-        `<a class="chip-enlace" href="${esc(l.url)}" target="_blank" rel="noopener">${icono(l.clase === 'reserva' ? 'documento' : 'enlace')}${esc(l.etiqueta || 'Enlace')}</a>`,
+        `<a class="chip-enlace" href="${esc(urlSegura(l.url))}" target="_blank" rel="noopener">${icono(l.clase === 'reserva' ? 'documento' : 'enlace')}${esc(l.etiqueta || 'Enlace')}</a>`,
     );
-  const tieneMapa = (el.enlaces || []).some((l) => l.clase === 'mapa');
+  const tieneMapa = (el.enlaces || []).some((l) => l.clase === 'mapa' && urlSegura(l.url));
   if (conMapa && (tieneMapa || (el.tipo !== 'transporte' && (el.ubicacion || el.titulo)))) {
     links.unshift(
       `<a class="chip-enlace chip-enlace--mapa" href="${esc(urlMapa(el, viaje))}" target="_blank" rel="noopener">${icono('pin')}Cómo llegar</a>`,

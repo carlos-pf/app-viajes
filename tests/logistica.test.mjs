@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {prepararLogistica,validarImportacionLogistica,eventosReserva,cambioReservaProtegido} from '../js/logistica.js';
+import {totalesViaje} from '../js/calculos.js';
+import {revisionDe} from '../js/modelo.js';
+import * as datos from '../js/datos.js';
+const viaje={id:'v',nombre:'Viaje ficticio',viajeros:2,fechaInicio:'2030-05-01',fechaFin:'2030-05-03',etapas:[]};
+const a={id:'a',tipo:'actividad',estado:'planificado',costeReal:40,unidadCoste:'total',fecha:'2030-05-01'};
+const r={...prepararLogistica({entidad:'reserva',titulo:'Hotel',tipo:'alojamiento',contratacion:'contratada',fecha:'2030-05-01',fechaFin:'2030-05-03',costeReal:200,actividadIds:['a'],cubrirCoste:true}),id:'r'};
+test('reserva independiente, agenda derivada y coste único',()=>{
+ assert.equal(prepararLogistica({entidad:'reserva',titulo:'X',pago:'pagado'}).costeReal,null);
+ const es=eventosReserva(r);
+ assert.equal(es.length,2);assert.equal(es[1].fecha,'2030-05-03');assert.ok(es.every(e=>e.costeReal===null));
+ assert.equal(totalesViaje([a,r,...es],viaje,'costeReal').total,100);
+ assert.equal(totalesViaje([a,{...r,cubrirCoste:false}],viaje,'costeReal').total,120);
+ assert.equal(cambioReservaProtegido(r,{...r,contratacion:'cancelada'}),true);
+ assert.equal(validarImportacionLogistica({formato:'logistica-propuestas-v1',registros:[{entidad:'reserva',titulo:'X',contratacion:'contratada'}]})[0].contratacion,'pendiente');
+ assert.throws(()=>validarImportacionLogistica({formato:'logistica-propuestas-v1',registros:[{entidad:'reserva',titulo:'X',localizador:'secreto'}]}));
+});
+test('persistencia local, referencias, revisión y confirmación de reservas',async()=>{
+ const mem=new Map();globalThis.localStorage={getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k)};
+ await datos.crearViajeCompleto(viaje,[a]);
+ await datos.guardarLogistica(viaje.id,{entidad:'documento',contenido:'Texto ficticio'});
+ await datos.guardarLogistica(viaje.id,{entidad:'preparativo',titulo:'Maleta'});
+ assert.equal((await datos.getLogistica(viaje.id)).length,2);
+ assert.equal((await datos.getElementos(viaje.id)).length,1);
+ await assert.rejects(datos.guardarLogistica(viaje.id,{entidad:'reserva',titulo:'X',actividadIds:['inexistente']}),/Actividad/);
+ const id=await datos.guardarLogistica(viaje.id,{...r,id:undefined});
+ const actual=(await datos.getElementos(viaje.id)).find(e=>e.id===id);
+ await assert.rejects(datos.guardarLogistica(viaje.id,{...actual,fecha:'2030-05-02'},revisionDe(actual)),/Confirma/);
+ await datos.guardarLogistica(viaje.id,{...actual,fecha:'2030-05-02'},revisionDe(actual),true);
+ assert.equal((await datos.getElementos(viaje.id)).find(e=>e.id===id).fecha,'2030-05-02');
+ const nuevas=validarImportacionLogistica({formato:'logistica-propuestas-v1',registros:[{entidad:'preparativo',titulo:'Pasaporte'}]});
+ await datos.importarLogistica(viaje.id,nuevas);
+ assert.deepEqual(await datos.importarLogistica(viaje.id,nuevas),{repetido:true});
+ assert.equal((await datos.getLogistica(viaje.id)).filter(e=>e.titulo==='Pasaporte').length,1);
+});

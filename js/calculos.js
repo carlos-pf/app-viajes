@@ -1,3 +1,4 @@
+import { fuentesCoste } from './logistica.js';
 import { FRANJAS } from './config.js';
 import { fechaIsoValida, estadoViaje } from './modelo.js';
 
@@ -106,7 +107,7 @@ function num(n) {
 }
 
 function cuenta(el) {
-  return el && !['idea','descartado','alternativa'].includes(el.estado);
+  return el && !['idea','descartado','alternativa','archivado'].includes(el.estado)&&!['documento','preparativo','evento-reserva'].includes(el.entidad);
 }
 
 function totalGrupo(el, viaje, campo) {
@@ -143,6 +144,7 @@ export function costeElementoPP(el, viaje, campo = 'coste') {
 
 const CATEGORIAS_GASTO = {
   actividad: 'Actividades',
+  entrada: 'Actividades',
   comida: 'Restaurantes',
   transporte: 'Transporte',
   coche: 'Transporte',
@@ -163,7 +165,7 @@ export function totalesViaje(elementos, viaje, campo = 'coste') {
   const dias = diasEntre(viaje.fechaInicio, viaje.fechaFin);
   for (const d of dias) porDia[d] = 0;
 
-  for (const el of elementos) {
+  for (const el of fuentesCoste(elementos,campo)) {
     const pp = costeElementoPP(el, viaje, campo);
     if (!pp) continue;
     total += pp;
@@ -218,7 +220,7 @@ export function alojamientoDeNoche(elementos, fecha) {
 }
 
 export function porReservar(elementos) {
-  return elementos.filter((e) => e.reserva === 'por-reservar' && e.estado !== 'idea' && e.estado !== 'descartado');
+  return elementos.filter((e) => e.reserva === 'por-reservar' && !['idea','descartado','alternativa'].includes(e.estado));
 }
 
 export function formatoEuros(n, moneda = 'EUR') {

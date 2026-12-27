@@ -1,3 +1,4 @@
+import {editarRegistro} from './editar-registro.js';
 // Tres vistas del mismo plan: distribución, jornadas y una jornada detallada.
 import { elementosAgenda } from '../logistica.js';
 import { FRANJAS } from '../config.js';
@@ -118,5 +119,5 @@ export function pintar(cont,ctx) {
     $('#nuevaAct',c).onclick=()=>{cerrarHoja();hojaElemento(ctx,base);};
     $$('[data-add-existente]',c).forEach(x=>x.onclick=()=>{const e=elementos.find(y=>y.id===x.dataset.addExistente);cerrarHoja();hojaElemento(ctx,{...e,...base,etapaId:e.etapaId||base.etapaId});});
   });
-  $$('.act',cont).forEach(card=>{const b=$('[data-accion="editar"]',card);if(b)b.onclick=()=>hojaElemento(ctx,agenda.find(x=>x.id===card.dataset.id)||elementos.find(x=>x.id===card.dataset.id));});
+  $$('.act',cont).forEach(card=>{const b=$('[data-accion="editar"]',card);if(b)b.onclick=()=>editarRegistro(ctx,agenda.find(x=>x.id===card.dataset.id)||elementos.find(x=>x.id===card.dataset.id));});
 }

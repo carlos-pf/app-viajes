@@ -1,9 +1,9 @@
+import {editarRegistro} from './editar-registro.js';
 import {$,$$,esc,abrirHoja,cerrarHoja,aviso} from '../ui.js';
 import {icono} from '../iconos.js';
 import {revisionDe} from '../modelo.js';
 import {categoriaGasto} from '../calculos.js';
 import {fuentesCoste} from '../logistica.js';
-import {hojaElemento} from '../hojas.js';
 import {extraerJsonDeTexto} from '../importar.js';
 import {CATEGORIAS,calcularPresupuesto,normalizarPresupuesto,crearCierre,exportarPresupuesto,revisarPresupuestoIA} from '../presupuesto.js';
 import {pintar as pintarLegado} from './viaje-costes-legado.js';
@@ -55,7 +55,7 @@ import {pintar as pintarLegado} from './viaje-costes-legado.js';
    <div class="hoja-botones"><button type="button" class="btn" id="presEditar">Editar previsión</button><button type="button" class="btn btn--fantasma" id="presIA">ChatGPT</button></div></section>
    <section class="bloque"><h2 class="bloque-titulo">Balance final</h2>${r.cierre?`<p>${esc(dinero(r.cierre.real,m))} registrados el ${esc(String(r.cierre.fecha).slice(0,10))} · ${r.cierre.desconocidos} sin importe</p>${r.cierre.nota?`<p>${esc(r.cierre.nota)}</p>`:''}${r.cierre.real!==r.real?'<p class="suave">Hay costes modificados después del balance.</p>':''}`:'<p class="suave">Opcional. Puedes registrar el balance al finalizar el viaje.</p>'}<div class="hoja-botones"><button class="btn btn--fantasma" type="button" id="presCerrar">${r.cierre?'Actualizar balance':'Registrar balance'}</button>${r.cierre?'<button class="btn btn--fantasma" type="button" id="presReabrir">Retirar balance</button>':''}</div></section>
    <details class="bloque" id="presLegado"><summary>Desglose y comparaciones históricas</summary><div id="presLegadoCont"></div></details>`;
-  $$('[data-coste]',cont).forEach(b=>b.onclick=()=>hojaElemento(ctx,elementos.find(e=>e.id===b.dataset.coste)));
+  $$('[data-coste]',cont).forEach(b=>b.onclick=()=>editarRegistro(ctx,elementos.find(e=>e.id===b.dataset.coste)));
   $('#presEditar',cont).onclick=()=>hojaPresupuesto(ctx);$('#presIA',cont).onclick=()=>hojaIA(ctx,r);$('#presCerrar',cont).onclick=()=>hojaCierre(ctx,r);
   const reabrir=$('#presReabrir',cont);if(reabrir)reabrir.onclick=async()=>{if(!confirm('¿Retirar el balance guardado? Los costes se mantienen.'))return;reabrir.disabled=true;try{await ctx.datos.actualizarViajeParcial(viaje.id,{presupuestoV1:{...normalizarPresupuesto(viaje.presupuestoV1||{}),cierre:null}},revisionDe(viaje));aviso('Balance retirado');}catch(e){aviso(e.message);reabrir.disabled=false;}};
   const det=$('#presLegado',cont);det.ontoggle=()=>{if(det.open)pintarLegado($('#presLegadoCont',cont),ctx);};

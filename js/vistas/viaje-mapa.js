@@ -1,9 +1,9 @@
+import {editarRegistro} from './editar-registro.js';
 import {$,$$,esc,urlMapa} from '../ui.js';
 import {lugaresViaje,COLORES} from '../geo.js';
 import {montarPuntos} from '../mapa-visual.js';
 import {jornadasPlan} from '../planificador.js';
 import {diasEntre,etapasEnDia} from '../calculos.js';
-import {hojaElemento} from '../hojas.js';
 
  const tipo=[['','Todos'],['plan','Plan'],['ideas','Ideas'],['alternativas','Alternativas'],['reservas','Reservas']];
  const opciones=(xs,sel)=>xs.map(([v,n])=>`<option value="${esc(v)}" ${sel===v?'selected':''}>${esc(n)}</option>`).join('');
@@ -25,7 +25,7 @@ import {hojaElemento} from '../hojas.js';
   const cancelar=montarPuntos($('#geoGlobo',cont),lugares,p=>{const el=$$('[data-lugar]',cont).find(x=>x.dataset.lugar===p.id);el?.scrollIntoView({block:'center',behavior:'smooth'});el?.focus({preventScroll:true});});
   const cambiar=(id,k)=>{const s=$('#'+id,cont);if(s)s.onchange=()=>{f[k]=s.value;ctx.pintar();};};
   cambiar('geoEtapa','etapa');cambiar('geoJornada','jornada');cambiar('geoClase','clase');cambiar('geoValor','valoracion');
-  $$('[data-edit-geo]',cont).forEach(b=>b.onclick=()=>hojaElemento(ctx,elementos.find(e=>e.id===b.dataset.editGeo)));
+  $$('[data-edit-geo]',cont).forEach(b=>b.onclick=()=>editarRegistro(ctx,elementos.find(e=>e.id===b.dataset.editGeo)));
   return cancelar;
  }
 

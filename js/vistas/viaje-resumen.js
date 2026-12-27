@@ -1,9 +1,10 @@
+import {editarRegistro} from './editar-registro.js';
 // Subpestaña Resumen: la "ficha de agencia" del viaje.
 import { calcularPresupuesto } from '../presupuesto.js';
 import { $, $$, esc, distintivoReserva, enlacesHtml } from '../ui.js';
 import { icono, iconoElemento } from '../iconos.js';
 import { pais } from '../paises.js';
-import { hojaViaje, hojaElemento, NOTAS } from '../hojas.js';
+import { hojaViaje, NOTAS } from '../hojas.js';
 import {
   diasEntre,
   nochesEntre,
@@ -49,7 +50,7 @@ function kpis(viaje, els,jornadas=[]) {
 
 function filaMini(el, viaje) {
   const cuando = el.fecha ? formatoFecha(el.fecha, { weekday: 'short', day: 'numeric', month: 'short' }) : '';
-  return `<button type="button" class="mini" data-id="${el.id}">
+  return `<button type="button" class="mini" data-id="${esc(el.id)}">
     <span class="mini-ico">${icono(iconoElemento(el))}</span>
     <span class="mini-texto"><strong>${esc(el.titulo)}</strong><small>${cuando}${el.hora ? ' · ' + esc(el.hora) : ''}${el.fechaFin && el.tipo === 'alojamiento' ? ` → ${formatoFecha(el.fechaFin, { day: 'numeric', month: 'short' })}` : ''}</small></span>
     ${distintivoReserva(el)}
@@ -110,7 +111,7 @@ export function pintar(cont, ctx) {
       sig
         ? `<section class="bloque bloque--destacado">
             <h2 class="bloque-titulo">${icono('brujula')}Lo siguiente</h2>
-            <div class="siguiente" data-id="${sig.id}">
+            <div class="siguiente" data-id="${esc(sig.id)}">
               <div class="siguiente-fecha"><strong>${formatoFecha(sig.fecha, { day: 'numeric' })}</strong><span>${formatoFecha(sig.fecha, { month: 'short' })}</span></div>
               <div><h3>${esc(sig.titulo)}</h3><p>${formatoFecha(sig.fecha, { weekday: 'long' })}${sig.hora ? ' · ' + esc(sig.hora) : sig.franja ? ' · ' + sig.franja : ''}</p>
               <div class="act-acciones">${enlacesHtml(sig, viaje)}</div></div>
@@ -150,7 +151,7 @@ export function pintar(cont, ctx) {
     b.onclick = (ev) => {
       if (ev.target.closest('a')) return;
       const el = els.find((x) => x.id === b.dataset.id);
-      if (el) hojaElemento(ctx, el);
+      if (el) editarRegistro(ctx, el);
     };
   });
 }

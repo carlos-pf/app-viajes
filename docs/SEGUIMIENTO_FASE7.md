@@ -1,0 +1,27 @@
+# Seguimiento de fase 7
+
+Rama de desarrollo: `desarrollo-ui`. No es la versión publicada. Base `main`: `5383bbe`. El plan de ChatGPT (v1.5) continúa siendo la referencia de alcance; este seguimiento técnico refleja los commits posteriores. No se han editado registros reales, reglas publicadas, infraestructura ni facturación.
+
+| Bloque | Evidencia en GitHub | Implementado / verificado | Pendiente |
+|---|---|---|---|
+| 7.0 | 33e46bc | Servidor de prueba aislado; 7 Node / 4 HTTP inicialmente; apertura confirmada por propietario | Previsualización web aislada, aceptación móvil y escritorio |
+| 7.1–7.3 | 87029f5 | Modelo compatible, navegación, paletas/fuentes, Inicio y Viajes; 14 Node / 4 HTTP | Concurrencia real, emulador, selección visual y aceptación |
+| 7.4 | ac9232b | General/Jornadas/Día, asignación, solapamientos, protección de reservas; 17 Node | Operación de movimiento/reordenamiento múltiple segura, concurrencia de jornadas, UI |
+| 7.5 | 7c5c4c1 | Exportación acotada, importación parcial, revisiones, vista previa, transacción, historial, recuperación; 20 Node / 4 HTTP | Transacciones concurrentes y emulador, UI |
+| 7.6 | 0d25901 | Biblioteca, captura, filtros, copia independiente, importación sin duplicar, archivo | Node, hash/URL reales, emulador, UI |
+| 7.7 | 9162189 | Reservas, documentación texto/enlace, preparativos, vínculos y costes | Node, concurrencia, emulador, UI; adjuntos completos no incorporados |
+| 7.8 | 40084be | Costes reales opcionales, presupuesto, cierre e intercambio acotado | Node, emulador, UI |
+| 7.9 | 41d6c6d | Mapas de viaje y biblioteca, recomendaciones por país, coordenadas opcionales | Node, WebGL, móvil, errores de red |
+| 7.10 | d8f95bf | Modo individual, Hoy, agenda y valoraciones, descarga HTML explícita, filtro de caché estática | Node, Firebase offline, revisión visual; mapas y documentos completos offline no incluidos |
+
+## Auditoría integral
+37/37 funciones de prueba comprobadas con cargador independiente, configuración y almacenamiento sintéticos, URL/crypto simulados. Se corrigieron ruta Hoy, rutas de edición de reservas y coordenadas históricas. No se considera una ejecución Node ni validación del navegador. La ejecución del entorno sigue desconectada. La meteorología no se integra por ahora; no se añadieron dependencias ni servicios externos de pago.
+
+## Antes de cerrar fase 7
+- Ejecutar `cd tests && npm test` con las dependencias e instalación autorizada existentes; ejecutar pruebas de aislamiento HTTP y comprobación de sintaxis/estática.
+- Usar únicamente el proyecto emulador ficticio para reglas, transacciones, dos clientes, conflictos, recuperación y sincronización. No usar Firebase de producción.
+- Probar previsualización aislada con datos sintéticos, móvil y escritorio, carga/errores/ausencia de datos, WebGL/offline, y los flujos principales.
+- Revisar y elegir identidad visual con propietario. No publicar ni fusionar con main sin autorización.
+- Registrar cualquier diferencia entre lo implementado y el alcance del plan, y actualizar el archivo de plan en ChatGPT cuando se recupere su entorno de escritura.
+
+La fase 7 permanece **en curso**, no cerrada.

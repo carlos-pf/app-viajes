@@ -109,7 +109,7 @@ export function hojaElemento(ctx, parcial = {}) {
       <div class="fila2"><label class="campo"><span>Hora final</span><input type="time" name="horaFin" value="${esc(el.horaFin || '')}"></label><label class="campo"><span>Orden (sin hora)</span><input type="number" step="1" min="0" name="orden" value="${el.orden ?? ''}"></label></div>
       <label class="check"><input type="checkbox" name="fijo" ${el.fijo?'checked':''}> Compromiso fijo</label>
       <label class="campo"><span>Dirección o lugar</span><input name="ubicacion" value="${esc(el.ubicacion || '')}" placeholder="Calle, pueblo o nombre del sitio"></label>
-      <div class="fila2"><label class="campo"><span>Latitud (opcional)</span><input type="number" step="any" min="-90" max="90" name="lat" value="${esc(el.lat??'')}"></label><label class="campo"><span>Longitud (opcional)</span><input type="number" step="any" min="-180" max="180" name="lng" value="${esc(el.lng??el.lon??'')}"></label></div>
+      <div class="fila2"><label class="campo"><span>Latitud (opcional)</span><input type="number" step="any" min="-90" max="90" name="lat" value="${esc(el.lat??'')}"></label><label class="campo"><span>Longitud (opcional)</span><input type="number" step="any" min="-180" max="180" name="lng" value="${esc((el.lng!==undefined?el.lng:el.lon)??'')}"></label></div>
       <label class="campo"><span>Descripción</span><textarea name="descripcion" rows="3">${esc(el.descripcion || el.notas || '')}</textarea></label>
       <div class="fila2">
         <label class="campo"><span>Reserva</span><select name="reserva">${opciones(RESERVAS, estadoReserva(el) || '')}</select></label>

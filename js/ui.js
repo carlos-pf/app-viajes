@@ -91,7 +91,7 @@ export function tarjetaElemento(el, viaje, { modo = 'plan' } = {}) {
       ? `<button type="button" class="btn btn--sm" data-accion="anadir">${icono('mas')}Añadir al viaje</button>
          <button type="button" class="btn-icono" data-accion="editar" aria-label="Editar">${icono('editar')}</button>`
       : `<button type="button" class="btn-icono" data-accion="editar" aria-label="Editar">${icono('editar')}</button>`;
-  return `<article class="act act--${color}" data-id="${el.id}">
+  return `<article class="act act--${color}" data-id="${esc(el.id)}">
     <div class="act-ico">${icono(iconoElemento(el))}</div>
     <div class="act-cuerpo">
       <div class="act-fila">${hora}${distintivoReserva(el)}${extra}</div>

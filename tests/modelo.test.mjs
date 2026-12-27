@@ -76,7 +76,7 @@ const ctx = {usuario:{displayName:'Prueba'},datos:{listViajes:async()=>viajesVis
 test('Inicio muestra plan de hoy y próximo sin estadísticas de relleno',async()=>{
   const root=fakeRoot(); await montarInicio(root,[],ctx);
   assert.equal(root.querySelector('#hoy').hidden,false);
-  assert.ok(root.querySelector('#hoy').href.endsWith('/curso/plan/hoy'));
+  assert.ok(root.querySelector('#hoy').href.endsWith('/curso/hoy'));
   assert.match(root.querySelector('#proximo').innerHTML,/Viaje próximo/);
   assert.equal(root.querySelector('#inicioEstado').hidden,true);
 });

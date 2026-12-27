@@ -20,7 +20,7 @@ function tarjeta(el, viaje) {
       : `${formatoFecha(el.fecha, { weekday: 'short', day: 'numeric', month: 'short' })}${el.hora ? ' · ' + esc(el.hora) : ''}${el.horaFin ? '–' + esc(el.horaFin) : ''}`;
   const coste = costeElementoPP(el, viaje, 'coste');
   const real = costeElementoPP(el, viaje, 'costeReal');
-  return `<article class="logi" data-id="${el.id}">
+  return `<article class="logi" data-id="${esc(el.id)}">
     <span class="logi-punto">${icono(iconoElemento(el))}</span>
     <div class="logi-cuerpo">
       <div class="act-fila"><span class="logi-fecha">${rango}</span>${distintivoReserva(el)}</div>

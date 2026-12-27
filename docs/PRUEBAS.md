@@ -28,3 +28,6 @@ Pruebas unitarias: 14/14 superadas (incluye las 7 previas y las 7 nuevas de fech
 
 ## Planificador (7.4)
 `node --test tests/unit.test.mjs tests/modelo.test.mjs tests/planificador.test.mjs`: 17/17 pruebas superadas. Incluye combinación de jornadas relativas y días heredados, actividades sin asignar, reservas protegidas, solapamientos y alternativas excluidas del presupuesto. Sigue pendiente prueba interactiva y concurrencia de escrituras Firebase.
+
+## Intercambio de cambios IA (7.5)
+`node --test tests/unit.test.mjs tests/modelo.test.mjs tests/planificador.test.mjs tests/intercambio.test.mjs`: 20/20 superadas. Se comprueba exportación privada, ámbito, protección de reservas, versiones, vista previa, idempotencia y recuperación local sin tocar producción. Las transacciones reales, conflictos de varias sesiones, comportamiento offline y UI necesitan pruebas adicionales de emulador/navegador.

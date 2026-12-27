@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {construirIntercambio,prepararPropuesta,validarPropuesta,FORMATO} from '../js/intercambio.js';
+import * as datos from '../js/datos.js';
+const v={id:'v',nombre:'Viaje ficticio',etapas:[{id:'a',nombre:'Etapa A'}],paises:[],fechaInicio:null,fechaFin:null,notas:{privada:'SECRETO'}};
+const j=[{id:'j',entidad:'jornada',fecha:null,orden:0,etapaIds:['a']}];
+const e=[{id:'e',titulo:'Paseo',tipo:'actividad',estado:'planificado',jornadaId:'j',etapaId:'a',fecha:null,localizador:'SECRETO',descripcion:'DETALLE',enlaces:[{url:'https://privado.test'}]},
+{id:'f',titulo:'Reserva',tipo:'actividad',estado:'planificado',jornadaId:'j',etapaId:'a',fecha:null,reserva:'reservado'}];
+const propuesta=(id,operaciones)=>({formato:FORMATO,intercambioId:id,viajeId:'v',operaciones});
+const editar=(id='e',campos={titulo:'Paseo nuevo'})=>({idOperacion:'op1',accion:'editar',tipo:'actividad',id,campos});
+test('exportación acotada excluye secretos, enlaces y descripciones por defecto',()=>{
+  const {ticket,documento}=construirIntercambio(v,e,j,{tipo:'jornada',id:'j'},'x');
+  const texto=JSON.stringify(documento);
+  assert.ok(!texto.includes('SECRETO'));assert.ok(!texto.includes('DETALLE'));assert.ok(!texto.includes('privado.test'));
+  assert.ok(!ticket.targets.some(t=>t.id==='f'));
+  assert.ok(!ticket.targets.some(t=>t.tipo==='viaje'));
+  assert.ok(JSON.stringify(construirIntercambio(v,e,j,{tipo:'viaje',id:'v'},'y',true).documento).includes('DETALLE'));
+});
+test('rechaza campos no autorizados, cambios fijos, propuestas ajenas y versiones vencidas',()=>{
+  const {ticket}=construirIntercambio(v,e,j,{tipo:'jornada',id:'j'},'x');
+  assert.throws(()=>prepararPropuesta(ticket,propuesta('x',[editar('f')]),v,[...e,...j]),/ámbito/);
+  assert.throws(()=>prepararPropuesta(ticket,propuesta('x',[editar('e',{localizador:'malo'})]),v,[...e,...j]),/campo/);
+  assert.throws(()=>prepararPropuesta(ticket,propuesta('x',[editar('e',{jornadaId:'otra'})]),v,[...e,...j]),/Jornada/);
+  assert.throws(()=>prepararPropuesta(ticket,propuesta('y',[editar()]),v,[...e,...j]),/no pertenece/);
+  assert.throws(()=>prepararPropuesta(ticket,propuesta('x',[editar()]),v,[{...e[0],actualizado:'posterior'},...j]),/Conflicto/);
+  assert.throws(()=>validarPropuesta(propuesta('x',[editar(),editar()])),/repetid/);
+});
+test('propuesta local: revisión, selección, aplicación atómica, idempotencia y recuperación',async()=>{
+  const memoria=new Map();
+  globalThis.localStorage={getItem:k=>memoria.get(k)??null,setItem:(k,val)=>memoria.set(k,String(val)),removeItem:k=>memoria.delete(k)};
+  await datos.crearViajeCompleto(v,[...e,...j]);
+  const doc=await datos.exportarIntercambio(v.id,{tipo:'viaje',id:'v'});
+  const raw=propuesta(doc.intercambioId,[editar(),{idOperacion:'op2',accion:'añadir',tipo:'actividad',campos:{titulo:'Museo',estado:'planificado',jornadaId:'j',fecha:null}}]);
+  const cambios=await datos.revisarIntercambio(v.id,raw);
+  assert.equal((await datos.getElementos(v.id)).find(x=>x.id==='e').titulo,'Paseo');
+  await assert.rejects(datos.aplicarIntercambio(v.id,raw,[]),/vista previa/);
+  await datos.aplicarIntercambio(v.id,raw,cambios);
+  assert.equal((await datos.getElementos(v.id)).length,3);
+  assert.equal((await datos.getElementos(v.id)).find(x=>x.id==='e').localizador,'SECRETO');
+  assert.deepEqual(await datos.aplicarIntercambio(v.id,raw,cambios),{repetido:true});
+  assert.equal((await datos.listarIntercambios(v.id))[0].estado,'aplicado');
+  await datos.recuperarIntercambio(v.id,doc.intercambioId);
+  assert.equal((await datos.getElementos(v.id)).find(x=>x.id==='e').titulo,'Paseo');
+  assert.equal((await datos.getElementos(v.id)).find(x=>x.titulo==='Museo').estado,'descartado');
+  assert.equal((await datos.listarIntercambios(v.id))[0].estado,'recuperado');
+  const doc2=await datos.exportarIntercambio(v.id,{tipo:'actividad',id:'e'});
+  const raw2=propuesta(doc2.intercambioId,[editar('e',{titulo:'Otra edición'})]);
+  await datos.aplicarIntercambio(v.id,raw2,await datos.revisarIntercambio(v.id,raw2));
+  await datos.saveElemento(v.id,{id:'e',titulo:'Cambio posterior',versionContenido:99});
+  await assert.rejects(datos.recuperarIntercambio(v.id,doc2.intercambioId),/posteriores/);
+});

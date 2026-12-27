@@ -2,6 +2,7 @@
 import { FRANJAS } from '../config.js';
 import { $, $$, esc, tarjetaElemento, abrirHoja, cerrarHoja, aviso } from '../ui.js';
 import { icono } from '../iconos.js';
+import { hojaIntercambio } from './viaje-intercambio.js';
 import { hojaElemento, hojaHueco } from '../hojas.js';
 import { diasEntre, formatoFecha, etapasEnDia, alojamientoDeNoche, hoyIso, franjaDesdeHora, normalizarFranja, uuid } from '../calculos.js';
 import { actividadesJornada, conflictosJornada, perteneceJornada, jornadasPlan, sinAsignar, validarCambioJornada } from '../planificador.js';
@@ -64,6 +65,7 @@ function dia(j,i,ctx) {
       <p class="dia-semana">${esc(fechaTexto(j))}</p><h3>${esc(j.nombre||viaje.notasDia?.[j.fecha]||nombreJornada(j,i))}</h3>
       <p>${esc(etapas.map(e=>e.nombre).join(' → '))}</p>${aloj?`<span class="dist dist--aloj">${icono('cama')}${esc(aloj.titulo)}</span>`:''}
       <button class="btn btn--fantasma btn--sm" type="button" data-edit-j="${esc(j.clave)}">${j.explicita?'Editar jornada':'Personalizar jornada'}</button>
+      ${j.explicita?`<button type="button" class="btn btn--fantasma btn--sm" data-ia-j="${esc(j.id)}">ChatGPT</button>`:''}
     </div></header>
     ${conflictos.length?`<div class="bloque" role="status"><strong>Posibles solapamientos</strong><ul>${conflictos.map(([a,b])=>`<li>${esc(a.titulo)} · ${esc(b.titulo)}</li>`).join('')}</ul></div>`:''}
     <div class="dia-cuerpo">${grupos}</div>
@@ -101,6 +103,7 @@ export function pintar(cont,ctx) {
   $$('[data-etapa]',cont).forEach(b=>b.onclick=()=>{ctx.filtros.planEtapa=b.dataset.etapa;repintar();});
   $$('[data-dia]',cont).forEach(b=>b.onclick=()=>{ctx.filtros.planVista='dia';ctx.filtros.planDia=b.dataset.dia;repintar();});
   const selector=$('#diaElegido',cont);if(selector)selector.onchange=()=>{ctx.filtros.planDia=selector.value;repintar();};
+  $$('[data-ia-j]',cont).forEach(b=>b.onclick=()=>hojaIntercambio(ctx,{tipo:'jornada',id:b.dataset.iaJ}));
   $$('[data-edit-j]',cont).forEach(b=>b.onclick=()=>{const j=todas.find(x=>x.clave===b.dataset.editJ);editarJornada(ctx,j.explicita?j:{etapaIds:j.etapaIds},j.fecha);});
   $$('[data-add]',cont).forEach(b=>b.onclick=()=>{
     const j=todas.find(x=>x.clave===b.dataset.add), franja=b.dataset.franja||null;

@@ -4,6 +4,7 @@ import {
   emailsPermitidos,
   STORAGE_KEY,
 } from './config.js';
+import { construirIntercambio, validarPropuesta, prepararPropuesta, prepararEscrituras, prepararRecuperacion, idsLectura, ticketId } from './intercambio.js';
 import { normalizarFranja, uuid } from './calculos.js';
 import { adaptarViaje, ordenarViajes, mismaRevision, revisionDe, VERSION_ESQUEMA, prepararJornada, separarElementos } from './modelo.js';
 
@@ -311,3 +312,87 @@ export async function migrateLocalToFirebase() {
     if (!existing) await crearViajeCompleto(v, els);
   }
 }
+// Intercambios IA: la autorización del export se guarda en la misma ruta privada de elementos.
+// No se usa un nuevo permiso ni se envían datos a ningún proveedor de IA.
+export async function exportarIntercambio(viajeId,ambito,detalle=false) {
+  const [viaje,registros]=await Promise.all([getViaje(viajeId),getRegistros(viajeId)]);
+  if(!viaje)throw Error('Viaje no encontrado.');
+  const {elementos,jornadas}=separarElementos(registros);
+  const {ticket,documento}=construirIntercambio(viaje,elementos,jornadas,ambito,uuid(),detalle);
+  await saveElemento(viajeId,{...ticket,autor:auth?.currentUser?.uid||'local'});
+  return documento;
+}
+export async function listarIntercambios(viajeId) {
+  return (await getRegistros(viajeId)).filter(e=>e.entidad==='intercambio').sort((a,b)=>(b.actualizado||'').localeCompare(a.actualizado||''));
+}
+async function obtenerIntercambio(viajeId,id) {
+  if(!firebaseReady)return localGetElementos(viajeId).find(e=>e.id===id)||null;
+  const {doc,getDoc}=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+  const s=await getDoc(doc(db,'viajes',viajeId,'elementos',id));
+  return s.exists()?{...s.data(),id:s.id}:null;
+}
+export async function revisarIntercambio(viajeId,raw) {
+  validarPropuesta(raw);
+  if(raw.viajeId!==viajeId)throw Error('La propuesta corresponde a otro viaje.');
+  const [ticket,viaje,registros]=await Promise.all([obtenerIntercambio(viajeId,ticketId(raw.intercambioId)),getViaje(viajeId),getRegistros(viajeId)]);
+  return prepararPropuesta(ticket,raw,viaje,registros);
+}
+function calcularIntercambio(ticket,viaje,registros,raw,esperados,recuperar) {
+  if(!ticket||ticket.viajeId!==viaje.id||ticket.entidad!=='intercambio')throw Error('Intercambio no encontrado.');
+  if(!recuperar&&ticket.estado==='aplicado'){
+    // Repetición literal: no se vuelven a aplicar altas ni ediciones.
+    if(ticket.propuesta===JSON.stringify(raw))return {repetido:true};
+    throw Error('Este intercambio ya fue aplicado.');
+  }
+  const cambios=recuperar?prepararRecuperacion(ticket,viaje,registros):prepararPropuesta(ticket,raw,viaje,registros);
+  if(!recuperar&&JSON.stringify(cambios)!==JSON.stringify(esperados))throw Error('La vista previa cambió. Revisa de nuevo.');
+  const ahora=new Date().toISOString();
+  const resultado=prepararEscrituras(cambios,viaje,registros,ahora);
+  const meta=recuperar?{estado:'recuperado',recuperado:ahora,autorRecuperacion:auth?.currentUser?.uid||'local'}:
+    {estado:'aplicado',historial:resultado.historial,propuesta:JSON.stringify(raw),autorAplicacion:auth?.currentUser?.uid||'local'};
+  return {...resultado,meta:{...meta,actualizado:ahora}};
+}
+async function ejecutarIntercambio(viajeId,id,raw,esperados,recuperar=false) {
+  if(raw){validarPropuesta(raw);if(raw.viajeId!==viajeId)throw Error('Viaje incorrecto.');}
+  const rid=ticketId(id);
+  if(!firebaseReady){
+    const data=loadLocal(),i=data.viajes.findIndex(v=>v.id===viajeId),registros=localGetElementos(viajeId);
+    if(i<0)throw Error('Viaje inexistente.');
+    const t=registros.find(e=>e.id===rid);const plan=calcularIntercambio(t,adaptarViaje(data.viajes[i]),registros,raw,esperados,recuperar);
+    if(plan.repetido)return {repetido:true};
+    const prevData=JSON.stringify(data),prevEls=JSON.stringify(registros);
+    const mapa=new Map(registros.map(r=>[r.id,r]));
+    for(const f of plan.filas)mapa.set(f.id,{...mapa.get(f.id),...f.patch,id:f.id});
+    mapa.set(rid,{...t,...plan.meta});
+    if(plan.patchViaje)data.viajes[i]={...data.viajes[i],...plan.patchViaje};
+    try{saveLocal(data);localSetElementos(viajeId,[...mapa.values()]);}
+    catch(e){localStorage.setItem(STORAGE_KEY,prevData);localStorage.setItem(STORAGE_KEY+'-el-'+viajeId,prevEls);throw e;}
+    notify(viajeId);return {aplicado:true};
+  }
+  const {doc,runTransaction,serverTimestamp}=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+  const refV=doc(db,'viajes',viajeId), refE=id=>doc(db,'viajes',viajeId,'elementos',id);
+  const res=await runTransaction(db,async tx=>{
+    const [ts,vs]=await Promise.all([tx.get(refE(rid)),tx.get(refV)]);
+    if(!ts.exists()||!vs.exists())throw Error('Intercambio o viaje no encontrado.');
+    const t={...ts.data(),id:rid},v=adaptarViaje({...vs.data(),id:viajeId});
+    if(t.entidad!=='intercambio'||t.viajeId!==viajeId)throw Error('Intercambio no válido.');
+    if(!recuperar&&t.estado==='aplicado'){
+      if(t.propuesta===JSON.stringify(raw))return {repetido:true};
+      throw Error('Este intercambio ya fue aplicado.');
+    }
+    const ids=recuperar?[...new Set([...(t.jornadaIds||[]),...(t.historial||[]).filter(c=>c.tipo==='actividad'||c.tipo==='jornada').map(c=>c.id)])]:idsLectura(t,raw);
+    const snapshots=await Promise.all(ids.map(e=>tx.get(refE(e))));
+    const registros=snapshots.filter(s=>s.exists()).map(s=>({...s.data(),id:s.id}));
+    const plan=calcularIntercambio(t,v,registros,raw,esperados,recuperar);
+    if(plan.repetido)return {repetido:true};
+    if(plan.patchViaje)tx.update(refV,plan.patchViaje);
+    for(const f of plan.filas)tx.set(refE(f.id),f.patch,{merge:true});
+    tx.update(refE(rid),{...plan.meta,fechaServidor:serverTimestamp()});
+    return {aplicado:true};
+  });
+  notify(viajeId);return res;
+}
+export function aplicarIntercambio(viajeId,raw,esperados){
+  return ejecutarIntercambio(viajeId,raw.intercambioId,raw,esperados);
+}
+export function recuperarIntercambio(viajeId,id){return ejecutarIntercambio(viajeId,id,null,null,true);}

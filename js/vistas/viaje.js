@@ -1,6 +1,7 @@
 // Ficha del viaje. Cada subpestaña vive en su propio archivo: js/vistas/viaje-<sub>.js
 import { $, $$, esc, banderas, abrirHoja, cerrarHoja, aviso } from '../ui.js';
 import { icono } from '../iconos.js';
+import { hojaIntercambio } from './viaje-intercambio.js';
 import { hojaViaje, hojaElemento } from '../hojas.js';
 import { clasificarViaje, diasPara, rangoFechas, paisesDeViaje, diasEntre } from '../calculos.js';
 import { exportarViajeJson, exportarCsv } from '../importar.js';
@@ -100,6 +101,7 @@ function menu(ctx) {
     <div class="menu-opciones">
       <button type="button" class="opcion" data-op="editar">${icono('editar')}<span><strong>Editar viaje</strong><small>Fechas, etapas, portada y notas prácticas</small></span></button>
       <button type="button" class="opcion" data-op="importar">${icono('subir')}<span><strong>Importar ideas</strong><small>Añadir un boceto de Copilot a este viaje</small></span></button>
+      <button type="button" class="opcion" data-op="ia">${icono('documento')}<span><strong>Intercambiar con ChatGPT</strong><small>Exportar contexto y revisar cambios</small></span></button>
       <button type="button" class="opcion" data-op="json">${icono('bajar')}<span><strong>Descargar copia</strong><small>Archivo JSON con todo el viaje</small></span></button>
       <button type="button" class="opcion" data-op="csv">${icono('documento')}<span><strong>Descargar para Excel</strong><small>Archivo CSV</small></span></button>
       <button type="button" class="opcion opcion--peligro" data-op="borrar">${icono('papelera')}<span><strong>Eliminar viaje</strong><small>No se puede deshacer</small></span></button>
@@ -110,6 +112,7 @@ function menu(ctx) {
       (b.onclick = async () => {
         const op = b.dataset.op;
         if (op === 'editar') return hojaViaje(ctx.viaje);
+        if (op === 'ia') return hojaIntercambio(ctx);
         cerrarHoja();
         if (op === 'importar') ctx.ir(`#/importar/${ctx.viaje.id}`);
         if (op === 'json') descargar(`${ctx.viaje.nombre}.json`, exportarViajeJson(ctx.viaje, ctx.elementos));

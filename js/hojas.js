@@ -120,7 +120,7 @@ export function hojaElemento(ctx, parcial = {}) {
         <label class="check"><input type="checkbox" name="condicional" ${el.condicional ? 'checked' : ''}> Según el tiempo</label>
       </div>
       <div class="hoja-botones">
-        ${existe ? `<button type="button" class="btn btn--peligro" id="fBorrar">${icono('papelera')}Eliminar</button>` : ''}
+        ${existe ? `<button type="button" class="btn btn--fantasma" id="fIA">ChatGPT</button><button type="button" class="btn btn--peligro" id="fBorrar">${icono('papelera')}Eliminar</button>` : ''}
         <button type="button" class="btn btn--fantasma" data-cerrar>Cancelar</button>
         <button type="submit" class="btn">Guardar</button>
       </div>
@@ -188,6 +188,7 @@ export function hojaElemento(ctx, parcial = {}) {
     } catch (e) { aviso(e.message || 'No se ha podido guardar.'); }
   };
 
+  $('#fIA',c)?.addEventListener('click',async()=>{const {hojaIntercambio}=await import('./vistas/viaje-intercambio.js');hojaIntercambio(ctx,{tipo:'actividad',id:el.id});});
   $('#fBorrar', c)?.addEventListener('click', async () => {
     if (!confirm('¿Eliminar este elemento?')) return;
     await datos.deleteElemento(viaje.id, el.id);

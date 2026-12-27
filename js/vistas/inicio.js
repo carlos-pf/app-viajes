@@ -12,7 +12,7 @@ export async function montar(root,_params,ctx) {
   $('#saludo',root).textContent=saludo((ctx.usuario?.displayName || '').split(' ')[0]);
   const aspecto=$('#btnAspecto',root); aspecto.innerHTML=icono('editar'); aspecto.onclick=mostrarAspecto;
   const salir=$('#btnSalir',root); salir.innerHTML=icono('salir');
-  salir.onclick=async()=>{ if (!confirm('¿Cerrar sesión?')) return; sessionStorage.removeItem('viajes-prueba'); if (ctx.auth) await ctx.auth.signOut(ctx.auth.auth); ctx.usuario=null; ctx.ir('#/acceso'); };
+  salir.onclick=async()=>{ if (!confirm('¿Cerrar sesión? Si este dispositivo es compartido, recuerda que cerrar sesión no borra la caché sin conexión ni las copias descargadas.')) return; sessionStorage.removeItem('viajes-prueba'); if (ctx.auth) await ctx.auth.signOut(ctx.auth.auth); ctx.usuario=null; ctx.ir('#/acceso'); };
   const aviso=$('#inicioEstado',root); aviso.hidden=false; aviso.textContent='Cargando viajes…';
   try {
     const viajes=await ctx.datos.listViajes();

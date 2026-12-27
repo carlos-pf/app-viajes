@@ -346,11 +346,12 @@ export async function subscribeViajeFirebase(viajeId, onChange) {
   const { doc, collection, onSnapshot } = await import(
     'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js'
   );
-  let viaje = null, elementos = [], metaViaje=null,metaEls=null;
+  let viaje = null, elementos = [], metaViaje=null,metaEls=null,ultimaConfirmacion=null;
   const emitir = () => {
     const separados=separarElementos(elementos);
+    if(metaViaje&&metaEls&&!metaViaje.fromCache&&!metaEls.fromCache&&!metaViaje.hasPendingWrites&&!metaEls.hasPendingWrites)ultimaConfirmacion=new Date().toISOString();
     onChange(viaje,separados.elementos,separados.jornadas,elementos.filter(e=>['documento','preparativo'].includes(e.entidad)),{
-      completo:!!metaViaje&&!!metaEls,
+      completo:!!metaViaje&&!!metaEls,ultimaConfirmacion,
       fromCache:!!(metaViaje?.fromCache||metaEls?.fromCache),
       pendiente:!!(metaViaje?.hasPendingWrites||metaEls?.hasPendingWrites)
     });

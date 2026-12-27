@@ -63,7 +63,7 @@ export async function montar(root, params, app) {
     pintarHero();
     const modoBtn=$('#modoViaje',root);modoBtn.textContent=ctx.modo.activo?'Desactivar modo viaje':'Activar modo viaje';modoBtn.setAttribute('aria-pressed',String(ctx.modo.activo));
     $('#hoyViaje',root).setAttribute('aria-current',ctx.sub==='hoy'?'page':'false');
-    const meta=ctx.estadoDatos;$('#estadoDatos',root).textContent=[meta.local?'Datos de demostración':meta.error?'Error de sincronización':!meta.completo?'Cargando información…':meta.fromCache?'Copia de caché · puede estar incompleta':'',meta.pendiente?'Cambios pendientes de sincronizar':''].filter(Boolean).join(' · ');
+    const meta=ctx.estadoDatos;$('#estadoDatos',root).textContent=[meta.local?'Datos de demostración':meta.error?'Error de sincronización':!meta.completo?'Cargando información…':meta.fromCache?'Copia de caché · puede estar incompleta':'',meta.pendiente?'Cambios pendientes de sincronizar':'',meta.ultimaConfirmacion?'Última confirmación del servidor: '+new Date(meta.ultimaConfirmacion).toLocaleString('es-ES'):meta.fromCache?'Antigüedad desconocida':''].filter(Boolean).join(' · ');
     $$('#subpestanas button', root).forEach((b) => b.classList.toggle('activa', b.dataset.sub === ctx.sub));
     const fab = $('#fab', root);
     fab.hidden = ['costes','mapa','hoy'].includes(ctx.sub) || clasificarViaje(ctx.viaje)==='cancelado';
@@ -98,7 +98,7 @@ export async function montar(root, params, app) {
   const cancelar = await app.datos.subscribeViajeFirebase(id, (v, els, jornadas, logistica,meta={completo:true}) => {
     if(!activo)return;
     ctx.estadoDatos=meta;
-    if(meta.error){limpiarSub?.();limpiarSub=null;generacion++;cont.innerHTML='<p class="suave" role="alert">No ha sido posible consultar el viaje. Revisa tu conexión y tus permisos.</p>';return;}
+    if(meta.error){limpiarSub?.();limpiarSub=null;generacion++;ctx.viaje=null;ctx.elementos=[];ctx.jornadas=[];ctx.logistica=[];cerrarHoja();$('#hero',root).removeAttribute('style');for(const id of ['heroNombre','heroEstado','heroFechas'])$('#'+id,root).textContent='';$('#estadoDatos',root).textContent='Error de sincronización';cont.innerHTML='<p class="suave" role="alert">No ha sido posible consultar el viaje. Revisa tu conexión y tus permisos.</p>';return;}
     if (!v) {if(meta.completo)cont.innerHTML='<p class="suave">No encontramos el viaje o no está disponible en caché.</p>';return;}
     ctx.viaje = v;
     ctx.elementos = els || [];
@@ -108,7 +108,7 @@ export async function montar(root, params, app) {
   });
 
   setTimeout(() => {
-    if (activo&&!ctx.viaje) cont.innerHTML = `<div class="vacio">${icono('alerta')}<p>No encontramos este viaje.</p></div>`;
+    if (activo&&!ctx.viaje&&!ctx.estadoDatos.error) cont.innerHTML = `<div class="vacio">${icono('alerta')}<p>No encontramos este viaje.</p></div>`;
   }, 4000);
 
   return () => {activo=false;generacion++;limpiarSub?.();cancelar?.();};

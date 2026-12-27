@@ -6,7 +6,7 @@
     "node": ">=24.12.0"
   },
   "scripts": {
-    "test": "node --test unit.test.mjs modelo.test.mjs planificador.test.mjs intercambio.test.mjs biblioteca.test.mjs logistica.test.mjs",
+    "test": "node --test unit.test.mjs modelo.test.mjs planificador.test.mjs intercambio.test.mjs biblioteca.test.mjs logistica.test.mjs presupuesto.test.mjs",
     "test:rules": "cd .. && firebase emulators:exec --only firestore --project demo-app-viajes-hardening --config firebase.emulator.json \"node --test tests/rules.test.mjs\""
   },
   "devDependencies": {

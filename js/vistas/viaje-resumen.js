@@ -1,4 +1,5 @@
 // Subpestaña Resumen: la "ficha de agencia" del viaje.
+import { calcularPresupuesto } from '../presupuesto.js';
 import { $, $$, esc, distintivoReserva, enlacesHtml } from '../ui.js';
 import { icono, iconoElemento } from '../iconos.js';
 import { pais } from '../paises.js';
@@ -28,9 +29,9 @@ function ruta(viaje) {
     .join('')}</ol>`;
 }
 
-function kpis(viaje, els) {
-  const est = totalesViaje(els, viaje, 'coste').total;
-  const real = totalesViaje(els, viaje, 'costeReal').total;
+function kpis(viaje, els,jornadas=[]) {
+  const p=calcularPresupuesto(viaje,els,jornadas);
+  const est=p.totalPP, real=p.realPP;
   const planes = els.filter((e) => !['idea','descartado','alternativa'].includes(e.estado) && e.tipo !== 'alojamiento').length;
   const ideas = els.filter((e) => e.estado === 'idea').length;
   const pend = porReservar(els).length;
@@ -40,8 +41,8 @@ function kpis(viaje, els) {
     ${k('ruta', (viaje.etapas || []).length, 'etapas')}
     ${k('calendario', planes, 'planes')}
     ${k('idea', ideas, 'ideas')}
-    ${k('cartera', est ? formatoEuros(est, viaje.moneda) : '—', 'estimado pp')}
-    ${k('moneda', real ? formatoEuros(real, viaje.moneda) : '—', 'real pp')}
+    ${k('cartera', p.conocidos || p.porCategoria.some(c=>c.pendiente!==null) ? formatoEuros(est, viaje.moneda) : '—', p.incompleto?'previsión parcial pp':'previsión pp')}
+    ${k('moneda', p.conocidos ? formatoEuros(real, viaje.moneda) : '—', 'real conocido pp')}
     ${k('alerta', pend, 'por reservar', pend ? 'kpi--aviso' : '')}
   </div>`;
 }
@@ -102,7 +103,7 @@ export function pintar(cont, ctx) {
       ${ruta(viaje)}
     </section>
 
-    ${kpis(viaje, els)}
+    ${kpis(viaje, els,ctx.jornadas)}
     <section class="bloque"><h2 class="bloque-titulo">Preparativos pendientes</h2><p>${preparativos.length} pendientes</p><a class="btn btn--fantasma btn--sm" href="#/viaje/${encodeURIComponent(viaje.id)}/logistica">Ver logística</a></section>
 
     ${

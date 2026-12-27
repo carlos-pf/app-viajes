@@ -132,7 +132,7 @@ export function costeEnFechaPP(el, viaje, fecha, campo = 'coste') {
     return totalGrupo(el, viaje, campo) / viajeros / (diasEntre(el.fecha, el.fechaFin).length || 1);
   }
   if (el.fecha !== fecha) return 0;
-  return el.unidadCoste === 'total' ? num(el[campo]) / viajeros : num(el[campo]);
+  return el.unidadCoste === 'pp' ? num(el[campo]) : num(el[campo]) / viajeros;
 }
 
 /** Coste total por persona de un elemento durante todo el viaje. */

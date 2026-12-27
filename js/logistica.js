@@ -46,7 +46,7 @@ import {urlSegura} from './biblioteca.js';
  const esReserva=e=>e.entidad==='reserva';
  const activa=e=>!['idea','descartado','alternativa','archivado'].includes(e.estado)&&e.contratacion!=='cancelada';
  function fuentesCoste(els,campo){
-  const cubiertas=new Set(els.filter(e=>esReserva(e)&&activa(e)&&e.cubrirCoste&&e[campo]!=null).flatMap(e=>e.actividadIds||[]));
+  const cubiertas=new Set(els.filter(e=>esReserva(e)&&activa(e)&&e.cubrirCoste&&e[campo]!=null&&e[campo]!==''&&Number.isFinite(Number(e[campo]))&&Number(e[campo])>=0).flatMap(e=>e.actividadIds||[]));
   return els.filter(e=>e.entidad!=='evento-reserva'&&!['documento','preparativo'].includes(e.entidad)&&!cubiertas.has(e.id));
  }
  function eventosReserva(e){

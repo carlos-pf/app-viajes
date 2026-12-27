@@ -37,3 +37,6 @@ Se añadieron dos suites Node de biblioteca, pendientes de ejecución por descon
 
 ## Logística (7.7)
 Verificaciones independientes en JavaScript: ocho comprobaciones lógicas/de almacenamiento sintético (estado/pago, eventos derivados, costes vinculados, protección, separación y referencias) y dos validaciones de extracción; sintaxis de 12 módulos sin resolución de imports. Se añaden pruebas Node de integración local; todavía no ejecutadas por entorno desconectado. No se probaron transacciones remotas, SHA-256 del flujo ni navegador.
+
+## Presupuesto (7.8)
+Nueve comprobaciones independientes JavaScript superadas: cero/desconocido, cobertura, unidades, duración opcional, costes cubiertos, balance y validación de propuesta IA. Sintaxis de siete módulos comprobada sin resolver imports. Se añaden dos pruebas Node; pendientes ejecución integral y validación de UI/Firebase por desconexión del entorno.

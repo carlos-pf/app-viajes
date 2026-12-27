@@ -74,7 +74,7 @@ export function hojaElemento(ctx, parcial = {}) {
     tipo: 'actividad',
     estado: 'idea',
     titulo: '',
-    coste: 0,
+    coste: null,
     costeReal: null,
     unidadCoste: 'pp',
     enlaces: [],
@@ -113,11 +113,11 @@ export function hojaElemento(ctx, parcial = {}) {
         <label class="campo"><span>Reserva</span><select name="reserva">${opciones(RESERVAS, estadoReserva(el) || '')}</select></label>
         <label class="campo"><span>Localizador</span><input name="localizador" value="${esc(el.localizador || '')}"></label>
       </div>
-      <div class="fila3">
-        <label class="campo"><span>Coste estimado</span><input type="number" step="0.01" name="coste" value="${el.coste || ''}"></label>
-        <label class="campo"><span>Coste real</span><input type="number" step="0.01" name="costeReal" value="${el.costeReal ?? ''}"></label>
+      <div class="fila2">
+        <label class="campo"><span>Coste real (opcional)</span><input type="number" min="0" step="0.01" name="costeReal" value="${esc(el.costeReal ?? '')}"></label>
         <label class="campo"><span>Por</span><select name="unidadCoste">${opciones([['pp', 'persona'], ['total', 'total']], el.unidadCoste)}</select></label>
       </div>
+      <details><summary>Estimación individual histórica (opcional)</summary><label class="campo"><span>Coste estimado anterior</span><input type="number" min="0" step="0.01" name="coste" value="${esc(el.coste ?? '')}"></label></details>
       <label class="campo"><span>Enlaces <em>(uno por línea: nombre | url)</em></span><textarea name="enlaces" rows="3" placeholder="Reserva | https://...">${esc(enlacesATexto(el.enlaces))}</textarea></label>
       <div class="fila2">
         <label class="campo"><span>Recomendado por</span><input name="recomendadoPor" value="${esc(el.recomendadoPor || '')}"></label>
@@ -176,7 +176,7 @@ export function hojaElemento(ctx, parcial = {}) {
       notas: null,
       reserva: f.get('reserva') || null,
       localizador: f.get('localizador').trim() || null,
-      coste: Number(f.get('coste')) || 0,
+      coste: f.get('coste') === '' || f.get('coste') === null ? null : Number(f.get('coste')),
       costeReal: costeReal === '' ? null : Number(costeReal),
       unidadCoste: f.get('unidadCoste'),
       enlaces: textoAEnlaces(f.get('enlaces')),

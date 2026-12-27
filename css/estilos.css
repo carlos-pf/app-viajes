@@ -2167,3 +2167,36 @@ a.opcion {
 .cal-dia{background:color-mix(in srgb,var(--etapa-base) 20%,var(--tarjeta));}
 .hoja-botones{flex-wrap:wrap;}
 .hoja-contenido{overflow-x:hidden;}
+
+/* Indicadores del resumen: dos medidas temporales como máximo, gasto agrupado y alerta. */
+.resumen-kpis {grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin: .9rem 0;}
+.resumen-kpis .kpi {min-width:0;padding:.85rem;align-content:start;}
+.resumen-kpis .resumen-tiempo strong {font-size:clamp(1.3rem,5vw,1.8rem);}
+.resumen-costes {grid-column:1/-1;color:inherit;text-decoration:none;gap:.65rem;}
+.resumen-costes-titulo {display:flex;align-items:center;gap:.5rem;}
+.resumen-costes-titulo span{font-size:.85rem;font-weight:650;color:var(--atlantico);}
+.resumen-costes-valores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;}
+.resumen-costes-valores>div{display:grid;gap:.2rem;min-width:0;}
+.resumen-costes-valores>div+div{border-left:1px solid var(--linea);padding-left:.65rem;}
+.resumen-costes-valores strong{font-size:clamp(1.1rem,4vw,1.5rem);overflow-wrap:anywhere;}
+.resumen-reservas{grid-column:1/-1;display:flex;align-items:center;gap:.5rem;color:inherit;text-decoration:none;}
+.resumen-reservas strong{font-size:1.15rem;}
+.resumen-kpis a:hover{box-shadow:0 3px 14px #0001;}
+.resumen-notas .notas{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));}
+.resumen-notas .nota{align-items:flex-start;}
+.nota-icono{display:grid;place-items:center;flex:0 0 36px;height:36px;border-radius:10px;background:var(--atlantico-claro);color:var(--atlantico);}
+.nota-icono .ico{width:20px;height:20px;}
+.resumen-notas .nota>div{min-width:0;overflow-wrap:anywhere;}
+.resumen-notas #editNotas{display:inline-flex;gap:.3rem;align-items:center;}
+.resumen-notas #editNotas .ico{width:15px;height:15px;}
+@media(min-width:700px){
+ .resumen-kpis{grid-template-columns:repeat(auto-fit,minmax(125px,1fr));align-items:stretch;}
+ .resumen-costes{grid-column:span 2;}
+ .resumen-reservas{grid-column:auto;display:grid;align-content:start;}
+ .resumen-kpis .resumen-tiempo{min-height:110px;}
+}
+.region-viaje{display:block;color:var(--tinta-suave);font-size:.82rem;margin-top:.25rem;overflow-wrap:anywhere;}
+
+@media (max-width:699px){.resumen-kpis--sin-cuenta .resumen-tiempo{grid-column:1/-1;}}
+.region-etiqueta{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;}
+.form .campo>span>.ico{width:15px;height:15px;vertical-align:middle;}

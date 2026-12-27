@@ -4,6 +4,7 @@ import { hojaViaje } from '../hojas.js';
 import { clasificarViaje,diasEntre,diasPara,rangoFechas,paisesDeViaje,totalesViaje,formatoEuros,formatoFecha } from '../calculos.js';
 
 import { imagenPortada } from '../destinos.js';
+import { regionesDeViaje } from '../regiones-es.js';
 import { clavePlaneado } from '../modelo.js';
 
 export function portadaEstilo(v) { return "background-image:url('"+imagenPortada(v)+"')"; }
@@ -38,18 +39,19 @@ function href(v){return '#/viaje/'+encodeURIComponent(v.id);}
 function portada(v, etiqueta='') {
   return `<div class="${portadaClase(v)}" style="${portadaEstilo(v)}">${etiqueta?`<span class="pildora pildora--clara">${icono('reloj')}${esc(etiqueta)}</span>`:''}<span class="portada-banderas">${banderas(paisesDeViaje(v))}</span></div>`;
 }
+const etiquetaRegion=v=>{const r=regionesDeViaje(v);return r.length?`<span class="region-viaje">${esc(r.map(x=>x.nombre).join(' · '))}</span>`:'';};
 function tarjetaProxima(v, els) {
   const estado=clasificarViaje(v), d=diasPara(v.fechaInicio), dias=diasEntre(v.fechaInicio,v.fechaFin).length;
   const cuenta=estado==='actual'?'En curso':d===1?'Mañana':d>1?`En ${d} días`:'Planeado';
   const total=els ? totalesViaje(els,v).total : 0;
   const pend=els?.filter(e=>estadoReserva(e)==='por-reservar'&&!['idea','descartado','alternativa'].includes(e.estado)).length||0;
   const ruta=(v.etapas||[]).map(e=>esc(e.nombre)).join('<span class="ruta-sep">→</span>');
-  return `<a class="tarjeta-viaje" href="${href(v)}">${portada(v,cuenta)}<div class="tarjeta-cuerpo"><h3>${esc(v.nombre)}</h3><p class="tarjeta-fechas">${icono('calendario')}${esc(fechas(v))}</p>
+  return `<a class="tarjeta-viaje" href="${href(v)}">${portada(v,cuenta)}<div class="tarjeta-cuerpo"><h3>${esc(v.nombre)}</h3>${etiquetaRegion(v)}<p class="tarjeta-fechas">${icono('calendario')}${esc(fechas(v))}</p>
     ${ruta?`<p class="tarjeta-ruta">${ruta}</p>`:''}<div class="chips">${dias?`<span class="chip">${dias} días</span>`:''}${v.etapas?.length?`<span class="chip">${v.etapas.length} etapas</span>`:''}
     ${total?`<span class="chip">${icono('cartera')}${esc(formatoEuros(total,v.moneda||'EUR'))} pp</span>`:''}${pend?`<span class="chip chip--aviso">${icono('alerta')}${pend} por reservar</span>`:''}</div></div></a>`;
 }
 function tarjetaCompacta(v) {
-  return `<a class="tarjeta-pasada" href="${href(v)}">${portada(v)}<div class="tarjeta-pasada-texto"><strong>${esc(v.nombre)}</strong><small>${esc(fechas(v))}</small></div></a>`;
+  return `<a class="tarjeta-pasada" href="${href(v)}">${portada(v)}<div class="tarjeta-pasada-texto"><strong>${esc(v.nombre)}</strong>${etiquetaRegion(v)}<small>${esc(fechas(v))}</small></div></a>`;
 }
 export async function montar(root,params,ctx) {
   const descubrir=params[0]==='deseos';

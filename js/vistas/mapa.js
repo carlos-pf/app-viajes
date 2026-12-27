@@ -4,6 +4,7 @@ import { cargarGlobo,cargarPaises } from '../mapa-visual.js';
 import { $, esc, abrirHoja } from '../ui.js';
 import { icono } from '../iconos.js';
 import { pais } from '../paises.js';
+import { REGIONES_ES, regionEtapa, regionesDeViaje } from '../regiones-es.js';
 import { clasificarViaje, paisesDeViaje, rangoFechas, formatoFecha, nochesEntre, diasEntre } from '../calculos.js';
 
 const ARREGLOS_ISO = { France: 'FR', Norway: 'NO' };
@@ -38,6 +39,35 @@ export function resumenPorPais(viajes,recomendaciones=[]) {
   return out;
 }
 
+/** España mantiene su país en el globo; su ficha distingue las regiones conocidas. */
+export function resumenPorRegion(viajes) {
+  const out = {};
+  for (const v of viajes) {
+    if (clasificarViaje(v) === 'cancelado') continue;
+    const estado = estadoDeViaje(v);
+    for (const region of regionesDeViaje(v)) {
+      const item = out[region.codigo] ||= { region, estado, viajes: [] };
+      if (!item.viajes.some(x => x === v || (v.id && x.id === v.id))) item.viajes.push(v);
+      if (PRIORIDAD.indexOf(estado) < PRIORIDAD.indexOf(item.estado)) item.estado = estado;
+    }
+  }
+  return out;
+}
+
+function grupoEtapas(titulo, etapas, estado) {
+  if (!etapas.length) return '';
+  return `<p class="etiqueta region-etiqueta">${esc(titulo)}${estado ? ` <span class="dist" style="background:${ESTADOS[estado].color}22;color:${ESTADOS[estado].color}">${ESTADOS[estado].texto}</span>` : ''}</p>
+    <div class="minis">${etapas.map(e => `<a class="mini" href="#/viaje/${encodeURIComponent(e.viaje.id)}/resumen"><span class="mini-ico" style="color:${/^#[0-9a-f]{6}$/i.test(e.color||'')?e.color:'var(--atlantico)'}">${icono('pin')}</span>
+    <span class="mini-texto"><strong>${esc(e.nombre)}</strong><small>${esc(e.viaje.nombre)}${e.fechaInicio ? ` · ${formatoFecha(e.fechaInicio,{day:'numeric',month:'short',year:'numeric'})} · ${nochesEntre(e.fechaInicio,e.fechaFin)} noches` : ''}</small></span></a>`).join('')}</div>`;
+}
+
+function etapasPais(codigo, etapas, viajes) {
+  if (codigo !== 'ES') return grupoEtapas('Etapas', etapas);
+  const regiones = resumenPorRegion(viajes);
+  return REGIONES_ES.map(r => grupoEtapas(r.nombre, etapas.filter(e => regionEtapa(e)?.codigo === r.codigo), regiones[r.codigo]?.estado)).join('') +
+    grupoEtapas('Sin comunidad indicada', etapas.filter(e => !regionEtapa(e)));
+}
+
 function fichaPais(codigo, info, ctx) {
   const p = pais(codigo);
   const etapas = info.viajes.flatMap((v) =>
@@ -49,18 +79,7 @@ function fichaPais(codigo, info, ctx) {
       <h2 class="hoja-titulo">${esc(p?.nombre||codigo)}</h2>
       <span class="dist" style="background:${ESTADOS[info.estado].color}22;color:${ESTADOS[info.estado].color}">${ESTADOS[info.estado].texto}</span>
     </div>
-    ${
-      etapas.length
-        ? `<p class="etiqueta">Etapas</p><div class="minis">${etapas
-            .map(
-              (e) => `<div class="mini"><span class="mini-ico" style="color:${e.color || 'var(--atlantico)'}">${icono('pin')}</span>
-            <span class="mini-texto"><strong>${esc(e.nombre)}</strong><small>${esc(e.viaje.nombre)}${
-              e.fechaInicio ? ` · ${formatoFecha(e.fechaInicio, { day: 'numeric', month: 'short', year: 'numeric' })} · ${nochesEntre(e.fechaInicio, e.fechaFin)} noches` : ''
-            }</small></span></div>`,
-            )
-            .join('')}</div>`
-        : ''
-    }
+    ${etapasPais(codigo, etapas, info.viajes)}
     ${info.recomendaciones?`<p><a class="btn btn--fantasma btn--sm" href="#/biblioteca/${encodeURIComponent(codigo)}">Ver ${info.recomendaciones} recomendaciones</a></p>`:''}
     <p class="etiqueta">Viajes</p>
     <div class="menu-opciones">${info.viajes
@@ -92,7 +111,7 @@ export async function montar(root, _params, ctx) {
   ).join('');
 
   const lista=$('#paisesLista',root);
-  lista.innerHTML=Object.entries(porPais).sort(([a],[b])=>(pais(a)?.nombre||a).localeCompare(pais(b)?.nombre||b,'es')).map(([codigo,info])=>`<button type="button" class="mini" data-pais="${esc(codigo)}"><span class="mini-ico">${pais(codigo)?.bandera||'🌐'}</span><span class="mini-texto"><strong>${esc(pais(codigo)?.nombre||codigo)}</strong><small>${esc(ESTADOS[info.estado].texto)} · ${info.viajes.length} viajes · ${info.recomendaciones} recomendaciones</small></span></button>`).join('')||'<p class="suave">Aún no hay destinos.</p>';
+  lista.innerHTML=Object.entries(porPais).sort(([a],[b])=>(pais(a)?.nombre||a).localeCompare(pais(b)?.nombre||b,'es')).map(([codigo,info])=>`<button type="button" class="mini" data-pais="${esc(codigo)}"><span class="mini-ico">${pais(codigo)?.bandera||'🌐'}</span><span class="mini-texto"><strong>${esc(pais(codigo)?.nombre||codigo)}</strong><small>${esc(ESTADOS[info.estado].texto)} · ${info.viajes.length} viajes${codigo==='ES' && Object.keys(resumenPorRegion(info.viajes)).length ? ' · '+Object.keys(resumenPorRegion(info.viajes)).length+' regiones' : ''} · ${info.recomendaciones} recomendaciones</small></span></button>`).join('')||'<p class="suave">Aún no hay destinos.</p>';
   lista.querySelectorAll('[data-pais]').forEach(b=>b.onclick=()=>fichaPais(b.dataset.pais,porPais[b.dataset.pais],ctx));
   const cont = $('#globo', root);
   let globo = null;

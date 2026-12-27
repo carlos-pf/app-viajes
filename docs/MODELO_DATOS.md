@@ -46,3 +46,7 @@ Preferencia de modo y marcas de realización locales por UID/viaje (solo IDs de 
 
 ## Operaciones de planificación con revisión (7.4)
 La revisión opcional `revisionPlan` del documento de viaje se incrementa transaccionalmente al guardar jornadas, mover actividades o editar reservas con el cliente actualizado; los registros modificados conservan su ID y reciben `versionContenido` y `actualizado`. El movimiento múltiple solo modifica fecha, jornada, estado y orden (y fecha final en actividad de un día), mantiene horarios y etapas y excluye reservas, fijos, vínculos a reservas fijas, actividades hechas y de varios días. Vista previa obligatoria y nueva lectura antes de escribir; máximo 40 actividades y 250 registros de planificación por operación. La revisión no cubre automáticamente todos los clientes antiguos ni escrituras directas o inserciones no coordinadas; esta limitación debe probarse y revisarse antes de publicar. No hay migración necesaria ni nuevas rutas de Firestore.
+
+## Regiones de España (ajuste de feedback R1)
+
+La etapa puede incluir `ccaa` (código ISO 3166-2 de una de las 17 comunidades o 2 ciudades autónomas) únicamente con `pais: "ES"`. Es opcional; etapas anteriores sin región siguen válidas y se muestran sin asignación. Se conserva el país para estadísticas mundiales, biblioteca y filtros. La edición y la importación validan la región, sin migración, sin rutas ni reglas nuevas.

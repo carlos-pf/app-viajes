@@ -1,3 +1,4 @@
+import {regionEtapa} from './regiones-es.js';
 // Protocolo de propuestas: datos externos no son órdenes ni documentos completos.
 import {fechaIsoValida,revisionDe,mismaRevision} from './modelo.js';
 import {esFijo} from './planificador.js';
@@ -41,7 +42,7 @@ export function construirIntercambio(viaje,elementos,jornadas,ambito,id,detalle=
     return {id:r.id,...seleccion(r,Object.keys(campos(tipo,detalle))),editable,revision:revisionDe(tipo==='etapa'?viaje:r)};
   }
   const v=target('viaje',viaje,ambito.tipo==='viaje');
-  const etapas=viaje.etapas.map(e=>({...target('etapa',e,ambito.tipo==='viaje'||ambito.tipo==='etapa'&&ambito.id===e.id),pais:e.pais??null,fechaInicio:e.fechaInicio??null,fechaFin:e.fechaFin??null}));
+  const etapas=viaje.etapas.map(e=>({...target('etapa',e,ambito.tipo==='viaje'||ambito.tipo==='etapa'&&ambito.id===e.id),pais:e.pais??null,...(regionEtapa(e)?{ccaa:regionEtapa(e).codigo}:{}),fechaInicio:e.fechaInicio??null,fechaFin:e.fechaFin??null}));
   const dias=jornadas.map(j=>({...target('jornada',j,ambito.tipo==='viaje'||ambito.tipo==='jornada'&&ambito.id===j.id),fecha:j.fecha??null,orden:j.orden,etapaIds:j.etapaIds||[]}));
   const acts=candidatos.filter(e=>permitido(e,ambito)).map(e=>({...target('actividad',e,!esFijo(e)),fijo:esFijo(e)}));
   if(targets.length>150||dias.length>150||acts.length>150)throw Error('Ámbito demasiado grande. Exporta una etapa, jornada o actividad.');

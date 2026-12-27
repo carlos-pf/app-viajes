@@ -1,4 +1,5 @@
 import {fechaIsoValida,ordenarEtapas} from './modelo.js';
+import {regionEtapa} from './regiones-es.js';
 import { uuid, normalizarFranja, franjaDesdeHora, parseFecha, toIso } from './calculos.js';
 
 const ETAPA_COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#dc2626', '#0891b2'];
@@ -34,6 +35,9 @@ export function validarBoceto(raw) {
     if ((e.fechaInicio&&!fechaIsoValida(e.fechaInicio))||(e.fechaFin&&!fechaIsoValida(e.fechaFin))||(e.fechaInicio && e.fechaFin && e.fechaFin < e.fechaInicio)) {
       avisos.push({ tipo: 'error', msg: `Etapa "${e.nombre}": fechas incoherentes.` });
     }
+    const pais=(e.pais || v.pais || '').toUpperCase() || null;
+    const region=regionEtapa({pais,ccaa:e.ccaa});
+    if(e.ccaa&&!region)avisos.push({tipo:'warn',msg:`Etapa "${e.nombre||id}": comunidad autónoma no válida, se omitirá.`});
     return {
       id,
       nombre: e.nombre || id,
@@ -41,7 +45,8 @@ export function validarBoceto(raw) {
       fechaFin: e.fechaFin || null,
       color: ETAPA_COLORS[i % ETAPA_COLORS.length],
       resumen: e.resumen || '',
-      pais: (e.pais || v.pais || '').toUpperCase() || null,
+      pais,
+      ...(region?{ccaa:region.codigo}:{}),
     };
   });
   const elementos = [];
@@ -197,6 +202,8 @@ export function convertirGomeraJson(raw) {
       nombre: e.nombre,
       fechaInicio: e.fechaInicio,
       fechaFin: e.fechaFin,
+      ...(e.pais?{pais:e.pais}:{}),
+      ...(e.ccaa?{ccaa:e.ccaa}:{}),
     })),
     elementos: elementos.map((e) => ({ ...e, etapa: e.etapaId })),
   });

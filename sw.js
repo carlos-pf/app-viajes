@@ -1,6 +1,6 @@
 // Caché exclusiva de recursos estáticos. No almacena respuestas de Auth/Firestore,
 // datos de viaje, peticiones arbitrarias, ni archivos descargados.
-const CACHE='viajes-v7';
+const CACHE='viajes-v8';
 const ASSETS=['./','./index.html','./css/estilos.css','./css/navegacion.css','./js/app.js','./manifest.webmanifest','./icons/icon.svg'];
 const scope=new URL(self.registration.scope);
 const statico=url=>{

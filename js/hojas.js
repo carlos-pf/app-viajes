@@ -7,6 +7,7 @@ import { diasEntre, formatoFecha, inferirEtapaId, normalizarFranja, franjaDesdeH
 import { opcionesPaises, PAISES, pais } from './paises.js';
 import { $, $$, esc, abrirHoja, cerrarHoja, aviso, estadoReserva } from './ui.js';
 import { imagenPortada } from './destinos.js';
+import { REGIONES_ES, regionEtapa } from './regiones-es.js';
 import { montarBorradorIA } from './ia-borrador.js';
 import { icono } from './iconos.js';
 
@@ -273,11 +274,12 @@ export function hojaHueco(ctx, fecha, franja) {
 
 const COLORES_ETAPA = ['#2E6F95', '#D9734E', '#7A9A5B', '#F2B84B', '#8C6BB1', '#3F8F8A'];
 
-function filaEtapa(e = {}, i = 0) {
+export function filaEtapa(e = {}, i = 0) {
   return `<div class="etapa-fila" data-id="${esc(e.id||'')}">
     <span class="etapa-num" style="background:${/^#[0-9a-f]{6}$/i.test(e.color||'')?e.color:COLORES_ETAPA[i%COLORES_ETAPA.length]}">${i+1}</span>
     <div class="etapa-campos"><label class="campo"><span>Nombre de la etapa</span><input name="et_nombre" placeholder="Isla, ciudad…" value="${esc(e.nombre||'')}"></label>
       <label class="campo"><span>País</span><select name="et_pais"><option value="">País</option>${opcionesPaises(e.pais)}</select></label>
+      <label class="campo" data-ccaa ${e.pais==='ES'?'':'hidden'}><span>Comunidad o ciudad autónoma (opcional)</span><select name="et_ccaa" ${e.pais==='ES'?'':'disabled'}><option value="">Sin especificar</option>${REGIONES_ES.map(r=>`<option value="${r.codigo}" ${regionEtapa(e)?.codigo===r.codigo?'selected':''}>${esc(r.nombre)}</option>`).join('')}</select></label>
       <div class="fila2"><label class="campo"><span>Inicio</span><input type="date" name="et_ini" value="${esc(e.fechaInicio||'')}"></label><label class="campo"><span>Fin</span><input type="date" name="et_fin" value="${esc(e.fechaFin||'')}"></label></div>
       <div class="ia-etapa"></div>
     </div><button type="button" class="btn-icono" data-quitar aria-label="Quitar etapa">${icono('papelera')}</button>
@@ -321,10 +323,10 @@ export function hojaViaje(viaje, { alGuardar, tipo, ctx } = {}) {
         ${v.periodoAproximado&&!periodo.temporada?`<small>Periodo anterior: ${esc(v.periodoAproximado)}</small>`:''}
       </fieldset>
       <details class="form-detalles" ${v.etapas.length?'open':''}><summary>${icono('ruta')} Etapas (opcional)</summary><div id="etapas">${v.etapas.map(filaEtapa).join('')}</div><button type="button" class="btn btn--fantasma btn--sm" id="addEtapa">${icono('mas')}Añadir etapa</button></details>
-      <details class="form-detalles"><summary>${icono('info')} Otros detalles (opcional)</summary>
+      <details class="form-detalles" ${tipo==='notas'?'open':''}><summary>${icono('info')} Otros detalles (opcional)</summary>
         <fieldset><legend>Intención del viaje</legend>${[['','Automático según las fechas'],['proximo','Planeado aunque no tenga fechas'],['deseo','Por descubrir'],['cancelado','Cancelado'],...(['actual','pasado'].includes(v.estadoManual)?[[v.estadoManual,'Conservar estado previo']]:[])].map(([k,t])=>`<label class="check"><input type="radio" name="estadoManual" value="${k}" ${(v.estadoManual||'')===k?'checked':''}>${t}</label>`).join('')}</fieldset>
         <div class="fila2"><label class="campo"><span>Viajeros</span><input type="number" min="1" name="viajeros" value="${v.viajeros||2}"></label><label class="campo"><span>Moneda</span><input name="moneda" value="${esc(v.moneda||'EUR')}" maxlength="3"></label></div>
-        ${NOTAS.map(([k,,t])=>`<label class="campo"><span>${t}</span><input name="n_${k}" value="${esc(v.notas?.[k]||'')}"></label>`).join('')}
+        ${NOTAS.map(([k,ico,t])=>`<label class="campo"><span>${icono(ico)} ${t}</span><input name="n_${k}" value="${esc(v.notas?.[k]||'')}"></label>`).join('')}
       </details>
       ${nuevo?'<div id="iaViaje"></div>':ctx?'<button class="btn btn--fantasma" type="button" id="iaViajeExistente">ChatGPT · este viaje</button>':''}
       <p class="form-error" id="viajeError" role="alert" hidden></p>
@@ -332,11 +334,14 @@ export function hojaViaje(viaje, { alGuardar, tipo, ctx } = {}) {
     </form>`);
   const form=$('#fViaje',c),cont=$('#etapas',c),error=$('#viajeError',c), e=form.elements;
   const mostrarError=msg=>{error.hidden=false;error.textContent=msg;};
+  // La vista previa se calcula a partir de las etapas aún no guardadas, igual que la ficha final.
+  const etapaBorrador=fila=>({pais:$('[name=et_pais]',fila).value,ccaa:$('[name=et_ccaa]',fila).value,fechaInicio:$('[name=et_ini]',fila).value});
+  const actualizarFoto=()=>{$('#fotoAuto',c).src=imagenPortada({paises:[...seleccion],etapas:$$('.etapa-fila',cont).map(etapaBorrador)});};
   const actualizarPaises=()=>{
     $('#paisesElegidos',c).innerHTML=[...seleccion].map(k=>`<button type="button" class="chip-filtro sel" data-quitar-pais="${esc(k)}">${esc(pais(k)?.bandera||'')} ${esc(pais(k)?.nombre||k)} ×</button>`).join('')||'<small class="suave">Selecciona al menos un país.</small>';
     $$('[data-pais] input',c).forEach(b=>b.checked=seleccion.has(b.value));
     $$('[data-quitar-pais]',c).forEach(b=>b.onclick=()=>{const k=b.dataset.quitarPais;if($$('[name=et_pais]',cont).some(x=>x.value===k)){ $('#avisoPais',c).textContent='Este país está vinculado a una etapa.';return;}seleccion.delete(k);actualizarPaises();});
-    $('#fotoAuto',c).src=imagenPortada({paises:[...seleccion]});
+    actualizarFoto();
   };
   const agregarPais=k=>{if(k&&!seleccion.has(k)){seleccion.add(k);$('#avisoPais',c).textContent=(pais(k)?.nombre||k)+' añadido automáticamente por la etapa.';actualizarPaises();}};
   $$('[data-pais] input',c).forEach(b=>b.onchange=()=>{if(b.checked)seleccion.add(b.value);else if(!$$('[name=et_pais]',cont).some(x=>x.value===b.value))seleccion.delete(b.value);else $('#avisoPais',c).textContent='El país pertenece a una etapa.';actualizarPaises();});
@@ -346,14 +351,18 @@ export function hojaViaje(viaje, { alGuardar, tipo, ctx } = {}) {
   const actualizarModo=()=>{const m=e.modoFecha.value,exactas=m==='exactas',aprox=m==='aproximadas';$('#fechasExactas',c).hidden=!exactas;$('#fechasAprox',c).hidden=!aprox;$('#duracionWrap',c).hidden=exactas;for(const k of ['ini','fin']){e[k].disabled=!exactas;e[k].required=exactas;}for(const k of ['anio','temporada']){e[k].disabled=!aprox;e[k].required=aprox&&!(v.periodoAproximado&&!periodo.temporada&&!e.anio.value&&!e.temporada.value);}e.duracion.disabled=exactas;};
   vincularRango(e.ini,e.fin);$$('[name=modoFecha]',form).forEach(b=>b.onchange=actualizarModo);actualizarModo();
   const engancharFila=fila=>{
-    const ini=$('[name=et_ini]',fila),fin=$('[name=et_fin]',fila),p=$('[name=et_pais]',fila);vincularRango(ini,fin);p.onchange=()=>agregarPais(p.value);
-    $('[data-quitar]',fila).onclick=()=>fila.remove();
+    const ini=$('[name=et_ini]',fila),fin=$('[name=et_fin]',fila),p=$('[name=et_pais]',fila),ccaa=$('[name=et_ccaa]',fila);
+    vincularRango(ini,fin);
+    const actualizarRegion=()=>{const espana=p.value==='ES';$('[data-ccaa]',fila).hidden=!espana;ccaa.disabled=!espana;if(!espana)ccaa.value='';};
+    actualizarRegion();p.onchange=()=>{actualizarRegion();agregarPais(p.value);actualizarFoto();};
+    ccaa.onchange=actualizarFoto;ini.addEventListener('input',actualizarFoto);
+    $('[data-quitar]',fila).onclick=()=>{fila.remove();actualizarFoto();};
     const ia=$('.ia-etapa',fila);
     if(fila.dataset.id&&ctx){ia.innerHTML='<button class="btn btn--fantasma btn--sm" type="button">ChatGPT · esta etapa</button>';ia.firstElementChild.onclick=async()=>{const {hojaIntercambio}=await import('./vistas/viaje-intercambio.js');hojaIntercambio(ctx,{tipo:'etapa',id:fila.dataset.id});};}
-    else if(!fila.dataset.id)montarBorradorIA(ia,'etapa',{viaje:e.nombre.value,paises:[...seleccion]},d=>{for(const [k,n] of Object.entries({nombre:'et_nombre',pais:'et_pais',fechaInicio:'et_ini',fechaFin:'et_fin'}))if(k in d)$('[name='+n+']',fila).value=d[k]??'';agregarPais(p.value);vincularRango(ini,fin);});
+    else if(!fila.dataset.id)montarBorradorIA(ia,'etapa',{viaje:e.nombre.value,paises:[...seleccion]},d=>{for(const [k,n] of Object.entries({nombre:'et_nombre',pais:'et_pais',ccaa:'et_ccaa',fechaInicio:'et_ini',fechaFin:'et_fin'}))if(k in d)$('[name='+n+']',fila).value=d[k]??'';actualizarRegion();agregarPais(p.value);vincularRango(ini,fin);actualizarFoto();});
   };
   $$('.etapa-fila',cont).forEach(engancharFila);
-  const anadirEtapa=(d={})=>{cont.insertAdjacentHTML('beforeend',filaEtapa(d,cont.children.length));engancharFila(cont.lastElementChild);agregarPais(d.pais);};
+  const anadirEtapa=(d={})=>{cont.insertAdjacentHTML('beforeend',filaEtapa(d,cont.children.length));engancharFila(cont.lastElementChild);agregarPais(d.pais);actualizarFoto();};
   $('#addEtapa',c).onclick=()=>anadirEtapa();
   $('#iaViajeExistente',c)?.addEventListener('click',async()=>{const {hojaIntercambio}=await import('./vistas/viaje-intercambio.js');hojaIntercambio(ctx,{tipo:'viaje',id:v.id});});
   if(nuevo)montarBorradorIA($('#iaViaje',c),'viaje',{paises:[],nombre:''},d=>{
@@ -369,7 +378,12 @@ export function hojaViaje(viaje, { alGuardar, tipo, ctx } = {}) {
     const aprox=modo==='aproximadas'?(nombrePeriodo(f.get('anio'),f.get('temporada'))||(!periodo.temporada&&!f.get('anio')&&!f.get('temporada')?v.periodoAproximado:null)):null;
     if(modo==='aproximadas'&&!aprox)return mostrarError('Indica año y temporada.');
     const moneda=(f.get('moneda')||'EUR').trim().toUpperCase();if(!/^[A-Z]{3}$/.test(moneda))return mostrarError('Usa un código de moneda de tres letras.');
-    const filas=$$('.etapa-fila',cont).map((fila,i)=>{const old=v.etapas.find(e=>e.id===fila.dataset.id);return {...(old||{}),id:old?.id||uuid(),nombre:$('[name=et_nombre]',fila).value.trim(),pais:$('[name=et_pais]',fila).value||null,fechaInicio:$('[name=et_ini]',fila).value||null,fechaFin:$('[name=et_fin]',fila).value||null,color:old?.color||COLORES_ETAPA[i%COLORES_ETAPA.length]};});
+    const filas=$$('.etapa-fila',cont).map((fila,i)=>{
+      const old=v.etapas.find(e=>e.id===fila.dataset.id),{ccaa:ccaaAnterior,...resto}=old||{};
+      const borrador=etapaBorrador(fila),region=regionEtapa(borrador);
+      return {...resto,id:old?.id||uuid(),nombre:$('[name=et_nombre]',fila).value.trim(),pais:borrador.pais||null,
+        ...(region?{ccaa:region.codigo}:{}),fechaInicio:borrador.fechaInicio||null,fechaFin:$('[name=et_fin]',fila).value||null,color:old?.color||COLORES_ETAPA[i%COLORES_ETAPA.length]};
+    });
     if(filas.some(x=>x.fechaInicio&&x.fechaFin&&x.fechaFin<x.fechaInicio))return mostrarError('Hay una etapa con fechas invertidas.');
     if(filas.some(x=>!x.nombre&&(x.fechaInicio||x.fechaFin||x.pais)))return mostrarError('Pon nombre a todas las etapas rellenadas.');
     const etapas=ordenarEtapas(filas.filter(x=>x.nombre)),paises=[...new Set([...seleccion,...etapas.map(x=>x.pais)].filter(Boolean))];

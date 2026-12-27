@@ -25,6 +25,7 @@ Responde **solo** con un bloque JSON válido (sin texto antes ni después), que 
       "clave": "id_corto_sin_espacios",
       "nombre": "Nombre visible",
       "pais": "ES",
+      "ccaa": "ES-CN",
       "fechaInicio": "AAAA-MM-DD",
       "fechaFin": "AAAA-MM-DD",
       "resumen": "Opcional"
@@ -33,6 +34,8 @@ Responde **solo** con un bloque JSON válido (sin texto antes ni después), que 
   "elementos": [ ]
 }
 ```
+
+En etapas españolas, `ccaa` es opcional: usa el código ISO 3166-2 de la comunidad o ciudad autónoma (por ejemplo `ES-CN` Canarias, `ES-AR` Aragón). No lo incluyas para etapas de otros países ni si no conoces la región.
 
 ## Campos de cada elemento
 

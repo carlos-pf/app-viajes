@@ -1,4 +1,6 @@
 // Portadas locales, ilustraciones generadas de regiones (no fotografías de lugares exactos).
+import {regionEtapa} from './regiones-es.js';
+import {ordenarEtapas} from './modelo.js';
 const grupos={
  mediterraneo:'ES IT GR CY MT HR AL ME MC SM VA TR',
  alpes:'AT CH DE SI SK CZ PL HU RO BG BA RS XK MK LI',
@@ -15,6 +17,8 @@ const grupos={
 };
 const porPais=Object.fromEntries(Object.entries(grupos).flatMap(([region,paises])=>paises.split(' ').map(p=>[p,region])));
 export function regionPortada(v={}) {
+ const regional=ordenarEtapas(v.etapas||[]).map(regionEtapa).find(Boolean);
+ if(regional)return regional.portada;
  const pais=[...(v.paises||[]),...(v.etapas||[]).map(e=>e.pais)].find(x=>typeof x==='string'&&x.trim());
  return porPais[pais?.toUpperCase()]||'atlantico';
 }

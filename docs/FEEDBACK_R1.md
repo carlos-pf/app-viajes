@@ -23,3 +23,11 @@ Conclusiones: Recuerdos utiliza los estados acordados, con prioridad de viaje en
 - Las fechas exactas prevalecen frente al antiguo indicador confirmado. Puede cambiar la clasificación visible de viajes antiguos sin alterar sus documentos. Se mantienen cancelaciones y estados manuales históricos sin fechas completas.
 - Sin cambios en reglas de Firebase, credenciales, configuración, dependencias externas ni migraciones de datos. El mapa por direcciones es una mejora futura y no requiere contratar servicios ahora.
 - Las comprobaciones automatizadas se ejecutan con datos sintéticos: `cd tests && npm test`, comprobación sintáctica de módulos JS, `python3 -m unittest discover -s tests -p test_previsualizacion.py`. No equivalen a probar la sesión privada de los dos usuarios ni a validar visualmente un Android real.
+
+## Ajustes posteriores de resumen, España y portada
+
+- Resumen: conserva la ruta, duración y cuenta atrás si el inicio futuro es exacto; gastos reales registrados y previsión del grupo juntos (desconocido como «—», parcial identificado); acceso a reservas pendientes solo si existen y notas prácticas con iconos. Logística mantiene su propia pestaña, sin duplicados en el resumen.
+- España: selección opcional de 17 comunidades y 2 ciudades autónomas en cada etapa española; primera etapa española con región en orden cronológico determina la imagen. Si no hay región se conserva la imagen anterior por país. Recuerdos agrupa las etapas españolas por región sin alterar la geometría del globo ni el conteo de países.
+- Siete portadas nuevas en `img/destino-es-*.webp`, generadas para este proyecto: Cantábrico, Pirineos, interior, Andalucía, Levante, Baleares y Canarias. Paisajes editoriales naturales, luz suave, sin personas ni texto; no son fotografías de ubicaciones verificadas.
+- Inicio: se retiran las hojas de puerta literales, manteniendo fondo, texto, dos accesos y transición de salida mediante acercamiento y fundido de la fotografía.
+- Sin cambios en reglas, datos reales, infraestructura ni dependencias.

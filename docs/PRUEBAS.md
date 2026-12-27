@@ -18,3 +18,7 @@ Cubrir los dos miembros, tercero, sesión anónima, correo no verificado y rutas
 - npm audit: 7 hallazgos moderados en dependencias de desarrollo, ninguno alto ni crítico tras actualizar las tres dependencias directas. No usar la CLI con credenciales de producción para estas pruebas; revisar avisos al actualizar herramientas. No se auditó el SDK/CDN de la app publicada.
 
 Pendientes fuera de estas pruebas: interfaz móvil y offline, pruebas de concurrencia, migraciones, verificación real de los tokens y configuración de seguridad ya publicada. La suite evalúa la propuesta, no certifica que producción use ese conjunto de reglas.
+
+## Previsualización local (fase 7.0)
+
+Desde la raíz, `python tests/test_previsualizacion.py` comprueba la copia aislada mediante HTTP en loopback y un puerto temporal: configuración Firebase vacía, claves locales específicas, ausencia de reglas/ejemplos originales/PWA, cabeceras y acceso a vistas/datos ficticios. No instala dependencias ni usa Firebase. Estas pruebas no sustituyen una revisión visual o de interacción en navegador.

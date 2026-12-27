@@ -21,3 +21,14 @@ Referencia: revisión inicial de main (ecfadd1), 26-12-2026. Consultar el estado
 ## Desarrollo
 Trabajar en ramas, probar con datos sintéticos y usar emulador para reglas. No iniciar sesión en la app de producción como prueba automatizada: puede migrar viajes locales al backend. No descargar ni copiar datos reales a GitHub.
 Consultar [MODELO_DATOS](MODELO_DATOS.md), [SEGURIDAD](SEGURIDAD.md) y [PRUEBAS](PRUEBAS.md).
+
+### Previsualización de interfaz
+Desde la raíz de la rama de desarrollo, ejecutar `python scripts/servidor_prueba.py`
+y abrir `http://127.0.0.1:8092`. Entrar en modo prueba, abrir Viajes y cargar el
+viaje de ejemplo. Los datos son ficticios; no utilizar reservas ni documentos reales.
+El servidor prepara una copia temporal de los archivos web, omite la configuración
+real, los ejemplos originales y el registro de la PWA. El navegador usa claves
+diferentes para sus datos locales. Reiniciar el servidor tras modificar código y
+recargar la página. No utilizar `python -m http.server` directamente sobre el
+repositorio configurado para producción. La previsualización no valida la sincronización
+de Firebase ni la experiencia sin conexión, que se comprobarán por separado.

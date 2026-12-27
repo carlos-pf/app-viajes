@@ -67,20 +67,25 @@ export async function montar(root, params, ctx) {
 
   async function confirmar() {
     const { viaje, elementos } = previa;
+    const boton = $('#btnConfirmar',root); boton.disabled=true;
+    try {
     if (destino) {
       const existentes = await ctx.datos.getElementos(destino.id);
       const nuevos = elementos.filter((el) => !existentes.some((x) => x.titulo === el.titulo && x.fecha === el.fecha));
-      for (const el of nuevos) {
+      const filas = nuevos.map(el => {
         const etapa = destino.etapas.find((e) => e.nombre === viaje.etapas.find((x) => x.id === el.etapaId)?.nombre);
-        await ctx.datos.saveElemento(destino.id, { ...el, etapaId: etapa?.id || null });
-      }
+        return { ...el, etapaId: etapa?.id || null };
+      });
+      await ctx.datos.saveElementosBatch(destino.id,filas);
       aviso(`${nuevos.length} elementos añadidos`);
       ctx.ir(`#/viaje/${destino.id}/ideas`);
     } else {
-      await ctx.datos.crearViajeCompleto(viaje, elementos);
+      await ctx.datos.crearViajeCompleto({ ...viaje, confirmado: false }, elementos);
       aviso('Viaje creado');
       ctx.ir(`#/viaje/${viaje.id}/resumen`);
     }
+    } catch(e) { aviso(e.message || 'No se pudo completar la importación.'); }
+    finally { boton.disabled=false; }
   }
 
   pintarModo();

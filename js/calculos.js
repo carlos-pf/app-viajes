@@ -1,4 +1,5 @@
 import { FRANJAS } from './config.js';
+import { fechaIsoValida, estadoViaje } from './modelo.js';
 
 export function normalizarFranja(f) {
   if (!f) return null;
@@ -25,7 +26,7 @@ export function franjaDesdeHora(h) {
 }
 
 export function parseFecha(iso) {
-  if (!iso) return null;
+  if (!fechaIsoValida(iso)) return null;
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(y, m - 1, d);
 }
@@ -177,16 +178,14 @@ export function totalesViaje(elementos, viaje, campo = 'coste') {
 
 /** 'deseo' (aspiracional, sin fechas), 'proximo', 'actual' o 'pasado'. */
 export function clasificarViaje(viaje) {
-  if (viaje.tipo === 'deseo' || !viaje.fechaInicio || !viaje.fechaFin) return 'deseo';
-  const hoy = hoyIso();
-  if (viaje.fechaFin < hoy) return 'pasado';
-  if (viaje.fechaInicio > hoy) return 'proximo';
-  return 'actual';
+  return estadoViaje(viaje, hoyIso());
 }
 
 export function diasPara(fechaIso) {
   const hoy = parseFecha(hoyIso());
-  return Math.round((parseFecha(fechaIso) - hoy) / 86400000);
+  const fecha = parseFecha(fechaIso);
+  if (!fecha) return null;
+  return Math.round((fecha - hoy) / 86400000);
 }
 
 export function elementosPorFranja(elementos, fecha) {

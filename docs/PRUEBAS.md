@@ -3,7 +3,7 @@
 Requisitos: Node.js 24.12+ y Java 25+ para Firebase CLI 16.0.1. Las dependencias se fijan en package-lock.json. No cambiar las dependencias de ejecución de la web. Desde la raíz del repositorio:
 
 ```sh
-node --test tests/unit.test.mjs
+node --test tests/unit.test.mjs tests/modelo.test.mjs
 cd tests
 npm ci
 npm run test:rules
@@ -22,3 +22,6 @@ Pendientes fuera de estas pruebas: interfaz móvil y offline, pruebas de concurr
 ## Previsualización local (fase 7.0)
 
 Desde la raíz, `python tests/test_previsualizacion.py` comprueba la copia aislada mediante HTTP en loopback y un puerto temporal: configuración Firebase vacía, claves locales específicas, ausencia de reglas/ejemplos originales/PWA, cabeceras y acceso a vistas/datos ficticios. No instala dependencias ni usa Firebase. Estas pruebas no sustituyen una revisión visual o de interacción en navegador.
+
+## Bloques 7.1–7.3
+Pruebas unitarias: 14/14 superadas (incluye las 7 previas y las 7 nuevas de fechas opcionales, estados, agrupación, jornadas y revisiones); pruebas HTTP de previsualización: 4/4 superadas. Comprobación sintáctica de JavaScript y git diff --check sin errores. No se ha ejecutado la prueba de reglas con el emulador en este incremento (falta Java 25/emulador), ni la revisión visual interactiva en el navegador (binario no disponible). No se ha conectado la app de desarrollo a los datos reales.

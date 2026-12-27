@@ -2,7 +2,7 @@
 import { $, esc, abrirHoja } from '../ui.js';
 import { icono } from '../iconos.js';
 import { pais } from '../paises.js';
-import { clasificarViaje, paisesDeViaje, rangoFechas, formatoFecha, nochesEntre } from '../calculos.js';
+import { clasificarViaje, paisesDeViaje, rangoFechas, formatoFecha, nochesEntre, diasEntre } from '../calculos.js';
 
 const LIBRERIA = 'https://cdn.jsdelivr.net/npm/globe.gl@2.33.1/dist/globe.gl.min.js';
 const PAISES_GEO = 'https://cdn.jsdelivr.net/gh/vasturiano/globe.gl@master/example/datasets/ne_110m_admin_0_countries.geojson';
@@ -35,6 +35,7 @@ function estadoDeViaje(v) {
 function resumenPorPais(viajes) {
   const out = {};
   for (const v of viajes) {
+    if (clasificarViaje(v) === 'cancelado') continue;
     const est = estadoDeViaje(v);
     for (const p of paisesDeViaje(v)) {
       out[p] ||= { estado: est, viajes: [] };
@@ -85,7 +86,11 @@ export async function montar(root, _params, ctx) {
   $('#btnVolver', root).onclick = () => ctx.ir('#/viajes');
 
   const viajes = await ctx.datos.listViajes();
-  const porPais = resumenPorPais(viajes);
+  const activos=viajes.filter(v=>clasificarViaje(v)!=='cancelado');
+  const vividos=activos.filter(v=>clasificarViaje(v)==='pasado');
+  const visitados=new Set(vividos.flatMap(paisesDeViaje));
+  $('#mapamundiCifras', root).innerHTML = `<div class="cifra"><strong>${activos.length}</strong><span>viajes</span></div><div class="cifra"><strong>${visitados.size}</strong><span>países visitados</span></div><div class="cifra"><strong>${vividos.reduce((n,v)=>n+diasEntre(v.fechaInicio,v.fechaFin).length,0)}</strong><span>días viajados</span></div>`;
+  const porPais = resumenPorPais(activos);
   const cuenta = (est) => Object.values(porPais).filter((x) => x.estado === est).length;
   $('#leyenda', root).innerHTML = PRIORIDAD.map(
     (k) => `<span class="leyenda-item"><i style="background:${ESTADOS[k].color}"></i>${ESTADOS[k].texto} <strong>${cuenta(k)}</strong></span>`,

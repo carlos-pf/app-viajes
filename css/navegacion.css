@@ -1,0 +1,104 @@
+/* Identidad visual candidata: tokens reutilizables; selección local, no definitiva. */
+:root, :root[data-paleta="natural"] {
+  --papel:#F7F5EF; --papel-2:#E9E5D9; --tarjeta:#FFFEFA;
+  --tinta:#292E2B; --tinta-suave:#4D5951; --tinta-tenue:#667267; --linea:#D4C2A8;
+  --atlantico:#344E41; --atlantico-claro:#DCE3D3; --oliva:#55734D; --oliva-claro:#E0E7D7;
+  --terracota:#9A4C2F; --terracota-claro:#F3E2D9; --sol:#D6A04B; --sol-claro:#F6E9CE;
+  --marca:#344E41; --acento:#A3B18A; --sombra:0 2px 6px #292e2b0d,0 12px 30px #292e2b0a;
+  --radio:16px; --radio-s:12px; --ancho:1040px; --nav-ancho:220px; --nav-alto:72px;
+}
+:root[data-paleta="exploradora"] {
+  --papel:#F6F7F4; --papel-2:#DCE3DF; --tarjeta:#FFFFFF;
+  --tinta:#242B30; --tinta-suave:#405250; --tinta-tenue:#63726E; --linea:#CDD8D1;
+  --atlantico:#253C40; --atlantico-claro:#DCE9E5; --oliva:#387069; --oliva-claro:#DFEBE7;
+  --terracota:#865B23; --terracota-claro:#F4E9D3; --sol:#D6A04B; --sol-claro:#F8EDD5;
+  --marca:#253C40; --acento:#4B8178;
+}
+:root[data-fuente="playfair"] {--letra-titulo:'Banderas','Playfair Display',Georgia,serif;}
+:root[data-fuente="lora"] {--letra-titulo:'Banderas','Lora',Georgia,serif;--letra:'Banderas','Manrope',system-ui,sans-serif;}
+body {background:var(--papel);}
+h1,h2,h3 {overflow-wrap:anywhere;}
+:focus-visible {outline:3px solid var(--atlantico);outline-offset:3px;}
+a,button,input,select,textarea {touch-action:manipulation;}
+.btn {background:var(--marca);color:white;min-height:44px;}
+.btn--fantasma,.btn--peligro {background:transparent;color:var(--tinta);}
+.btn--peligro {color:#963d27;}
+.btn-icono {min-width:44px;min-height:44px;}
+.hoja .campo > small,.form-detalles > small {font-size:.77rem;color:var(--tinta-suave);}
+.form-detalles {border:1px solid var(--linea);border-radius:var(--radio-s);padding:.8rem;}
+.form-detalles summary {font-weight:600;cursor:pointer;padding:.3rem 0;}
+.form-detalles[open] > :not(summary) {margin-top:.7rem;}
+.form-error {color:#963d27;background:var(--terracota-claro);padding:.75rem;border-radius:var(--radio-s);}
+.muestra-estilo {background:var(--papel-2);border-radius:var(--radio);padding:1rem;}
+.muestra-estilo h3 {color:var(--marca);}
+#navegacionPrincipal {position:fixed;z-index:40;background:var(--tarjeta);border-top:1px solid var(--linea);bottom:0;left:0;right:0;padding:0 .4rem env(safe-area-inset-bottom);min-height:var(--nav-alto);}
+.nav-enlaces {display:flex;align-items:stretch;justify-content:space-around;min-height:68px;}
+.nav-enlaces a,.nav-aspecto {display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.22rem;flex:1;min-width:0;padding:.48rem .2rem;text-decoration:none;font-size:.72rem;color:var(--tinta-suave);font-weight:600;border:0;background:transparent;border-radius:12px;}
+.nav-enlaces a .ico {width:23px;height:23px;}
+.nav-enlaces a[aria-current="page"] {color:var(--marca);background:var(--papel-2);margin:.35rem 0;font-weight:700;}
+.nav-marca,.nav-aspecto {display:none;}
+.con-navegacion .app {padding-bottom:calc(var(--nav-alto) + env(safe-area-inset-bottom));max-width:var(--ancho);}
+.con-navegacion .vista {min-height:calc(100dvh - var(--nav-alto));}
+.con-navegacion .fab {bottom:calc(var(--nav-alto) + 1.1rem + env(safe-area-inset-bottom));z-index:30;}
+.con-navegacion .toast {bottom:calc(var(--nav-alto) + 1.1rem + env(safe-area-inset-bottom));}
+.inicio {height:auto;min-height:calc(100dvh - var(--nav-alto));padding:1.5rem 1.25rem 1.5rem;touch-action:pan-y;isolation:isolate;}
+.inicio-foto {background-position:center 55%;animation:none;}
+.inicio-velo {background:linear-gradient(180deg,var(--papel) 0%,color-mix(in srgb,var(--papel) 92%,transparent) 16%,color-mix(in srgb,var(--papel) 62%,transparent) 43%,transparent 68%,color-mix(in srgb,var(--papel) 84%,transparent) 100%);}
+.inicio-acciones {display:flex;gap:.5rem;}
+.inicio-editorial {position:relative;margin:1.5rem 0 2rem;}
+.inicio-frase {margin:0 0 1.3rem;max-width:12ch;font-size:clamp(2.6rem,9vw,4.6rem);letter-spacing:-.045em;line-height:1.03;}
+.inicio-frase em {color:var(--marca);}
+.inicio-cta {display:inline-flex;align-items:center;gap:1rem;padding:.8rem 1.1rem;border-radius:999px;background:var(--marca);color:#fff;font-weight:600;text-decoration:none;}
+.inicio-pie {padding-top:2rem;align-items:stretch;}
+.inicio-proximo {background:var(--tarjeta);border:1px solid var(--linea);box-shadow:var(--sombra);}
+.inicio-estado {background:var(--tarjeta);padding:.7rem;border-radius:var(--radio-s);font-size:.85rem;}
+.viajes.pagina,.biblioteca.pagina {padding:1.8rem 1.2rem 2rem;}
+.viajes-cabecera {display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:1.8rem;flex-wrap:wrap;}
+.viajes-cabecera h1 {font-size:clamp(2.5rem,7vw,3.8rem);color:var(--marca);letter-spacing:-.04em;}
+.viajes-cabecera .suave {max-width:38ch;}
+.viajes .seccion-titulo {font-size:1.45rem;border-bottom:1px solid var(--linea);padding-bottom:.55rem;margin-top:1.7rem;}
+.viajes .tarjetas-viaje {grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));}
+.viajes .rejilla-pasados,.biblioteca .rejilla-pasados {grid-template-columns:repeat(auto-fill,minmax(min(100%,155px),1fr));}
+.viajes .tarjeta-viaje,.viajes .tarjeta-pasada {border:1px solid var(--linea);}
+.viajes .tarjeta-viaje .portada {height:155px;}
+.viajes .tarjeta-pasada .portada {height:90px;}
+.viajes .chips:empty {display:none;}
+.cancelados {margin:1.5rem 0;border-top:1px solid var(--linea);padding-top:1rem;}
+.cancelados summary {cursor:pointer;font-weight:600;color:var(--tinta-suave);margin-bottom:1rem;}
+#estadoLista {color:var(--tinta-suave);}
+.biblioteca .rejilla-pasados {margin-top:1.5rem;}
+.con-navegacion .mapa {height:auto;min-height:calc(100dvh - var(--nav-alto));}
+.mapamundi-cifras {position:relative;margin:0 1rem 1rem;}
+@media (min-width: 860px) {
+  #navegacionPrincipal {width:var(--nav-ancho);height:100dvh;top:0;right:auto;bottom:0;border-top:none;border-right:1px solid var(--linea);padding:2rem 1rem 1rem;display:flex;flex-direction:column;}
+  #navegacionPrincipal[hidden] {display:none!important;}
+  .nav-marca {display:block;font:600 1.7rem var(--letra-titulo);color:var(--marca);margin:.2rem .7rem 2rem;}
+  .nav-enlaces {display:grid;gap:.4rem;}
+  .nav-enlaces a,.nav-aspecto {flex-direction:row;justify-content:flex-start;gap:.8rem;padding:.8rem .85rem;font-size:.95rem;min-height:48px;}
+  .nav-enlaces a[aria-current="page"] {margin:0;}
+  .nav-aspecto {display:flex;flex:none;margin-top:auto;}
+  .con-navegacion .app {margin-left:var(--nav-ancho);margin-right:0;max-width:none;padding-bottom:0;}
+  .con-navegacion .vista {min-height:100dvh;}
+  .con-navegacion .vista:not(.vista-inicio) > .pagina {max-width:1180px;margin:auto;padding:2.5rem clamp(1.5rem,4vw,4rem);}
+  .con-navegacion .inicio {min-height:100dvh;padding:3rem clamp(2rem,6vw,6rem);}
+  .inicio-foto {mask-image:none;-webkit-mask-image:none;inset:0 0 0 36%;background-position:center 55%;}
+  .inicio-velo {background:linear-gradient(90deg,var(--papel) 0%,var(--papel) 26%,color-mix(in srgb,var(--papel) 88%,transparent) 38%,transparent 62%),linear-gradient(0deg,color-mix(in srgb,var(--papel) 80%,transparent),transparent 36%);}
+  .inicio-editorial {margin:clamp(4rem,13vh,10rem) 0 2rem;}
+  .inicio-frase {font-size:clamp(3.2rem,5.6vw,5.8rem);}
+  .inicio-pie {max-width:400px;}
+  .viajes .tarjeta-viaje .portada {height:180px;}
+  .viajes .rejilla-pasados,.biblioteca .rejilla-pasados {grid-template-columns:repeat(auto-fill,minmax(210px,1fr));}
+  .viajes .tarjeta-pasada .portada {height:112px;}
+  .con-navegacion .fab {bottom:1.5rem;right:2rem;}
+  .con-navegacion .toast {bottom:2rem;}
+  .con-navegacion .ficha {max-width:1080px;margin:auto;}
+  .con-navegacion .subpestanas {justify-content:center;}
+  .mapa {max-width:1040px;margin:auto;}
+}
+@media (prefers-reduced-motion:reduce) {html {scroll-behavior:auto;}.inicio-foto {animation:none!important;}}
+.subpestanas {background:var(--papel);}
+.subpestanas button {min-height:44px;}
+.mapamundi-cifras {position:absolute;top:6.5rem;left:1rem;right:1rem;z-index:2;margin:0;}
+.mapa .globo {top:11.5rem;bottom:4.5rem;}
+.mapa .leyenda {max-width:calc(100% - 1rem);flex-wrap:wrap;justify-content:center;gap:.45rem;white-space:normal;}
+.con-navegacion .ficha .dia--hoy {scroll-margin-top:70px;}

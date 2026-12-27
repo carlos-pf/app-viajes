@@ -69,13 +69,19 @@ export function pintar(cont, ctx) {
     if (e?.fechaInicio) dias = dias.filter((d) => d >= e.fechaInicio && d <= e.fechaFin);
   }
 
+  const sinAsignar = ctx.elementos.filter(e=>e.estado==='sin-asignar' || (!e.fecha && !['idea','descartado'].includes(e.estado)));
   cont.innerHTML = `
+    <section class="bloque"><h2 class="bloque-titulo">Actividades sin asignar</h2>
+      ${sinAsignar.length ? sinAsignar.map(e=>tarjetaElemento(e,viaje)).join('') : '<p class="suave">Todavía no hay actividades sin asignar.</p>'}
+      <button type="button" class="btn btn--fantasma btn--sm" id="crearSinAsignar">${icono('mas')} Añadir actividad</button></section>
+    ${!dias.length?'<p class="suave">El viaje aún no tiene fechas completas. Puedes guardar actividades y asignarlas más adelante.</p>':''}
     ${chipsEtapas(viaje, sel)}
     <div class="tira-dias">${dias
       .map((d) => `<button type="button" class="tira-dia" data-ir="${d}"><small>${formatoFecha(d, { weekday: 'narrow' })}</small><strong>${formatoFecha(d, { day: 'numeric' })}</strong></button>`)
       .join('')}</div>
     <div class="dias">${dias.map((d) => dia(d, todos.indexOf(d), ctx)).join('')}</div>`;
 
+  $('#crearSinAsignar',cont).onclick=()=>hojaElemento(ctx,{estado:'sin-asignar'});
   $$('[data-etapa]', cont).forEach(
     (b) => (b.onclick = () => ((ctx.filtros.planEtapa = b.dataset.etapa), pintar(cont, ctx))),
   );

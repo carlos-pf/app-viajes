@@ -69,9 +69,9 @@ function pintarDeseo(cont, ctx) {
   const ideas = els.filter((e) => e.estado === 'idea').length;
   cont.innerHTML = `
     <section class="bloque bloque--destacado">
-      <h2 class="bloque-titulo">${icono('globo')}Un viaje por descubrir</h2>
-      <p class="suave">Aún sin fechas. Id guardando ideas y, cuando lo tengáis claro, convertidlo en viaje con fechas.</p>
-      <button type="button" class="btn btn--bloque" id="aFechas">${icono('calendario')}Ya tenemos fechas</button>
+      <h2 class="bloque-titulo">${icono('globo')}En planificación</h2>
+      <p class="suave">Puedes guardar ideas y actividades; añade o confirma fechas cuando lo tengáis claro.</p>
+      <button type="button" class="btn btn--bloque" id="aFechas">${icono('calendario')}Editar fechas y estado</button>
     </section>
     <section class="bloque">
       <h2 class="bloque-titulo">${icono('mapa')}Dónde</h2>
@@ -86,7 +86,7 @@ function pintarDeseo(cont, ctx) {
 }
 
 export function pintar(cont, ctx) {
-  if (clasificarViaje(ctx.viaje) === 'deseo') return pintarDeseo(cont, ctx);
+  if (clasificarViaje(ctx.viaje) === 'deseo' && !ctx.viaje.fechaInicio && !ctx.viaje.fechaFin) return pintarDeseo(cont, ctx);
   const { viaje, elementos: els } = ctx;
   const sig = proxima(viaje, els);
   const pend = porReservar(els).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));

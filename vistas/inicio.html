@@ -1,19 +1,20 @@
 <div class="inicio" id="inicio">
-  <div class="inicio-foto" role="img" aria-label="Ilustración de nosotros viajando"></div>
+  <div class="inicio-foto" role="img" aria-label="Nuestra fotografía de viaje"></div>
   <div class="inicio-velo"></div>
-
   <header class="inicio-cabecera">
     <span class="inicio-saludo" id="saludo">Hola</span>
-    <button type="button" class="btn-icono" id="btnSalir" aria-label="Cerrar sesión"></button>
+    <div class="inicio-acciones">
+      <button type="button" class="btn-icono" id="btnAspecto" aria-label="Comparar aspecto visual"></button>
+      <button type="button" class="btn-icono" id="btnSalir" aria-label="Cerrar sesión"></button>
+    </div>
   </header>
-
-  <h1 class="inicio-frase">¿Qué destino os gustaría <em>descubrir</em> hoy?</h1>
-
+  <div class="inicio-editorial">
+    <h1 class="inicio-frase">¿Qué destino os gustaría <em>descubrir</em> hoy?</h1>
+    <a class="inicio-cta" href="#/viajes">Nuestros viajes <span aria-hidden="true">→</span></a>
+  </div>
   <div class="inicio-pie">
+    <p id="inicioEstado" class="inicio-estado" role="status" hidden></p>
+    <a class="inicio-proximo" id="hoy" hidden></a>
     <a class="inicio-proximo" id="proximo" hidden></a>
-    <button type="button" class="inicio-deslizar" id="btnSubir" aria-label="Ver nuestros viajes">
-      <span class="flecha"></span>
-      <span>Desliza hacia arriba</span>
-    </button>
   </div>
 </div>

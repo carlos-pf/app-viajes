@@ -7,6 +7,8 @@ Referencia: revisión inicial de main (ecfadd1), 26-12-2026. Consultar el estado
 - js/app.js: inicia Firebase y el router por fragmento de URL; carga HTML desde vistas/ y módulos desde js/vistas/. Controla sesión y migración local.
 - js/config.js: parámetros públicos de conexión, lista de acceso de interfaz, constantes.
 - js/datos.js: CRUD, suscripciones Firestore e IndexedDB, alternativa localStorage y migración local.
+- js/modelo.js: adaptación compatible de documentos, estados, jornadas y revisiones.
+- js/navegacion.js y css/navegacion.css: rutas principales, navegación adaptativa y preferencias de aspecto.
 - js/calculos.js: fechas, franjas, etapas, costes por persona y agrupaciones.
 - js/importar.js: importación JSON/Excel y exportación JSON/CSV.
 - sw.js y manifest.webmanifest: instalación PWA y caché. El arranque completamente sin red no está garantizado: las dependencias externas no se precachean.
@@ -32,3 +34,6 @@ diferentes para sus datos locales. Reiniciar el servidor tras modificar código 
 recargar la página. No utilizar `python -m http.server` directamente sobre el
 repositorio configurado para producción. La previsualización no valida la sincronización
 de Firebase ni la experiencia sin conexión, que se comprobarán por separado.
+
+## Navegación y primeras pantallas (7.2–7.3)
+Inicio, Viajes, Biblioteca y Mapamundi comparten barra lateral en escritorio y barra inferior en pantallas pequeñas. La Biblioteca enlaza a las ideas existentes como transición, no implementa todavía la biblioteca global. El mapamundi reutiliza el mapa y concentra estadísticas. Inicio conserva la foto y el acceso al viaje actual o próximo; Viajes agrupa por estado y permite abrir cancelados. Desde el selector de apariencia se pueden probar dos paletas y tres parejas tipográficas; la opción inicial es provisional, la preferencia es local al navegador. No se añaden dependencias de ejecución.

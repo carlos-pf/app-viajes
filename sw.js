@@ -1,6 +1,6 @@
 // Guarda una copia de la app para abrirla sin conexión.
 // Siempre intenta primero la versión nueva de internet; si no hay red, usa la copia.
-const CACHE = 'viajes-v3';
+const CACHE = 'viajes-v4';
 const ASSETS = ['./', './index.html'];
 
 self.addEventListener('install', (e) => {

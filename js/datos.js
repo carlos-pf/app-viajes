@@ -5,6 +5,7 @@ import {
   STORAGE_KEY,
 } from './config.js';
 import { normalizarFranja, uuid } from './calculos.js';
+import { adaptarViaje, ordenarViajes, mismaRevision, revisionDe, VERSION_ESQUEMA, prepararJornada, separarElementos } from './modelo.js';
 
 let db = null;
 let auth = null;
@@ -81,35 +82,68 @@ export function emailPermitido(email) {
 
 export async function listViajes() {
   if (!firebaseReady) {
-    return loadLocal().viajes.sort((a, b) => b.fechaInicio.localeCompare(a.fechaInicio));
+    return ordenarViajes(loadLocal().viajes);
   }
-  const { collection, getDocs, orderBy, query } = await import(
+  const { collection, getDocs } = await import(
     'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js'
   );
-  const q = query(collection(db, 'viajes'), orderBy('fechaInicio', 'desc'));
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const snap = await getDocs(collection(db, 'viajes'));
+  return ordenarViajes(snap.docs.map((d) => ({ ...d.data(), id: d.id })));
 }
 
 export async function getViaje(id) {
   if (!firebaseReady) {
     const v = loadLocal().viajes.find((x) => x.id === id);
-    return v || null;
+    return v ? adaptarViaje(v) : null;
   }
   const { doc, getDoc } = await import(
     'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js'
   );
   const snap = await getDoc(doc(db, 'viajes', id));
-  return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+  return snap.exists() ? adaptarViaje({ ...snap.data(), id: snap.id }) : null;
 }
 
-export async function getElementos(viajeId) {
+async function getRegistros(viajeId) {
   if (!firebaseReady) return localGetElementos(viajeId);
   const { collection, getDocs } = await import(
     'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js'
   );
   const snap = await getDocs(collection(db, 'viajes', viajeId, 'elementos'));
-  return snap.docs.map((d) => normalizeElemento({ id: d.id, ...d.data() }));
+  return snap.docs.map((d) => normalizeElemento({ ...d.data(), id: d.id }));
+}
+
+export async function getElementos(viajeId) {
+  return separarElementos(await getRegistros(viajeId)).elementos;
+}
+export async function getJornadas(viajeId) {
+  return separarElementos(await getRegistros(viajeId)).jornadas;
+}
+export async function saveJornada(viajeId, jornada) {
+  const row = prepararJornada({ ...jornada, id: jornada.id || uuid() });
+  const viaje = await getViaje(viajeId);
+  if (!viaje || row.etapaIds.some(id => !viaje.etapas.some(e => e.id === id))) throw new Error('La jornada contiene etapas desconocidas.');
+  return saveElemento(viajeId, row);
+}
+// Cambios parciales con revisión optimista. Los clientes anteriores conservan sus rutas.
+export async function actualizarViajeParcial(id, cambios, revision) {
+  const aplicar = actual => {
+    if (!actual || !mismaRevision(actual, revision)) throw new Error('El viaje ha cambiado. Cierra y vuelve a abrir la edición para revisar los datos.');
+    const patch = JSON.parse(JSON.stringify(cambios));
+    delete patch.id;
+    return { ...patch, versionEsquema: VERSION_ESQUEMA, versionContenido: revisionDe(actual).version + 1, actualizado: new Date().toISOString() };
+  };
+  if (!firebaseReady) {
+    const data = loadLocal(), i = data.viajes.findIndex(v => v.id === id);
+    const patch = aplicar(data.viajes[i]);
+    data.viajes[i] = { ...data.viajes[i], ...patch }; saveLocal(data); notify(id); return id;
+  }
+  const { doc, runTransaction } = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+  const ref = doc(db, 'viajes', id);
+  await runTransaction(db, async tx => {
+    const snap = await tx.get(ref);
+    tx.update(ref, aplicar(snap.exists() ? snap.data() : null));
+  });
+  notify(id); return id;
 }
 
 export async function saveViaje(viaje) {
@@ -117,7 +151,7 @@ export async function saveViaje(viaje) {
   if (!firebaseReady) {
     const data = loadLocal();
     const i = data.viajes.findIndex((v) => v.id === id);
-    const row = { id, ...rest };
+    const row = { ...(i >= 0 ? data.viajes[i] : {}), id, ...rest, actualizado: new Date().toISOString() };
     if (i >= 0) data.viajes[i] = row;
     else data.viajes.push(row);
     saveLocal(data);
@@ -154,7 +188,7 @@ export async function saveElemento(viajeId, el) {
   if (!firebaseReady) {
     const list = localGetElementos(viajeId);
     const i = list.findIndex((x) => x.id === id);
-    if (i >= 0) list[i] = row;
+    if (i >= 0) list[i] = { ...list[i], ...row };
     else list.push(row);
     localSetElementos(viajeId, list);
     notify(viajeId);
@@ -184,20 +218,39 @@ export async function deleteElemento(viajeId, elementoId) {
   notify(viajeId);
 }
 
+// Agrupa escrituras y conserva los identificadores. Grandes importaciones se dividen en lotes.
 export async function saveElementosBatch(viajeId, elementos) {
-  for (const el of elementos) {
-    await saveElemento(viajeId, el);
+  const rows = elementos.map(el => normalizeElemento({ ...el, id: el.id || uuid(), actualizado: new Date().toISOString() }));
+  if (!firebaseReady) {
+    const mapa = new Map(localGetElementos(viajeId).map(el=>[el.id,el]));
+    for (const row of rows) mapa.set(row.id,{...mapa.get(row.id),...row});
+    localSetElementos(viajeId,[...mapa.values()]); notify(viajeId); return;
   }
+  const { doc, writeBatch } = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+  let guardados=0;
+  try {
+    for(let i=0;i<rows.length;i+=450) {
+      const lote=writeBatch(db), parte=rows.slice(i,i+450);
+      for(const row of parte) lote.set(doc(db,'viajes',viajeId,'elementos',row.id),row,{merge:true});
+      await lote.commit(); guardados+=parte.length;
+    }
+  } catch(e) { throw new Error('No se completó el guardado ('+guardados+' de '+rows.length+' elementos confirmados). Revisa antes de reintentar.',{cause:e}); }
+  notify(viajeId);
 }
-
 export async function crearViajeCompleto(viaje, elementos) {
   const id = viaje.id || uuid();
-  await saveViaje({ ...viaje, id });
-  if (!firebaseReady) localSetElementos(id, []);
-  for (const el of elementos) {
-    await saveElemento(id, { ...el, id: el.id || uuid() });
+  const rows=elementos.map(el=>normalizeElemento({...el,id:el.id||uuid(),actualizado:new Date().toISOString()}));
+  if (!firebaseReady) {
+    await saveViaje({...viaje,id}); await saveElementosBatch(id,rows); return id;
   }
-  return id;
+  const {doc,writeBatch}=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+  const {id: _id, ...rest}=JSON.parse(JSON.stringify(viaje));
+  const lote=writeBatch(db);
+  lote.set(doc(db,'viajes',id),{...rest,actualizado:new Date().toISOString()},{merge:true});
+  for(const row of rows.slice(0,449)) lote.set(doc(db,'viajes',id,'elementos',row.id),row,{merge:true});
+  await lote.commit();
+  if(rows.length>449) await saveElementosBatch(id,rows.slice(449));
+  notify(id); return id;
 }
 
 export function subscribeViaje(viajeId, cb) {
@@ -213,8 +266,8 @@ function notify(viajeId) {
 export async function subscribeViajeFirebase(viajeId, onChange) {
   const emitLocal = async () => {
     const v = await getViaje(viajeId);
-    const e = await getElementos(viajeId);
-    onChange(v, e);
+    const { elementos, jornadas } = separarElementos(await getRegistros(viajeId));
+    onChange(v, elementos, jornadas);
   };
   if (!firebaseReady) {
     await emitLocal();
@@ -225,13 +278,13 @@ export async function subscribeViajeFirebase(viajeId, onChange) {
   );
   let viaje = null;
   let elementos = [];
-  const emit = () => onChange(viaje, elementos);
+  const emit = () => { const separados = separarElementos(elementos); onChange(viaje, separados.elementos, separados.jornadas); };
   const u1 = onSnapshot(doc(db, 'viajes', viajeId), (s) => {
-    viaje = s.exists() ? { id: s.id, ...s.data() } : null;
+    viaje = s.exists() ? adaptarViaje({ ...s.data(), id: s.id }) : null;
     emit();
   });
   const u2 = onSnapshot(collection(db, 'viajes', viajeId, 'elementos'), (snap) => {
-    elementos = snap.docs.map((d) => normalizeElemento({ id: d.id, ...d.data() }));
+    elementos = snap.docs.map((d) => normalizeElemento({ ...d.data(), id: d.id }));
     emit();
   });
   return () => {
@@ -252,7 +305,7 @@ export async function migrateLocalToFirebase() {
   if (!firebaseReady) return;
   const data = loadLocal();
   for (const v of data.viajes) {
-    if (v.id === 'demo-oporto') continue;
+    if (['demo-oporto', 'demo-gomera', 'demo-palma'].includes(v.id)) continue;
     const els = localGetElementos(v.id);
     const existing = await getViaje(v.id);
     if (!existing) await crearViajeCompleto(v, els);

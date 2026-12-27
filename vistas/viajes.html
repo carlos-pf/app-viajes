@@ -1,34 +1,13 @@
 <div class="viajes pagina">
-  <header class="cabecera">
-    <button type="button" class="btn-icono" id="btnInicio" aria-label="Volver a la portada"></button>
-    <div class="cabecera-titulos">
-      <span class="sobretitulo">Nuestro cuaderno</span>
-      <h1>Viajes</h1>
-    </div>
-    <button type="button" class="btn-icono btn-icono--lleno" id="btnMas" aria-label="Nuevo viaje"></button>
+  <header class="viajes-cabecera">
+    <div><h1>Viajes</h1><p class="suave">Vuestros próximos destinos y los recuerdos de los ya vividos.</p></div>
+    <button type="button" class="btn" id="btnMas">Nuevo viaje</button>
   </header>
-
-  <section class="cifras" id="cifras"></section>
-
-  <a class="acceso-mapa" href="#/mapa" id="btnMapa">
-    <span class="acceso-mapa-globo"></span>
-    <span><strong>Nuestro mapamundi</strong><small>Viajados, planeados y por descubrir</small></span>
-  </a>
-
-  <section id="bloqueProximos">
-    <h2 class="seccion-titulo">Próximos</h2>
-    <div class="tarjetas-viaje" id="proximos"></div>
-  </section>
-
-  <section id="bloqueDeseos">
-    <h2 class="seccion-titulo">Por descubrir</h2>
-    <div class="fila-deseos" id="deseos"></div>
-  </section>
-
-  <section id="bloquePasados">
-    <h2 class="seccion-titulo">Ya vividos</h2>
-    <div class="rejilla-pasados" id="pasados"></div>
-  </section>
-
+  <p id="estadoLista" role="status">Cargando viajes…</p>
+  <section id="bloqueActuales" hidden><h2 class="seccion-titulo">En curso</h2><div class="tarjetas-viaje" id="actuales"></div></section>
+  <section id="bloqueProximos" hidden><h2 class="seccion-titulo">Próximos</h2><div class="tarjetas-viaje" id="proximos"></div></section>
+  <section id="bloqueDeseos" hidden><h2 class="seccion-titulo">En planificación</h2><div class="rejilla-pasados" id="deseos"></div></section>
+  <section id="bloquePasados" hidden><h2 class="seccion-titulo">Ya vividos</h2><div class="rejilla-pasados" id="pasados"></div></section>
+  <details id="bloqueCancelados" class="cancelados" hidden><summary>Viajes cancelados</summary><div class="rejilla-pasados" id="cancelados"></div></details>
   <div id="vacio"></div>
 </div>

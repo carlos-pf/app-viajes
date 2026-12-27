@@ -19,22 +19,23 @@ function descargar(nombre, contenido) {
 
 function estadoTexto(v) {
   const e = clasificarViaje(v);
-  if (e === 'deseo') return 'Por descubrir';
+  if (e === 'deseo') return 'En planificación';
+  if (e === 'cancelado') return 'Cancelado';
   if (e === 'actual') return 'De viaje ahora';
   if (e === 'pasado') return 'Viaje vivido';
   const d = diasPara(v.fechaInicio);
-  return d === 1 ? 'Empieza mañana' : `Faltan ${d} días`;
+  return d === 1 ? 'Empieza mañana' : d > 1 ? `Faltan ${d} días` : 'Próximo';
 }
 
 export async function montar(root, params, app) {
-  const [id, subInicial] = params;
-  const ctx = { ...app, viaje: null, elementos: [], filtros: {}, sub: SUBS.includes(subInicial) ? subInicial : 'resumen' };
+  const [rawId, subInicial, foco] = params; const id = decodeURIComponent(rawId || '');
+  const ctx = { ...app, viaje: null, elementos: [], jornadas: [], focoHoy: foco === 'hoy', filtros: {}, sub: SUBS.includes(subInicial) ? subInicial : 'resumen' };
   const cont = $('#contenido', root);
 
   $('#btnVolver', root).innerHTML = icono('atras');
   $('#btnVolver', root).onclick = () => app.ir('#/viajes');
   $('#btnMenu', root).innerHTML = icono('editar');
-  $('#btnMenu', root).onclick = () => menu(ctx);
+  $('#btnMenu', root).onclick = () => { if (ctx.viaje) menu(ctx); };
   $('#fab', root).innerHTML = icono('mas');
 
   const pintarHero = () => {
@@ -45,28 +46,26 @@ export async function montar(root, params, app) {
     $('#heroEstado', root).innerHTML = `${banderas(paisesDeViaje(v))} <span>${estadoTexto(v)}</span>`;
     $('#heroNombre', root).textContent = v.nombre;
     $('#heroFechas', root).textContent =
-      clasificarViaje(v) === 'deseo'
-        ? paisesDeViaje(v).map((p) => pais(p).nombre).join(' · ') || 'Sin fechas'
-        : `${rangoFechas(v.fechaInicio, v.fechaFin)} · ${diasEntre(v.fechaInicio, v.fechaFin).length} días`;
+      rangoFechas(v.fechaInicio, v.fechaFin)
+        ? `${rangoFechas(v.fechaInicio, v.fechaFin)}${v.confirmado===false?' · provisional':''}`
+        : [v.periodoAproximado,paisesDeViaje(v).map(p=>pais(p)?.nombre).filter(Boolean).join(' · ')].filter(Boolean).join(' · ') || 'Sin fechas';
   };
 
   ctx.pintar = async () => {
     if (!ctx.viaje) return;
-    const deseo = clasificarViaje(ctx.viaje) === 'deseo';
-    $$('#subpestanas button', root).forEach((b) => (b.hidden = deseo && !['resumen', 'ideas'].includes(b.dataset.sub)));
-    if (deseo && !['resumen', 'ideas'].includes(ctx.sub)) ctx.sub = 'resumen';
+    $$('#subpestanas button', root).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sub===ctx.sub)));
     pintarHero();
     $$('#subpestanas button', root).forEach((b) => b.classList.toggle('activa', b.dataset.sub === ctx.sub));
     const fab = $('#fab', root);
-    fab.hidden = ctx.sub === 'costes';
+    fab.hidden = ctx.sub === 'costes' || clasificarViaje(ctx.viaje)==='cancelado';
     fab.onclick = () => {
       const base = { ideas: { estado: 'idea' }, logistica: { tipo: 'transporte', estado: 'planificado', fecha: ctx.viaje.fechaInicio } };
-      hojaElemento(ctx, deseo ? { estado: 'idea' } : base[ctx.sub] || { estado: 'planificado', fecha: ctx.viaje.fechaInicio });
+      hojaElemento(ctx, base[ctx.sub] || { estado: ctx.viaje.fechaInicio ? 'planificado' : 'sin-asignar', fecha: ctx.viaje.fechaInicio });
     };
     modulos[ctx.sub] ||= await import(`./viaje-${ctx.sub}.js`);
     const scroll = window.scrollY;
     modulos[ctx.sub].pintar(cont, ctx);
-    window.scrollTo(0, scroll);
+    if (ctx.focoHoy && ctx.sub==='plan') { ctx.focoHoy=false; const hoy=cont.querySelector('.dia--hoy'); if (hoy) hoy.scrollIntoView({block:'start'}); else window.scrollTo(0,scroll); } else window.scrollTo(0, scroll);
   };
 
   $$('#subpestanas button', root).forEach(
@@ -80,10 +79,11 @@ export async function montar(root, params, app) {
       }),
   );
 
-  const cancelar = await app.datos.subscribeViajeFirebase(id, (v, els) => {
+  const cancelar = await app.datos.subscribeViajeFirebase(id, (v, els, jornadas) => {
     if (!v) return;
     ctx.viaje = v;
     ctx.elementos = els || [];
+    ctx.jornadas = jornadas || [];
     ctx.pintar();
   });
 

@@ -1,5 +1,6 @@
 // Formularios que se abren desde abajo (editar actividad, añadir al plan, viaje...).
 import { FRANJAS } from './config.js';
+import { tieneFechas, revisionDe, cambiosViaje, VERSION_ESQUEMA } from './modelo.js';
 import * as datos from './datos.js';
 import { diasEntre, formatoFecha, inferirEtapaId, normalizarFranja, uuid } from './calculos.js';
 import { opcionesPaises } from './paises.js';
@@ -18,6 +19,7 @@ const TIPOS = [
 const ESTADOS = [
   ['idea', 'Idea (sin fecha)'],
   ['planificado', 'En el plan'],
+  ['sin-asignar', 'Actividad sin asignar'],
   ['hecho', 'Hecho'],
   ['descartado', 'Descartado'],
 ];
@@ -84,11 +86,11 @@ export function hojaElemento(ctx, parcial = {}) {
         <label class="campo"><span>Estado</span><select name="estado">${opciones(ESTADOS, el.estado)}</select></label>
       </div>
       <div class="fila2">
-        <label class="campo"><span>País</span><select name="pais" required><option value="">Elige país</option>${opcionesPaises(el.pais)}</select></label>
+        <label class="campo"><span>País</span><select name="pais"><option value="">Elige país</option>${opcionesPaises(el.pais)}</select></label>
         <label class="campo"><span>Etapa</span><select name="etapaId">${opcionesEtapas(viaje, el.etapaId)}</select></label>
       </div>
       <div class="fila2">
-        <label class="campo"><span>Fecha</span><input type="date" name="fecha" value="${el.fecha || ''}" min="${viaje.fechaInicio}" max="${viaje.fechaFin}"></label>
+        <label class="campo"><span>Fecha</span><input type="date" name="fecha" value="${el.fecha || ''}" min="${viaje.fechaInicio || ''}" max="${viaje.fechaFin || ''}"></label>
         <label class="campo" data-solo="rango"><span>Hasta</span><input type="date" name="fechaFin" value="${el.fechaFin || ''}"></label>
       </div>
       <div class="fila2">
@@ -126,7 +128,7 @@ export function hojaElemento(ctx, parcial = {}) {
   form.tipo.onchange = actualizarRango;
   actualizarRango();
   form.etapaId.onchange = () => {
-    const et = viaje.etapas.find((e) => e.id === form.etapaId.value);
+    const et = (viaje.etapas || []).find((e) => e.id === form.etapaId.value);
     if (et?.pais) form.pais.value = et.pais;
   };
 
@@ -135,14 +137,10 @@ export function hojaElemento(ctx, parcial = {}) {
     const f = new FormData(form);
     const fecha = f.get('fecha') || null;
     let estado = f.get('estado');
-    if (estado !== 'idea' && estado !== 'descartado' && !fecha) {
-      aviso('Para meterlo en el plan elige una fecha (o déjalo como idea).');
-      return;
-    }
-    if (estado === 'idea' && !f.get('etapaId') && (viaje.etapas || []).length) {
-      aviso('Elige la etapa de la idea.');
-      return;
-    }
+    if (!f.get('titulo').trim()) return aviso('Escribe un nombre.');
+    if (estado === 'planificado' && !fecha) estado = 'sin-asignar';
+    if (estado === 'sin-asignar' && fecha) estado = 'planificado';
+    if (fecha && f.get('fechaFin') && f.get('fechaFin') < fecha) return aviso('La fecha final es anterior al inicio.');
     const costeReal = f.get('costeReal');
     const row = {
       ...el,
@@ -150,7 +148,7 @@ export function hojaElemento(ctx, parcial = {}) {
       tipo: f.get('tipo'),
       estado,
       pais: f.get('pais') || null,
-      etapaId: f.get('etapaId') || (fecha ? inferirEtapaId(viaje, fecha) : null),
+      etapaId: f.get('etapaId') || null,
       fecha,
       fechaFin: f.get('fechaFin') || null,
       franja: f.get('franja') ? normalizarFranja(f.get('franja')) : null,
@@ -167,9 +165,10 @@ export function hojaElemento(ctx, parcial = {}) {
       recomendadoPor: f.get('recomendadoPor').trim() || null,
       condicional: !!f.get('condicional'),
     };
-    await datos.saveElemento(viaje.id, row);
-    cerrarHoja();
-    aviso('Guardado');
+    try {
+      await datos.saveElemento(viaje.id, row);
+      cerrarHoja(); aviso('Guardado');
+    } catch (e) { aviso(e.message || 'No se ha podido guardar.'); }
   };
 
   $('#fBorrar', c)?.addEventListener('click', async () => {
@@ -186,6 +185,7 @@ export function hojaAnadirAlViaje(ctx, el) {
   const dias = diasEntre(viaje.fechaInicio, viaje.fechaFin);
   const etapa = (viaje.etapas || []).find((e) => e.id === el.etapaId);
   const enEtapa = (d) => !etapa?.fechaInicio || (d >= etapa.fechaInicio && d <= etapa.fechaFin);
+  if (!dias.length) return hojaElemento(ctx, { ...el, estado: 'sin-asignar', fecha:null });
   let dia = dias.find(enEtapa) || dias[0];
   let franja = el.franja || 'tarde';
 
@@ -285,111 +285,89 @@ const NOTAS = [
 ];
 export { NOTAS };
 
-/** Crear o editar un viaje. tipo: 'fechas' (con fechas) o 'deseo' (por descubrir, sin fechas). */
+/** Crear o editar un viaje; solo el nombre es obligatorio. */
 export function hojaViaje(viaje, { alGuardar, tipo } = {}) {
   const nuevo = !viaje;
-  const v = viaje || { etapas: [{}], notas: {}, viajeros: 2, moneda: 'EUR' };
-  let modo = tipo || (v.tipo === 'deseo' ? 'deseo' : 'fechas');
+  const v = viaje || { etapas: [], paises: [], notas: {}, viajeros: 2, moneda: 'EUR' };
+  const confirmado = typeof v.confirmado === 'boolean' ? v.confirmado : !!viaje && v.tipo !== 'deseo' && tieneFechas(v);
   const c = abrirHoja(`
     <h2 class="hoja-titulo">${nuevo ? 'Nuevo viaje' : 'Editar viaje'}</h2>
-    <div class="segmento segmento--ancho" id="tipoViaje">
-      <button type="button" data-tipo="fechas">Con fechas</button>
-      <button type="button" data-tipo="deseo">Por descubrir</button>
-    </div>
-    <p class="suave" id="ayudaTipo"></p>
     <form id="fViaje" class="form">
       <label class="campo"><span>Nombre</span><input name="nombre" required value="${esc(v.nombre || '')}" placeholder="Ej. Japón en primavera"></label>
-      <div class="fila2" data-solo-fechas>
-        <label class="campo"><span>Ida</span><input type="date" name="ini" value="${v.fechaInicio || ''}"></label>
-        <label class="campo"><span>Vuelta</span><input type="date" name="fin" value="${v.fechaFin || ''}"></label>
-      </div>
-      <div class="fila2" data-solo-fechas>
-        <label class="campo"><span>Viajeros</span><input type="number" min="1" name="viajeros" value="${v.viajeros || 2}"></label>
-        <label class="campo"><span>Moneda</span><input name="moneda" value="${esc(v.moneda || 'EUR')}" maxlength="3"></label>
-      </div>
-      <label class="campo"><span>Foto de portada <em>(opcional, enlace a una imagen)</em></span><input name="portadaUrl" value="${esc(v.portadaUrl || '')}" placeholder="https://..."></label>
-      <p class="etiqueta" id="tituloEtapas">Etapas</p>
-      <div id="etapas">${(v.etapas?.length ? v.etapas : [{ pais: v.paises?.[0] }]).map(filaEtapa).join('')}</div>
-      <button type="button" class="btn btn--fantasma btn--sm" id="addEtapa">${icono('mas')}Añadir</button>
-      ${
-        nuevo
-          ? ''
-          : `<p class="etiqueta">Notas prácticas</p>${NOTAS.map(
-              ([k, , t]) => `<label class="campo"><span>${t}</span><input name="n_${k}" value="${esc(v.notas?.[k] || '')}"></label>`,
-            ).join('')}`
-      }
+      <label class="campo"><span>Países (opcional)</span><select name="paises" multiple size="4">${opcionesPaises('')}</select><small>Selecciona uno o varios; también puedes añadirlos desde las etapas.</small></label>
+      <details class="form-detalles" ${!nuevo || tipo === 'fechas' ? 'open' : ''}>
+        <summary>Fechas y estado</summary>
+        <div class="fila2">
+          <label class="campo"><span>Ida</span><input type="date" name="ini" value="${esc(v.fechaInicio || '')}"></label>
+          <label class="campo"><span>Vuelta</span><input type="date" name="fin" value="${esc(v.fechaFin || '')}"></label>
+        </div>
+        <div class="fila2">
+          <label class="campo"><span>Periodo aproximado</span><input name="periodo" placeholder="Ej. verano de 2027" value="${esc(v.periodoAproximado || '')}"></label>
+          <label class="campo"><span>Duración estimada (días)</span><input type="number" min="1" max="3660" step="1" name="duracion" value="${v.duracionEstimada ?? ''}"></label>
+        </div>
+        <label class="check"><input type="checkbox" name="confirmado" ${confirmado ? 'checked' : ''}> Fechas confirmadas</label>
+        <label class="campo"><span>Estado</span><select name="estadoManual">${opciones([['','Automático'],['deseo','En planificación'],['proximo','Próximo'],['actual','En curso'],['pasado','Realizado'],['cancelado','Cancelado']], v.estadoManual || '')}</select></label>
+        <small>El estado automático solo avanza si confirmas las fechas. Puedes corregirlo manualmente.</small>
+      </details>
+      <details class="form-detalles" ${!nuevo ? 'open' : ''}>
+        <summary>Etapas y otros detalles</summary>
+        <div class="fila2">
+          <label class="campo"><span>Viajeros</span><input type="number" min="1" name="viajeros" value="${v.viajeros || 2}"></label>
+          <label class="campo"><span>Moneda</span><input name="moneda" value="${esc(v.moneda || 'EUR')}" maxlength="3"></label>
+        </div>
+        <label class="campo"><span>Foto de portada (enlace opcional)</span><input name="portadaUrl" value="${esc(v.portadaUrl || '')}" placeholder="https://..."></label>
+        <p class="etiqueta">Etapas (opcional)</p>
+        <div id="etapas">${(v.etapas || []).map(filaEtapa).join('')}</div>
+        <button type="button" class="btn btn--fantasma btn--sm" id="addEtapa">${icono('mas')}Añadir etapa</button>
+        ${nuevo ? '' : `<p class="etiqueta">Notas prácticas</p>${NOTAS.map(([k,,t]) => `<label class="campo"><span>${t}</span><input name="n_${k}" value="${esc(v.notas?.[k] || '')}"></label>`).join('')}`}
+      </details>
+      <p class="form-error" id="viajeError" role="alert" hidden></p>
       <div class="hoja-botones">
         <button type="button" class="btn btn--fantasma" data-cerrar>Cancelar</button>
         <button type="submit" class="btn">${nuevo ? 'Crear viaje' : 'Guardar'}</button>
       </div>
     </form>`);
-  const form = $('#fViaje', c);
-  const cont = $('#etapas', c);
-
-  const pintarModo = () => {
-    const deseo = modo === 'deseo';
-    $$('#tipoViaje button', c).forEach((b) => b.classList.toggle('sel', b.dataset.tipo === modo));
-    $$('[data-solo-fechas]', c).forEach((el) => (el.hidden = deseo));
-    $$('.etapa-fila .fila2', cont).forEach((el) => (el.hidden = deseo));
-    $('#tituloEtapas', c).textContent = deseo ? 'Países y lugares (nada es obligatorio)' : 'Etapas';
-    $('#ayudaTipo', c).textContent = deseo
-      ? 'Un viaje soñado: elegid el país y, si queréis, algún sitio. Se pintará en el mapa como "por descubrir". Cuando tengáis fechas, cambiadlo a "Con fechas".'
-      : 'Con fechas de ida y vuelta. El itinerario puede estar cerrado o por cerrar.';
-  };
-  $$('#tipoViaje button', c).forEach((b) => (b.onclick = () => ((modo = b.dataset.tipo), pintarModo())));
-  const enganchar = () =>
-    $$('[data-quitar]', cont).forEach((b) => (b.onclick = () => b.closest('.etapa-fila').remove()));
+  const form = $('#fViaje', c), cont = $('#etapas', c), error = $('#viajeError', c);
+  const mostrarError = msg => { error.hidden = false; error.textContent = msg; };
+  for (const opt of form.elements.paises.options) opt.selected = (v.paises || []).includes(opt.value);
+  const enganchar = () => $$('[data-quitar]', cont).forEach(b => b.onclick = () => b.closest('.etapa-fila').remove());
   enganchar();
-  pintarModo();
-  $('#addEtapa', c).onclick = () => {
-    cont.insertAdjacentHTML('beforeend', filaEtapa({}, cont.children.length));
-    enganchar();
-    pintarModo();
-  };
+  $('#addEtapa', c).onclick = () => { cont.insertAdjacentHTML('beforeend', filaEtapa({}, cont.children.length)); enganchar(); };
 
-  form.onsubmit = async (ev) => {
-    ev.preventDefault();
-    const f = new FormData(form);
-    const deseo = modo === 'deseo';
-    const fi = deseo ? '' : f.get('ini');
-    const ff = deseo ? '' : f.get('fin');
-    if (!deseo && (!fi || !ff)) return aviso('Poned las fechas de ida y vuelta (o elegid "Por descubrir").');
-    if (ff < fi) return aviso('La vuelta es antes que la ida.');
-    const filas = $$('.etapa-fila', cont).map((fila, i) => {
-      const old = (v.etapas || []).find((e) => e.id === fila.dataset.id);
-      return {
-        ...(old || {}),
-        id: old?.id || uuid(),
-        nombre: $('[name=nombre]', fila).value.trim(),
-        pais: $('[name=pais]', fila).value || null,
-        fechaInicio: deseo ? null : $('[name=ini]', fila).value || fi,
-        fechaFin: deseo ? null : $('[name=fin]', fila).value || ff,
-        color: old?.color || COLORES_ETAPA[i % COLORES_ETAPA.length],
-      };
+  form.onsubmit = async ev => {
+    ev.preventDefault(); error.hidden = true;
+    const f = new FormData(form), nombre = f.get('nombre').trim(), fi = f.get('ini') || null, ff = f.get('fin') || null;
+    if (!nombre) return mostrarError('El nombre es obligatorio.');
+    const moneda=(f.get('moneda') || 'EUR').trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(moneda)) return mostrarError('Usa un código de moneda de tres letras (ej. EUR).');
+    if (fi && ff && ff < fi) return mostrarError('La vuelta es antes que la ida.');
+    if (f.get('confirmado') && (!fi || !ff)) return mostrarError('Para confirmar las fechas, indica ida y vuelta.');
+    const filas = $$('.etapa-fila', cont).map((fila,i) => {
+      const old = v.etapas.find(e => e.id === fila.dataset.id);
+      return { ...(old || {}), id: old?.id || uuid(), nombre: $('[name=nombre]', fila).value.trim(),
+        pais: $('[name=pais]', fila).value || null, fechaInicio: $('[name=ini]', fila).value || null,
+        fechaFin: $('[name=fin]', fila).value || null, color: old?.color || COLORES_ETAPA[i % COLORES_ETAPA.length] };
     });
-    const etapas = filas.filter((e) => e.nombre);
-    if (!deseo && !etapas.length) return aviso('Añadid al menos una etapa.');
+    if (filas.some(e => e.fechaInicio && e.fechaFin && e.fechaFin < e.fechaInicio)) return mostrarError('Hay una etapa con fechas invertidas.');
+    if (filas.some(e => !e.nombre && (e.fechaInicio || e.fechaFin))) return mostrarError('Pon nombre a la etapa que tiene fechas.');
+    const etapas = filas.filter(e => e.nombre);
     const notas = { ...(v.notas || {}) };
-    if (!nuevo) for (const [k] of NOTAS) notas[k] = (f.get(`n_${k}`) || '').trim();
-    const row = {
-      ...v,
-      id: v.id || uuid(),
-      tipo: deseo ? 'deseo' : 'fechas',
-      nombre: f.get('nombre').trim(),
-      fechaInicio: fi,
-      fechaFin: ff,
-      viajeros: Number(f.get('viajeros')) || 2,
-      moneda: (f.get('moneda') || 'EUR').toUpperCase(),
-      portadaUrl: f.get('portadaUrl').trim() || null,
-      etapas,
-      paises: [...new Set(filas.map((e) => e.pais).filter(Boolean))],
-      notas,
-      notasDia: v.notasDia || {},
-    };
-    if (nuevo) await datos.crearViajeCompleto(row, []);
-    else await datos.saveViaje(row);
-    cerrarHoja();
-    aviso(nuevo ? 'Viaje creado' : 'Viaje actualizado');
-    alGuardar?.(row);
+    if (!nuevo) for (const [k] of NOTAS) notas[k] = (f.get('n_'+k) || '').trim();
+    const row = { ...v, id: v.id || uuid(), tipo: fi && ff ? 'fechas' : 'deseo', nombre,
+      fechaInicio: fi, fechaFin: ff, confirmado: !!f.get('confirmado'), estadoManual: f.get('estadoManual') || null,
+      periodoAproximado: f.get('periodo').trim() || null, duracionEstimada: Number(f.get('duracion')) || null,
+      viajeros: Number(f.get('viajeros')) || 2, moneda,
+      portadaUrl: f.get('portadaUrl').trim() || null, etapas,
+      paises: [...new Set([...f.getAll('paises'), ...filas.map(e=>e.pais)].filter(Boolean))], notas,
+      notasDia: v.notasDia || {} };
+    if (!nuevo && (fi !== v.fechaInicio || ff !== v.fechaFin) && !confirm('Cambiar las fechas no mueve las actividades o reservas existentes. ¿Mantener sus fechas y actualizar el viaje?')) return;
+    const boton = form.querySelector('[type=submit]'); boton.disabled = true;
+    try {
+      if (!nuevo && v.etapas.some(e => !etapas.some(n => n.id === e.id))) { const eliminadas = v.etapas.filter(e => !etapas.some(n => n.id === e.id)); const registros = [...await datos.getElementos(v.id), ...await datos.getJornadas(v.id)]; if (registros.some(e => eliminadas.some(et => e.etapaId === et.id || e.etapaIds?.includes(et.id)))) return mostrarError('Hay etapas con actividades o jornadas vinculadas. Reasígnalas antes de eliminarlas.'); }
+      if (nuevo) await datos.crearViajeCompleto({ ...row, versionEsquema: VERSION_ESQUEMA, versionContenido:1 }, []);
+      else await datos.actualizarViajeParcial(row.id, cambiosViaje(v, row), revisionDe(v));
+      cerrarHoja(); aviso(nuevo ? 'Viaje creado' : 'Viaje actualizado'); alGuardar?.(row);
+    } catch(e) { mostrarError(e.message || 'No se ha podido guardar.'); }
+    finally { boton.disabled = false; }
   };
 }

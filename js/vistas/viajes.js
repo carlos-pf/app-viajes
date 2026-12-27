@@ -1,152 +1,86 @@
 import { $, $$, esc, banderas, abrirHoja, cerrarHoja, aviso, estadoReserva } from '../ui.js';
 import { icono } from '../iconos.js';
 import { hojaViaje } from '../hojas.js';
-import {
-  clasificarViaje,
-  diasEntre,
-  diasPara,
-  rangoFechas,
-  paisesDeViaje,
-  totalesViaje,
-  formatoEuros,
-  formatoFecha,
-} from '../calculos.js';
+import { clasificarViaje,diasEntre,diasPara,rangoFechas,paisesDeViaje,totalesViaje,formatoEuros,formatoFecha } from '../calculos.js';
 
+// Solo imágenes http(s) y evitar interpolar sintaxis CSS en atributos de estilo.
+function portadaUrl(v) {
+  try { const u=new URL(v.portadaUrl); return ['https:','http:'].includes(u.protocol) ? u.href.replace(/['()]/g,c=>'%'+c.charCodeAt(0).toString(16)) : ''; } catch { return ''; }
+}
 export function portadaEstilo(v) {
-  return v.portadaUrl ? `background-image:url('${esc(v.portadaUrl)}')` : '';
+  const url=portadaUrl(v); return url ? `background-image:url('${esc(url)}')` : '';
 }
-
 export function portadaClase(v) {
-  let h = 0;
-  for (const ch of v.id || v.nombre || '') h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return v.portadaUrl ? 'portada portada--foto' : `portada portada--${(h % 5) + 1}`;
+  let h=0;
+  for (const ch of v.id || v.nombre || '') h=(h*31+ch.charCodeAt(0))>>>0;
+  return portadaUrl(v)?'portada portada--foto':`portada portada--${h%5+1}`;
 }
-
 export async function cargarEjemplo(ctx) {
-  const ya = await ctx.datos.getViaje('demo-gomera');
-  if (!ya) {
-    const demo = await fetch('js/demo-gomera.json').then((r) => r.json());
-    await ctx.datos.crearViajeCompleto(demo.viaje, demo.elementos);
-  }
-  aviso('Viaje de ejemplo cargado');
-  ctx.ir('#/viaje/demo-gomera/resumen');
+  try {
+    if (!await ctx.datos.getViaje('demo-gomera')) {
+      const r=await fetch('js/demo-gomera.json'); if (!r.ok) throw new Error('No se pudo cargar el ejemplo.');
+      const demo=await r.json(); await ctx.datos.crearViajeCompleto(demo.viaje,demo.elementos);
+    }
+    aviso('Viaje de ejemplo cargado'); ctx.ir('#/viaje/demo-gomera/resumen');
+  } catch(e) { aviso(e.message); }
 }
-
 function menuMas(ctx) {
-  const c = abrirHoja(`
-    <h2 class="hoja-titulo">Añadir un viaje</h2>
-    <div class="menu-opciones">
-      <button type="button" class="opcion" data-op="nuevo">${icono('calendario')}<span><strong>Viaje con fechas</strong><small>Itinerario cerrado o por cerrar</small></span></button>
-      <button type="button" class="opcion" data-op="deseo">${icono('globo')}<span><strong>Viaje por descubrir</strong><small>Un sueño: país y algún sitio, sin fechas</small></span></button>
-      <button type="button" class="opcion" data-op="importar">${icono('subir')}<span><strong>Importar</strong><small>Boceto de Copilot (JSON) o Excel antiguo</small></span></button>
-      <button type="button" class="opcion" data-op="ejemplo">${icono('estrella')}<span><strong>Viaje de ejemplo</strong><small>Fuerteventura y La Gomera</small></span></button>
-    </div>
-    <div class="hoja-botones"><button type="button" class="btn btn--fantasma" data-cerrar>Cerrar</button></div>`);
-  $$('[data-op]', c).forEach(
-    (b) =>
-      (b.onclick = () => {
-        const op = b.dataset.op;
-        if (op === 'nuevo' || op === 'deseo')
-          hojaViaje(null, { tipo: op === 'deseo' ? 'deseo' : 'fechas', alGuardar: (v) => ctx.ir(`#/viaje/${v.id}/resumen`) });
-        if (op === 'importar') (cerrarHoja(), ctx.ir('#/importar'));
-        if (op === 'ejemplo') (cerrarHoja(), cargarEjemplo(ctx));
-      }),
-  );
+  const c=abrirHoja(`<h2 class="hoja-titulo">Añadir un viaje</h2><div class="menu-opciones">
+    <button class="opcion" data-op="nuevo">${icono('mas')}<span><strong>Desde cero</strong><small>Con fechas o sin ellas</small></span></button>
+    <button class="opcion" data-op="importar">${icono('subir')}<span><strong>Importar</strong><small>Boceto JSON o Excel</small></span></button>
+    <button class="opcion" data-op="ejemplo">${icono('estrella')}<span><strong>Viaje de ejemplo</strong><small>Cargar el itinerario de ejemplo</small></span></button>
+    </div><div class="hoja-botones"><button class="btn btn--fantasma" data-cerrar>Cerrar</button></div>`);
+  $$('[data-op]',c).forEach(b=>b.onclick=()=>{
+    if(b.dataset.op==='nuevo') hojaViaje(null,{alGuardar:v=>ctx.ir(`#/viaje/${encodeURIComponent(v.id)}/resumen`)});
+    if(b.dataset.op==='importar'){cerrarHoja();ctx.ir('#/importar');}
+    if(b.dataset.op==='ejemplo'){cerrarHoja();cargarEjemplo(ctx);}
+  });
 }
-
+function fechas(v) {
+  const rango=rangoFechas(v.fechaInicio,v.fechaFin);
+  const duracion=v.duracionEstimada ? `${v.duracionEstimada} días estimados` : '';
+  return rango ? rango + (v.confirmado===false?' · provisional':'') : [v.periodoAproximado,duracion].filter(Boolean).join(' · ') || (v.fechaInicio ? formatoFecha(v.fechaInicio,{day:'numeric',month:'long',year:'numeric'})+' · vuelta por definir' : 'Sin fechas');
+}
+function href(v){return '#/viaje/'+encodeURIComponent(v.id)+'/resumen';}
+function portada(v, etiqueta='') {
+  return `<div class="${portadaClase(v)}" style="${portadaEstilo(v)}">${etiqueta?`<span class="pildora pildora--clara">${icono('reloj')}${esc(etiqueta)}</span>`:''}<span class="portada-banderas">${banderas(paisesDeViaje(v))}</span></div>`;
+}
 function tarjetaProxima(v, els) {
-  const estado = clasificarViaje(v);
-  const d = diasPara(v.fechaInicio);
-  const cuenta = estado === 'actual' ? 'De viaje ahora' : d === 1 ? 'Mañana' : `En ${d} días`;
-  const dias = diasEntre(v.fechaInicio, v.fechaFin).length;
-  const { total } = totalesViaje(els, v);
-  const pend = els.filter((e) => estadoReserva(e) === 'por-reservar' && e.estado !== 'idea' && e.estado !== 'descartado').length;
-  const ruta = (v.etapas || []).map((e) => esc(e.nombre)).join('<span class="ruta-sep">→</span>');
-  return `<a class="tarjeta-viaje" href="#/viaje/${v.id}/resumen">
-    <div class="${portadaClase(v)}" style="${portadaEstilo(v)}">
-      <span class="pildora pildora--clara">${icono('reloj')}${cuenta}</span>
-      <span class="portada-banderas">${banderas(paisesDeViaje(v))}</span>
-    </div>
-    <div class="tarjeta-cuerpo">
-      <h3>${esc(v.nombre)}</h3>
-      <p class="tarjeta-fechas">${icono('calendario')}${rangoFechas(v.fechaInicio, v.fechaFin)}</p>
-      ${ruta ? `<p class="tarjeta-ruta">${ruta}</p>` : ''}
-      <div class="chips">
-        <span class="chip">${icono('sol')}${dias} días</span>
-        <span class="chip">${icono('ruta')}${(v.etapas || []).length} etapas</span>
-        ${total ? `<span class="chip">${icono('cartera')}${formatoEuros(total, v.moneda)} pp</span>` : ''}
-        ${pend ? `<span class="chip chip--aviso">${icono('alerta')}${pend} por reservar</span>` : ''}
-      </div>
-    </div>
-  </a>`;
+  const estado=clasificarViaje(v), d=diasPara(v.fechaInicio), dias=diasEntre(v.fechaInicio,v.fechaFin).length;
+  const cuenta=estado==='actual'?'De viaje ahora':d===1?'Mañana':d>1?`En ${d} días`:'Próximo';
+  const total=els ? totalesViaje(els,v).total : 0;
+  const pend=els?.filter(e=>estadoReserva(e)==='por-reservar'&&e.estado!=='idea'&&e.estado!=='descartado').length||0;
+  const ruta=(v.etapas||[]).map(e=>esc(e.nombre)).join('<span class="ruta-sep">→</span>');
+  return `<a class="tarjeta-viaje" href="${href(v)}">${portada(v,cuenta)}<div class="tarjeta-cuerpo"><h3>${esc(v.nombre)}</h3><p class="tarjeta-fechas">${icono('calendario')}${esc(fechas(v))}</p>
+    ${ruta?`<p class="tarjeta-ruta">${ruta}</p>`:''}<div class="chips">${dias?`<span class="chip">${dias} días</span>`:''}${v.etapas?.length?`<span class="chip">${v.etapas.length} etapas</span>`:''}
+    ${total?`<span class="chip">${icono('cartera')}${esc(formatoEuros(total,v.moneda||'EUR'))} pp</span>`:''}${pend?`<span class="chip chip--aviso">${icono('alerta')}${pend} por reservar</span>`:''}</div></div></a>`;
 }
-
-function tarjetaPasada(v) {
-  return `<a class="tarjeta-pasada" href="#/viaje/${v.id}/resumen">
-    <div class="${portadaClase(v)}" style="${portadaEstilo(v)}"><span class="portada-banderas">${banderas(paisesDeViaje(v))}</span></div>
-    <div class="tarjeta-pasada-texto">
-      <strong>${esc(v.nombre)}</strong>
-      <small>${formatoFecha(v.fechaInicio, { month: 'long', year: 'numeric' })} · ${diasEntre(v.fechaInicio, v.fechaFin).length} días</small>
-    </div>
-  </a>`;
+function tarjetaCompacta(v) {
+  return `<a class="tarjeta-pasada" href="${href(v)}">${portada(v)}<div class="tarjeta-pasada-texto"><strong>${esc(v.nombre)}</strong><small>${esc(fechas(v))}</small></div></a>`;
 }
-
-function tarjetaDeseo(v) {
-  const lugares = (v.etapas || []).map((e) => esc(e.nombre)).join(' · ');
-  return `<a class="tarjeta-deseo" href="#/viaje/${v.id}/resumen">
-    <div class="${portadaClase(v)}" style="${portadaEstilo(v)}"><span class="portada-banderas">${banderas(paisesDeViaje(v))}</span></div>
-    <div class="tarjeta-pasada-texto">
-      <strong>${esc(v.nombre)}</strong>
-      <small>${lugares || 'Sin etapas todavía'}</small>
-    </div>
-  </a>`;
-}
-
-export async function montar(root, _params, ctx) {
-  $('#btnInicio', root).innerHTML = icono('arriba');
-  $('#btnInicio', root).onclick = () => ctx.ir('#/inicio');
-  $('#btnMas', root).innerHTML = icono('mas');
-  $('#btnMas', root).onclick = () => menuMas(ctx);
-
-  const viajes = await ctx.datos.listViajes();
-  $('#btnMapa .acceso-mapa-globo', root).innerHTML = icono('globo');
-  const proximos = viajes
-    .filter((v) => ['proximo', 'actual'].includes(clasificarViaje(v)))
-    .sort((a, b) => a.fechaInicio.localeCompare(b.fechaInicio));
-  const pasados = viajes.filter((v) => clasificarViaje(v) === 'pasado');
-  const deseos = viajes.filter((v) => clasificarViaje(v) === 'deseo');
-
-  const paises = new Set(viajes.filter((v) => clasificarViaje(v) !== 'deseo').flatMap(paisesDeViaje));
-  const diasViajados = pasados.reduce((s, v) => s + diasEntre(v.fechaInicio, v.fechaFin).length, 0);
-  $('#cifras', root).innerHTML = `
-    <div class="cifra"><strong>${viajes.length}</strong><span>viajes</span></div>
-    <div class="cifra"><strong>${paises.size}</strong><span>países</span></div>
-    <div class="cifra"><strong>${diasViajados}</strong><span>días viajados</span></div>`;
-
-  $('#bloqueDeseos', root).hidden = !deseos.length;
-  $('#deseos', root).innerHTML = deseos.map(tarjetaDeseo).join('');
-
-  if (!viajes.length) {
-    $('#btnMapa', root).hidden = true;
-    $('#bloqueProximos', root).hidden = true;
-    $('#bloquePasados', root).hidden = true;
-    $('#vacio', root).innerHTML = `<div class="vacio vacio--grande">
-      ${icono('maleta')}
-      <h2>Vuestro primer viaje os espera</h2>
-      <p>Creadlo desde cero, importad un boceto o probad con el de ejemplo.</p>
-      <button type="button" class="btn" id="vNuevo">${icono('mas')}Nuevo viaje</button>
-      <button type="button" class="btn btn--fantasma" id="vEjemplo">${icono('estrella')}Cargar viaje de ejemplo</button>
-    </div>`;
-    $('#vNuevo', root).onclick = () => menuMas(ctx);
-    $('#vEjemplo', root).onclick = () => cargarEjemplo(ctx);
-    return;
-  }
-
-  const elementos = Object.fromEntries(
-    await Promise.all(proximos.map(async (v) => [v.id, await ctx.datos.getElementos(v.id)])),
-  );
-  $('#bloqueProximos', root).hidden = !proximos.length;
-  $('#proximos', root).innerHTML = proximos.map((v) => tarjetaProxima(v, elementos[v.id])).join('');
-  $('#bloquePasados', root).hidden = !pasados.length;
-  $('#pasados', root).innerHTML = pasados.map(tarjetaPasada).join('');
+export async function montar(root,_params,ctx) {
+  const mas=$('#btnMas',root); mas.innerHTML=icono('mas')+'Nuevo viaje'; mas.onclick=()=>menuMas(ctx);
+  const estado=$('#estadoLista',root);
+  try {
+    const viajes=await ctx.datos.listViajes(); estado.hidden=true;
+    const grupos={actual:[],proximo:[],deseo:[],pasado:[],cancelado:[]};
+    viajes.forEach(v=>grupos[clasificarViaje(v)].push(v));
+    grupos.proximo.sort((a,b)=>String(a.fechaInicio||'9999').localeCompare(String(b.fechaInicio||'9999')));
+    const pintar=(id,grupo,fn)=>{ const bloque=$('#bloque'+id,root); bloque.hidden=!grupo.length; $('#'+id.toLowerCase(),root).innerHTML=grupo.map(fn).join(''); };
+    pintar('Actuales',grupos.actual,v=>tarjetaProxima(v,null));
+    pintar('Proximos',grupos.proximo,v=>tarjetaProxima(v,null));
+    pintar('Deseos',grupos.deseo,tarjetaCompacta);
+    pintar('Pasados',grupos.pasado,tarjetaCompacta);
+    pintar('Cancelados',grupos.cancelado,tarjetaCompacta);
+    // El detalle económico y de reservas es complementario; si falla, conservar las tarjetas.
+    const vivos=[...grupos.actual,...grupos.proximo];
+    const datos=Object.fromEntries(await Promise.all(vivos.map(async v=>[v.id,await ctx.datos.getElementos(v.id).catch(()=>null)])));
+    pintar('Actuales',grupos.actual,v=>tarjetaProxima(v,datos[v.id]));
+    pintar('Proximos',grupos.proximo,v=>tarjetaProxima(v,datos[v.id]));
+    if (!viajes.length) {
+      $('#vacio',root).innerHTML=`<div class="vacio vacio--grande">${icono('maleta')}<h2>Vuestro primer viaje os espera</h2><p>Creadlo desde cero o importad un boceto.</p><button class="btn" id="vNuevo">${icono('mas')} Nuevo viaje</button><button class="btn btn--fantasma" id="vEjemplo">Cargar viaje de ejemplo</button></div>`;
+      $('#vNuevo',root).onclick=()=>menuMas(ctx);
+      $('#vEjemplo',root)?.addEventListener('click',()=>cargarEjemplo(ctx));
+    }
+  } catch (e) {estado.hidden=false;estado.textContent='No se han podido cargar los viajes. Vuelve a abrir la pantalla para intentarlo de nuevo.';}
 }

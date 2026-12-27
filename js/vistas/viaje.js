@@ -9,7 +9,7 @@ import { exportarViajeJson, exportarCsv } from '../importar.js';
 import { portadaClase, portadaEstilo } from './viajes.js';
 import { pais } from '../paises.js';
 
-const SUBS = ['resumen', 'plan', 'logistica', 'ideas', 'costes'];
+const SUBS = ['resumen', 'plan', 'mapa', 'ideas', 'logistica', 'costes'];
 const modulos = {};
 
 function descargar(nombre, contenido) {
@@ -33,6 +33,7 @@ export async function montar(root, params, app) {
   const [rawId, subInicial, foco] = params; const id = decodeURIComponent(rawId || '');
   const ctx = { ...app, viaje: null, elementos: [], jornadas: [], logistica: [], focoHoy: foco === 'hoy', filtros: {}, sub: SUBS.includes(subInicial) ? subInicial : 'resumen' };
   const cont = $('#contenido', root);
+  let limpiarSub=null,generacion=0,activo=true;
 
   $('#btnVolver', root).innerHTML = icono('atras');
   $('#btnVolver', root).onclick = () => app.ir('#/viajes');
@@ -54,20 +55,23 @@ export async function montar(root, params, app) {
   };
 
   ctx.pintar = async () => {
-    if (!ctx.viaje) return;
-    $$('#subpestanas button', root).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sub===ctx.sub)));
+    if (!ctx.viaje||!activo) return;
+    const n=++generacion,sub=ctx.sub;
+    $('#subpestanas button', root).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sub===ctx.sub)));
     pintarHero();
     $$('#subpestanas button', root).forEach((b) => b.classList.toggle('activa', b.dataset.sub === ctx.sub));
     const fab = $('#fab', root);
-    fab.hidden = ctx.sub === 'costes' || clasificarViaje(ctx.viaje)==='cancelado';
+    fab.hidden = ['costes','mapa'].includes(ctx.sub) || clasificarViaje(ctx.viaje)==='cancelado';
     fab.onclick = () => {
       if(ctx.sub==='logistica')return hojaLogistica(ctx,{entidad:'reserva',tipo:'transporte'});
       const base = { ideas: { estado: 'idea' }, logistica: { tipo: 'transporte', estado: 'planificado', fecha: ctx.viaje.fechaInicio } };
       hojaElemento(ctx, base[ctx.sub] || { estado: ctx.viaje.fechaInicio ? 'planificado' : 'sin-asignar', fecha: ctx.viaje.fechaInicio });
     };
-    modulos[ctx.sub] ||= await import(`./viaje-${ctx.sub}.js`);
+    modulos[sub] ||= await import(`./viaje-${sub}.js`);
+    if(!activo||n!==generacion||ctx.sub!==sub)return;
+    limpiarSub?.();limpiarSub=null;
     const scroll = window.scrollY;
-    modulos[ctx.sub].pintar(cont, ctx);
+    limpiarSub=modulos[sub].pintar(cont, ctx)||null;
     if (ctx.focoHoy && ctx.sub==='plan') { ctx.focoHoy=false; const hoy=cont.querySelector('.dia--hoy'); if (hoy) hoy.scrollIntoView({block:'start'}); else window.scrollTo(0,scroll); } else window.scrollTo(0, scroll);
   };
 
@@ -95,7 +99,7 @@ export async function montar(root, params, app) {
     if (!ctx.viaje) cont.innerHTML = `<div class="vacio">${icono('alerta')}<p>No encontramos este viaje.</p></div>`;
   }, 4000);
 
-  return () => cancelar?.();
+  return () => {activo=false;generacion++;limpiarSub?.();cancelar?.();};
 }
 
 function menu(ctx) {

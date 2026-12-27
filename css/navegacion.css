@@ -102,3 +102,10 @@ a,button,input,select,textarea {touch-action:manipulation;}
 .mapa .globo {top:11.5rem;bottom:4.5rem;}
 .mapa .leyenda {max-width:calc(100% - 1rem);flex-wrap:wrap;justify-content:center;gap:.45rem;white-space:normal;}
 .con-navegacion .ficha .dia--hoy {scroll-margin-top:70px;}
+
+.mapa-viaje-globo {width:100%;height:clamp(280px,44vh,480px);position:relative;overflow:hidden;border:1px solid var(--linea);border-radius:var(--radio);background:var(--tarjeta);}
+.mapa-viaje-globo .vacio {padding:2rem 1rem;}
+.geo-lugar:focus {outline:2px solid var(--marca);outline-offset:3px;}
+.subpestanas {overflow-x:auto;scrollbar-width:thin;justify-content:flex-start;}
+.subpestanas button {flex:0 0 auto;}
+@media (min-width:860px){.con-navegacion .subpestanas{justify-content:center;}}

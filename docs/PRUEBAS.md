@@ -40,3 +40,6 @@ Verificaciones independientes en JavaScript: ocho comprobaciones lógicas/de alm
 
 ## Presupuesto (7.8)
 Nueve comprobaciones independientes JavaScript superadas: cero/desconocido, cobertura, unidades, duración opcional, costes cubiertos, balance y validación de propuesta IA. Sintaxis de siete módulos comprobada sin resolver imports. Se añaden dos pruebas Node; pendientes ejecución integral y validación de UI/Firebase por desconexión del entorno.
+
+## Mapas (7.9)
+Doce comprobaciones independientes JavaScript superadas: rangos, coordenadas opcionales y borrado, combinación de filtros, exclusiones, antimeridiano, enlaces y prioridad de países (clasificación simulada). Sintaxis de once módulos comprobada sin resolver imports. Se incorporan cuatro pruebas Node; pendientes ejecución de la suite y revisión del mapa en navegador/WebGL, adaptación móvil y fallos de red. No se ha publicado ni modificado Firebase.

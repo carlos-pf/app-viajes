@@ -1,3 +1,5 @@
+import {lugaresBiblioteca,enlaceLugar} from '../geo.js';
+import {montarPuntos} from '../mapa-visual.js';
 import {$,$$,esc,abrirHoja,cerrarHoja,aviso} from '../ui.js';
 import {pais,opcionesPaises} from '../paises.js';
 import {revisionDe} from '../modelo.js';
@@ -12,6 +14,7 @@ import {prepararRecomendacion,duplicadosBiblioteca,filtrarBiblioteca,urlSegura,v
    <label class="campo"><span>Nombre</span><input name="nombre" required maxlength="200" value="${esc(rec.nombre||'')}"></label>
    <div class="fila2"><label class="campo"><span>Categoría</span><select name="tipo">${opts(tipos,rec.tipo)}</select></label><label class="campo"><span>País (opcional)</span><select name="pais"><option value="">Sin país</option>${opcionesPaises(rec.pais)}</select></label></div>
    <label class="campo"><span>Destino o ciudad</span><input name="destino" value="${esc(rec.destino||'')}"></label><label class="campo"><span>Ubicación</span><input name="ubicacion" value="${esc(rec.ubicacion||'')}"></label>
+   <div class="fila2"><label class="campo"><span>Latitud (opcional)</span><input name="lat" type="number" step="any" min="-90" max="90" value="${esc(rec.lat??'')}"></label><label class="campo"><span>Longitud (opcional)</span><input name="lng" type="number" step="any" min="-180" max="180" value="${esc(rec.lng??rec.lon??'')}"></label></div>
    <label class="campo"><span>Descripción</span><textarea name="descripcion" rows="4">${esc(rec.descripcion||captura?.contenido||'')}</textarea></label>
    <label class="campo"><span>Fuente</span><input name="fuente" value="${esc(rec.fuente||'')}"></label><label class="campo"><span>Etiquetas (separadas por comas)</span><input name="etiquetas" value="${esc((rec.etiquetas||[]).join(', '))}"></label>
    <label class="campo"><span>Enlaces (nombre | URL, uno por línea)</span><textarea name="enlaces">${esc((rec.enlaces||[]).map(l=>l.etiqueta+' | '+l.url).join('\n'))}</textarea></label>
@@ -57,16 +60,22 @@ import {prepararRecomendacion,duplicadosBiblioteca,filtrarBiblioteca,urlSegura,v
    }catch(e){err.textContent=e.message;}
  }
  async function montar(root,_params,ctx){
-   let registros=[],vista='destinos';
+   let registros=[],vista='destinos',cancelarMapa=null,paisInicial=_params[0]||'';
    const lista=$('#bibLista',root),estado=$('#bibEstado',root),buscar=$('#bibBuscar',root),paises=$('#bibPais',root),tipo=$('#bibTipo',root);
    const pintar=()=>{
+     cancelarMapa?.();cancelarMapa=null;
      const archivo=vista==='archivo',entrada=vista==='entrada';
      const grupos=new Map(),seleccion=filtrarBiblioteca(registros,{busqueda:buscar.value,pais:paises.value,tipo:tipo.value,archivo});
      for(const r of seleccion){const k=[pais(r.pais)?.nombre||'Sin país',r.destino].filter(Boolean).join(' · ');if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(r);}
-     const tarjeta=r=>`<article class="bloque"><h3>${esc(r.nombre)}</h3><p class="suave">${esc([r.tipo,r.ubicacion,r.fuente].filter(Boolean).join(' · '))}</p>${r.descripcion?`<p>${esc(r.descripcion)}</p>`:''}<div class="chips">${(r.enlaces||[]).filter(l=>urlSegura(l.url)).map(l=>`<a class="chip-enlace" href="${esc(urlSegura(l.url))}" target="_blank" rel="noopener noreferrer">${esc(l.etiqueta||'Enlace')}</a>`).join('')}</div><div class="hoja-botones">${archivo?'':`<button data-in="${esc(r.id)}" class="btn btn--sm" type="button">Añadir al viaje</button><button data-edit="${esc(r.id)}" class="btn btn--fantasma btn--sm" type="button">Editar</button>`}<button data-archive="${esc(r.id)}" class="btn btn--fantasma btn--sm" type="button">${archivo?'Restaurar':'Archivar'}</button></div></article>`;
+     const tarjeta=r=>`<article class="bloque" data-lugar-bib="${esc(r.id)}" tabindex="-1"><h3>${esc(r.nombre)}</h3><p class="suave">${esc([r.tipo,r.ubicacion,r.fuente].filter(Boolean).join(' · '))}</p>${r.descripcion?`<p>${esc(r.descripcion)}</p>`:''}<div class="chips"><a class="chip-enlace" href="${esc(enlaceLugar(r,[r.destino,pais(r.pais)?.nombre].filter(Boolean).join(', ')))}" target="_blank" rel="noopener noreferrer">Abrir en Google Maps</a>${(r.enlaces||[]).filter(l=>urlSegura(l.url)).map(l=>`<a class="chip-enlace" href="${esc(urlSegura(l.url))}" target="_blank" rel="noopener noreferrer">${esc(l.etiqueta||'Enlace')}</a>`).join('')}</div><div class="hoja-botones">${archivo?'':`<button data-in="${esc(r.id)}" class="btn btn--sm" type="button">Añadir al viaje</button><button data-edit="${esc(r.id)}" class="btn btn--fantasma btn--sm" type="button">Editar</button>`}<button data-archive="${esc(r.id)}" class="btn btn--fantasma btn--sm" type="button">${archivo?'Restaurar':'Archivar'}</button></div></article>`;
      const capturas=registros.filter(r=>r.entidad==='captura'&&(archivo?r.estado==='archivado':r.estado!=='archivado'));
      lista.innerHTML=entrada||archivo?capturas.map(r=>`<article class="bloque"><p>${esc(r.contenido)}</p><div class="hoja-botones">${archivo?'':`<button class="btn btn--sm" data-convert="${esc(r.id)}" type="button">Crear recomendación</button><button class="btn btn--fantasma btn--sm" data-ia="${esc(r.id)}" type="button">Extraer con ChatGPT</button>`}<button class="btn btn--fantasma btn--sm" data-archive="${esc(r.id)}" type="button">${archivo?'Restaurar':'Archivar captura'}</button></div></article>`).join(''):'';
      if(!entrada)lista.innerHTML+=[...grupos].map(([k,rs])=>`<section class="bloque bloque--plano"><h2 class="bloque-titulo">${esc(k)}</h2>${rs.map(tarjeta).join('')}</section>`).join('');
+     if(vista==='mapa'){
+      const puntos=lugaresBiblioteca(seleccion);
+      lista.innerHTML='<section class="bloque"><div class="mapa-viaje-globo" id="bibMapa"></div><p class="suave">'+puntos.filter(x=>x.coordenadas).length+' con coordenadas · '+puntos.filter(x=>!x.coordenadas).length+' sin coordenadas</p></section>'+lista.innerHTML;
+      cancelarMapa=montarPuntos($('#bibMapa',lista),puntos,p=>{const el=$('[data-lugar-bib]',lista).find(x=>x.dataset.lugarBib===p.id);el?.scrollIntoView({block:'center',behavior:'smooth'});el?.focus({preventScroll:true});});
+     }
      if(!lista.innerHTML)lista.innerHTML='<p class="suave">No hay resultados en esta selección.</p>';
      const get=id=>registros.find(r=>r.id===id);
      $$('[data-in]',lista).forEach(b=>b.onclick=()=>hojaIncorporar(ctx,get(b.dataset.in)));
@@ -79,8 +88,8 @@ import {prepararRecomendacion,duplicadosBiblioteca,filtrarBiblioteca,urlSegura,v
    $$('[data-bib]',root).forEach(b=>b.onclick=()=>{vista=b.dataset.bib;$$('[data-bib]',root).forEach(x=>{x.classList.toggle('sel',x===b);x.setAttribute('aria-pressed',String(x===b));});pintar();});
    $('#bibNueva',root).onclick=()=>hojaRec(ctx,registros);$('#bibCapturar',root).onclick=()=>hojaCaptura(ctx);$('#bibImportar',root).onclick=()=>hojaImportar(ctx);
    ctx.datos.listViajes().then(vs=>$('#bibliotecaViajes',root).innerHTML=vs.map(v=>`<p><a href="#/viaje/${encodeURIComponent(v.id)}/ideas">${esc(v.nombre)}</a></p>`).join('')||'<p class="suave">Sin viajes todavía.</p>').catch(()=>$('#bibliotecaViajes',root).textContent='No se pudieron cargar los viajes.');
-   const cancelar=await ctx.datos.subscribeBiblioteca((rs,e)=>{if(e){estado.textContent='No se pudo cargar la biblioteca.';return;}registros=rs;estado.textContent='';const sel=paises.value;const ps=[...new Set(rs.map(r=>r.pais).filter(Boolean))].sort();paises.innerHTML='<option value="">Todos</option>'+opts(ps.map(p=>[p,pais(p)?.nombre||p]),sel);paises.value=ps.includes(sel)?sel:'';pintar();});
-   return cancelar;
+   const cancelar=await ctx.datos.subscribeBiblioteca((rs,e)=>{if(e){estado.textContent='No se pudo cargar la biblioteca.';return;}registros=rs;estado.textContent='';const sel=paisInicial||paises.value;paisInicial='';const ps=[...new Set(rs.map(r=>r.pais).filter(Boolean))].sort();paises.innerHTML='<option value="">Todos</option>'+opts(ps.map(p=>[p,pais(p)?.nombre||p]),sel);paises.value=ps.includes(sel)?sel:'';pintar();});
+   return ()=>{cancelarMapa?.();cancelar?.();};
  }
 
 export {montar};

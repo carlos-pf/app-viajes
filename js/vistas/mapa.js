@@ -1,30 +1,19 @@
 // Mapamundi 3D: países coloreados según vuestros viajes. Pulsar un país abre su ficha.
+import { cargarGlobo,cargarPaises } from '../mapa-visual.js';
 import { $, esc, abrirHoja } from '../ui.js';
 import { icono } from '../iconos.js';
 import { pais } from '../paises.js';
 import { clasificarViaje, paisesDeViaje, rangoFechas, formatoFecha, nochesEntre, diasEntre } from '../calculos.js';
 
-const LIBRERIA = 'https://cdn.jsdelivr.net/npm/globe.gl@2.33.1/dist/globe.gl.min.js';
-const PAISES_GEO = 'https://cdn.jsdelivr.net/gh/vasturiano/globe.gl@master/example/datasets/ne_110m_admin_0_countries.geojson';
 const ARREGLOS_ISO = { France: 'FR', Norway: 'NO' };
 
 const ESTADOS = {
   viajado: { color: '#7A9A5B', texto: 'Viajado' },
   planeado: { color: '#2E6F95', texto: 'Planeado' },
   deseo: { color: '#F2B84B', texto: 'Por descubrir' },
+  recomendado: {color:'#8B5C92',texto:'Con recomendaciones'},
 };
-const PRIORIDAD = ['viajado', 'planeado', 'deseo'];
-
-function cargarLibreria() {
-  if (window.Globe) return Promise.resolve();
-  return new Promise((ok, mal) => {
-    const s = document.createElement('script');
-    s.src = LIBRERIA;
-    s.onload = ok;
-    s.onerror = () => mal(new Error('No se pudo cargar el mapa (¿sin conexión?)'));
-    document.head.appendChild(s);
-  });
-}
+const PRIORIDAD = ['viajado', 'planeado', 'deseo','recomendado'];
 
 function estadoDeViaje(v) {
   const c = clasificarViaje(v);
@@ -32,17 +21,18 @@ function estadoDeViaje(v) {
 }
 
 /** { ES: { estado, viajes: [...] } } */
-function resumenPorPais(viajes) {
+export function resumenPorPais(viajes,recomendaciones=[]) {
   const out = {};
   for (const v of viajes) {
     if (clasificarViaje(v) === 'cancelado') continue;
     const est = estadoDeViaje(v);
     for (const p of paisesDeViaje(v)) {
-      out[p] ||= { estado: est, viajes: [] };
+      out[p] ||= { estado: est, viajes: [], recomendaciones:0 };
       out[p].viajes.push(v);
       if (PRIORIDAD.indexOf(est) < PRIORIDAD.indexOf(out[p].estado)) out[p].estado = est;
     }
   }
+  for(const r of recomendaciones){if(r.entidad!=='recomendacion'||r.estado==='archivado'||!r.pais)continue;out[r.pais]||={estado:'recomendado',viajes:[],recomendaciones:0};out[r.pais].recomendaciones++;}
   return out;
 }
 
@@ -53,8 +43,8 @@ function fichaPais(codigo, info, ctx) {
   );
   const c = abrirHoja(`
     <div class="ficha-pais">
-      <span class="ficha-pais-bandera">${p.bandera}</span>
-      <h2 class="hoja-titulo">${esc(p.nombre)}</h2>
+      <span class="ficha-pais-bandera">${p?.bandera||''}</span>
+      <h2 class="hoja-titulo">${esc(p?.nombre||codigo)}</h2>
       <span class="dist" style="background:${ESTADOS[info.estado].color}22;color:${ESTADOS[info.estado].color}">${ESTADOS[info.estado].texto}</span>
     </div>
     ${
@@ -69,16 +59,17 @@ function fichaPais(codigo, info, ctx) {
             .join('')}</div>`
         : ''
     }
+    ${info.recomendaciones?`<p><a class="btn btn--fantasma btn--sm" href="#/biblioteca/${encodeURIComponent(codigo)}">Ver ${info.recomendaciones} recomendaciones</a></p>`:''}
     <p class="etiqueta">Viajes</p>
     <div class="menu-opciones">${info.viajes
       .map(
-        (v) => `<a class="opcion" href="#/viaje/${v.id}/resumen">${icono(v.tipo === 'deseo' ? 'estrella' : 'maleta')}<span><strong>${esc(v.nombre)}</strong><small>${
+        (v) => `<a class="opcion" href="#/viaje/${encodeURIComponent(v.id)}/resumen">${icono(v.tipo === 'deseo' ? 'estrella' : 'maleta')}<span><strong>${esc(v.nombre)}</strong><small>${
           v.tipo === 'deseo' ? 'Viaje por descubrir' : rangoFechas(v.fechaInicio, v.fechaFin)
         }</small></span></a>`,
       )
       .join('')}</div>
     <div class="hoja-botones"><button type="button" class="btn btn--fantasma" data-cerrar>Cerrar</button></div>`);
-  c.querySelectorAll('a.opcion').forEach((a) => a.addEventListener('click', () => document.getElementById('hoja').close()));
+  c.querySelectorAll('a[href^="#/"]').forEach((a) => a.addEventListener('click', () => document.getElementById('hoja').close()));
 }
 
 export async function montar(root, _params, ctx) {
@@ -86,22 +77,27 @@ export async function montar(root, _params, ctx) {
   $('#btnVolver', root).onclick = () => ctx.ir('#/viajes');
 
   const viajes = await ctx.datos.listViajes();
+  let recomendaciones=[];
+  try{recomendaciones=await ctx.datos.listarBiblioteca();}catch{$('#paisesEstado',root).textContent='No se pudieron cargar las recomendaciones; se muestran los viajes.';}
   const activos=viajes.filter(v=>clasificarViaje(v)!=='cancelado');
   const vividos=activos.filter(v=>clasificarViaje(v)==='pasado');
   const visitados=new Set(vividos.flatMap(paisesDeViaje));
   $('#mapamundiCifras', root).innerHTML = `<div class="cifra"><strong>${activos.length}</strong><span>viajes</span></div><div class="cifra"><strong>${visitados.size}</strong><span>países visitados</span></div><div class="cifra"><strong>${vividos.reduce((n,v)=>n+diasEntre(v.fechaInicio,v.fechaFin).length,0)}</strong><span>días viajados</span></div>`;
-  const porPais = resumenPorPais(activos);
+  const porPais = resumenPorPais(activos,recomendaciones);
   const cuenta = (est) => Object.values(porPais).filter((x) => x.estado === est).length;
   $('#leyenda', root).innerHTML = PRIORIDAD.map(
     (k) => `<span class="leyenda-item"><i style="background:${ESTADOS[k].color}"></i>${ESTADOS[k].texto} <strong>${cuenta(k)}</strong></span>`,
   ).join('');
 
+  const lista=$('#paisesLista',root);
+  lista.innerHTML=Object.entries(porPais).sort(([a],[b])=>(pais(a)?.nombre||a).localeCompare(pais(b)?.nombre||b,'es')).map(([codigo,info])=>`<button type="button" class="mini" data-pais="${esc(codigo)}"><span class="mini-ico">${pais(codigo)?.bandera||'🌐'}</span><span class="mini-texto"><strong>${esc(pais(codigo)?.nombre||codigo)}</strong><small>${esc(ESTADOS[info.estado].texto)} · ${info.viajes.length} viajes · ${info.recomendaciones} recomendaciones</small></span></button>`).join('')||'<p class="suave">Aún no hay destinos.</p>';
+  lista.querySelectorAll('[data-pais]').forEach(b=>b.onclick=()=>fichaPais(b.dataset.pais,porPais[b.dataset.pais],ctx));
   const cont = $('#globo', root);
   let globo = null;
   const ajustar = () => globo?.width(cont.clientWidth).height(cont.clientHeight);
 
   try {
-    const [, geo] = await Promise.all([cargarLibreria(), fetch(PAISES_GEO).then((r) => r.json())]);
+    const [, geo] = await Promise.all([cargarGlobo(), cargarPaises()]);
     const iso = (f) => ARREGLOS_ISO[f.properties.ADMIN] || f.properties.ISO_A2;
     const color = (f) => (porPais[iso(f)] ? ESTADOS[porPais[iso(f)].estado].color : 'rgba(255,253,249,0.92)');
     cont.innerHTML = '';
@@ -133,7 +129,7 @@ export async function montar(root, _params, ctx) {
 
     const mar = globo.globeMaterial();
     mar.color?.set('#dcebf2');
-    globo.controls().autoRotate = true;
+    globo.controls().autoRotate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     globo.controls().autoRotateSpeed = 0.6;
     globo.pointOfView({ lat: 30, lng: -10, altitude: cont.clientWidth < 500 ? 3.2 : 2.6 });
     ajustar();

@@ -1,3 +1,4 @@
+import { enlaceLugar } from './geo.js';
 import { urlSegura } from './biblioteca.js';
 import { icono, iconoElemento, COLOR_TIPO } from './iconos.js';
 import { pais } from './paises.js';
@@ -58,8 +59,7 @@ export function urlMapa(el, viaje) {
   const mapa = (el.enlaces || []).find((l) => l.clase === 'mapa' && urlSegura(l.url));
   if (mapa) return urlSegura(mapa.url);
   const etapa = (viaje?.etapas || []).find((e) => e.id === el.etapaId);
-  const q = [el.ubicacion || el.titulo, etapa?.nombre].filter(Boolean).join(', ');
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+  return enlaceLugar(el,[etapa?.nombre,pais(el.pais||etapa?.pais)?.nombre].filter(Boolean).join(', '));
 }
 
 export function enlacesHtml(el, viaje, { conMapa = true } = {}) {

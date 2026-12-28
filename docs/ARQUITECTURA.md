@@ -40,3 +40,7 @@ Inicio, Viajes, Biblioteca y Mapamundi comparten barra lateral en escritorio y b
 
 ### Planificador (7.4)
 Las tres vistas General, Jornadas y Día comparten un conjunto de jornadas explícitas y días virtuales heredados. Las actividades enlazadas tienen precedencia sobre su fecha previa; las alternativas se excluyen del plan activo y del coste. Se bloquea el cambio de fecha de una jornada con compromisos fijos o actividades fechadas. La comprobación de conflictos es local y no garantiza ausencia de concurrencia; la UI no desplaza reservas automáticamente.
+
+### Ajustes de feedback: plan y edición
+
+El calendario y las jornadas se renderizan conjuntamente en orden cronológico con filtros compartidos. Las fechas desplazan al artículo enlazado y respetan la preferencia de movimiento; el plan conserva el modo viaje en la jornada actual. El menú Editar con ChatGPT unifica las entradas JSON de intercambio y de altas, usando los adaptadores ya existentes; se mantienen la revisión protegida por ámbito y la confirmación de altas. La descarga de datos está separada. No se cambian rutas de Firestore.

@@ -1,5 +1,5 @@
 import {verRegistro} from './editar-registro.js';
-// Tres vistas del mismo plan: distribución, jornadas y una jornada detallada.
+// Calendario y jornadas detalladas en una única página continua.
 import { elementosAgenda } from '../logistica.js';
 import {pintar as pintarModo} from './viaje-hoy.js';
 import { FRANJAS } from '../config.js';
@@ -9,6 +9,7 @@ import { hojaIntercambio } from './viaje-intercambio.js';
 import { hojaElemento, hojaHueco } from '../hojas.js';
 import { diasEntre, formatoFecha, etapasEnDia, alojamientoDeNoche, hoyIso, franjaDesdeHora, normalizarFranja, uuid } from '../calculos.js';
 import {revisionDe,mismaRevision} from '../modelo.js';
+import {movimientoReducido} from '../navegacion.js';
 import { actividadesJornada, conflictosJornada, perteneceJornada, jornadasPlan, sinAsignar, validarCambioJornada,sePuedeMover,MAX_MOVIMIENTO } from '../planificador.js';
 
 const ICONO_FRANJA={mañana:'sol',mediodía:'cubiertos',tarde:'camara',noche:'estrella'};
@@ -47,7 +48,7 @@ function editarJornada(ctx,j={},fechaInicial=null) {
       if(cambio && !confirm('Revisar cambios: orden '+(actual.orden+1)+' → '+(row.orden+1)+', fecha '+(actual.fecha||'sin fecha')+' → '+(row.fecha||'sin fecha')+'. No se desplazarán actividades fechadas ni se modificarán reservas. ¿Guardar?')) return;
       btn.disabled=true;
       await ctx.datos.saveJornada(viaje.id,row,anterior?revisionDe(anterior):null);
-      ctx.filtros.planDia='j:'+row.id;ctx.filtros.planVista='dia';cerrarHoja(); aviso('Día guardado');ctx.pintar?.();
+      ctx.filtros.planDia='j:'+row.id;ctx.planFoco='j:'+row.id;if(ctx.filtros.planEtapa&&!row.etapaIds.includes(ctx.filtros.planEtapa))ctx.filtros.planEtapa='';cerrarHoja(); aviso('Día guardado');ctx.pintar?.();
     } catch(e){error.textContent=e.message||'No se pudo guardar.';} finally {btn.disabled=false;}
   };
 }
@@ -74,10 +75,10 @@ function moverActividades(ctx,todas){
  pintar();
 }
 
-function dia(j,i,ctx) {
+const idDia=clave=>'plan-dia-'+encodeURIComponent(clave);
+function dia(j,i,ctx,agenda) {
   const {viaje,elementos,jornadas}=ctx;
   const etapas=viaje.etapas.filter(e=>j.etapaIds?.includes(e.id));
-  const agenda=elementosAgenda(elementos);
   const lista=actividadesJornada(agenda,j,jornadas);
   const conflictos=conflictosJornada(agenda,j,jornadas);
   const alternativas=elementos.filter(e=>e.estado==='alternativa'&&perteneceJornada(e,j,jornadas));
@@ -87,15 +88,16 @@ function dia(j,i,ctx) {
     return `<div class="franja"><div class="franja-etiqueta">${icono(ICONO_FRANJA[f]||'calendario')}<span>${f}</span></div>
       <div class="franja-items">${actividadHtml(items,viaje)}<button type="button" class="hueco" data-add="${esc(j.clave)}" data-franja="${esc(f==='Sin horario'?'':f)}">${icono('mas')}Añadir</button></div></div>`;
   }).join('');
-  return `<article class="dia ${j.fecha===hoyIso()?'dia--hoy':''}" style="--c:var(--atlantico)">
+  return `<article class="dia ${j.fecha===hoyIso()?'dia--hoy':''}" id="${idDia(j.clave)}" data-jornada="${esc(j.clave)}" tabindex="-1" aria-labelledby="${idDia(j.clave)}-titulo" style="--c:var(--atlantico)">
     <header class="dia-cabecera"><div class="dia-fecha"><span>Día</span><strong>${i+1}</strong></div><div class="dia-info">
-      <p class="dia-semana">${esc(fechaTexto(j))}</p><h3>${esc(j.nombre||viaje.notasDia?.[j.fecha]||nombreJornada(j,i))}</h3>
+      <p class="dia-semana">${esc(fechaTexto(j))}</p><h3 id="${idDia(j.clave)}-titulo">${esc(j.nombre||viaje.notasDia?.[j.fecha]||nombreJornada(j,i))}</h3>
       <p>${esc(etapas.map(e=>e.nombre).join(' → '))}</p>${aloj?`<span class="dist dist--aloj">${icono('cama')}${esc(aloj.titulo)}</span>`:''}
-      <button class="btn btn--fantasma btn--sm" type="button" data-edit-j="${esc(j.clave)}">${j.explicita?'Editar día':'Personalizar día'}</button>
-      ${j.explicita?`<button type="button" class="btn btn--fantasma btn--sm" data-ia-j="${esc(j.id)}">ChatGPT</button>`:''}
+      <div class="dia-acciones"><button class="btn btn--fantasma btn--sm" type="button" data-edit-j="${esc(j.clave)}">${j.explicita?'Editar día':'Personalizar día'}</button>
+      ${j.explicita?`<button type="button" class="btn btn--fantasma btn--sm" data-ia-j="${esc(j.id)}">ChatGPT</button>`:''}</div>
     </div></header>
     ${conflictos.length?`<div class="bloque" role="status"><strong>Posibles solapamientos</strong><ul>${conflictos.map(([a,b])=>`<li>${esc(a.titulo)} · ${esc(b.titulo)}</li>`).join('')}</ul></div>`:''}
     <div class="dia-cuerpo">${grupos}</div>
+    ${ctx.modo?.activo&&j.fecha===hoyIso()?'<details class="bloque" id="modoEnPlanDetalles"><summary>Durante el viaje · agenda y sin conexión</summary><div id="modoEnPlan"></div></details>':''}
     ${alternativas.length?`<section class="bloque"><h3>Alternativas (fuera del plan)</h3>${actividadHtml(alternativas,viaje)}</section>`:''}
   </article>`;
 }
@@ -118,39 +120,82 @@ function calendario(lista,todas,ctx,agenda){
   const colores=ctx.viaje.etapas.filter(e=>j.etapaIds?.includes(e.id)).map(e=>colorSeguro(e.color));
   const fondo=colores.length>1?'linear-gradient(90deg,'+colores.map((c,i)=>c+' '+i*100/colores.length+'% '+(i+1)*100/colores.length+'%').join(',')+')':colores[0]||'#e4e9e2';
   const n=actividadesJornada(agenda,j,ctx.jornadas).length;
-  return `<button type="button" class="cal-dia ${j.fecha===hoyIso()?'cal-hoy':''}" data-dia="${esc(j.clave)}" style="--etapa-color:${fondo};--etapa-base:${colores[0]||'#e4e9e2'}" aria-label="${esc(j.fecha?formatoFecha(j.fecha):nombreJornada(j,todas.indexOf(j)))} · ${n} actividades"><strong>${num}</strong>${n?`<small>${n} <span aria-hidden="true">·</span></small>`:''}<span class="cal-banda"></span></button>`;
+  return `<button type="button" class="cal-dia ${j.fecha===hoyIso()?'cal-hoy':''}" data-dia="${esc(j.clave)}" aria-controls="${idDia(j.clave)}" ${ctx.filtros.planDia===j.clave?'aria-current="true"':''} style="--etapa-color:${fondo};--etapa-base:${colores[0]||'#e4e9e2'}" aria-label="${esc(j.fecha?formatoFecha(j.fecha):nombreJornada(j,todas.indexOf(j)))} · ${n} actividades"><strong>${num}</strong>${n?`<small>${n} <span aria-hidden="true">·</span></small>`:''}<span class="cal-banda"></span></button>`;
  };
  return [...meses].map(([mes,js])=>{
   const [y,m]=mes.split('-').map(Number),inicio=(new Date(y,m-1,1).getDay()+6)%7,total=new Date(y,m,0).getDate(),porDia=new Map(js.map(j=>[Number(j.fecha.slice(-2)),j]));
   return `<section class="bloque cal-mes"><h3>${esc(formatoFecha(mes+'-01',{month:'long',year:'numeric'}))}</h3><div class="cal-grid">${['L','M','X','J','V','S','D'].map(d=>`<span class="cal-semana">${d}</span>`).join('')}${Array.from({length:inicio},()=>'<span></span>').join('')}${Array.from({length:total},(_,i)=>porDia.has(i+1)?boton(porDia.get(i+1),i+1):`<span class="cal-fuera">${i+1}</span>`).join('')}</div></section>`;
  }).join('')+(relativas.length?`<section class="bloque cal-mes"><h3>Días sin fecha</h3><div class="cal-grid">${relativas.map(j=>boton(j,todas.indexOf(j)+1)).join('')}</div></section>`:'');
 }
+/** Las fechas apuntan a elementos existentes, sin reconstruir el calendario ni el detalle. */
+export function irADia(cont,clave,behavior='smooth',enfocar=true){
+  if(!clave)return false;
+  const destino=$$('[data-jornada]',cont).find(d=>d.dataset.jornada===clave);
+  if(!destino)return false;
+  if(enfocar)destino.focus({preventScroll:true});
+  destino.scrollIntoView({block:'start',behavior});
+  return true;
+}
+
 export function pintar(cont,ctx) {
   const {viaje,jornadas,elementos}=ctx,agenda=elementosAgenda(elementos);
   const todas=diasDelPlan(viaje,jornadas,agenda);
+  const hoy=todas.find(j=>j.fecha===hoyIso());
+  const modoAbierto=$('#modoEnPlanDetalles',cont)?.open;
+  ctx.diaHoyPlan=hoy?.clave||null;
+  if(ctx.focoHoy&&hoy){ctx.filtros.planEtapa='';ctx.filtros.planDia=hoy.clave;}
   const sel=ctx.filtros.planEtapa||'',lista=todas.filter(j=>!sel||j.etapaIds?.includes(sel));
-  let vista=ctx.filtros.planVista==='dia'?'dia':'general';
-  if(ctx.focoHoy){const hoy=todas.find(j=>j.fecha===hoyIso());if(hoy){ctx.filtros.planDia=hoy.clave;vista='dia';ctx.filtros.planVista=vista;}}
-  const elegida=lista.find(j=>j.clave===ctx.filtros.planDia)||lista[0];
-  ctx.planSeleccion=vista==='dia'&&elegida&&!elegida.relativo?elegida:null;
+  const elegida=lista.find(j=>j.clave===ctx.filtros.planDia);
+  ctx.planSeleccion=elegida&&!elegida.relativo?elegida:null;
   const pendientes=sinAsignar(elementos,jornadas),otras=elementos.filter(e=>e.estado==='alternativa'&&!todas.some(j=>perteneceJornada(e,j,jornadas)));
-  const idx=lista.indexOf(elegida);
   cont.innerHTML=`
-    <div class="segmento" aria-label="Vista del plan">${[['general','Plan general'],['dia','Día a día']].map(([k,t])=>`<button type="button" data-vista="${k}" class="${vista===k?'sel':''}" aria-pressed="${vista===k}">${t}</button>`).join('')}</div>
-    <div class="chips-filtro plan-etapas"><button type="button" class="chip-filtro ${!sel?'sel':''}" data-etapa="">Todas</button>${viaje.etapas.map(e=>`<button type="button" class="chip-filtro ${sel===e.id?'sel':''}" data-etapa="${esc(e.id)}"><span class="punto-color" style="background:${colorSeguro(e.color)}"></span>${esc(e.nombre)}</button>`).join('')}</div>
-    ${vista==='general'?calendario(lista,todas,ctx,agenda):''}
-    ${vista==='dia'&&elegida?`<div class="dia-selector"><button type="button" class="btn-icono" data-dia="${esc(lista[idx-1]?.clave||'')}" ${idx<=0?'disabled':''} aria-label="Día anterior">${icono('atras')}</button><label class="campo"><span class="sr-only">Seleccionar día</span><select id="diaElegido">${lista.map(j=>`<option value="${esc(j.clave)}" ${j===elegida?'selected':''}>${esc(nombreJornada(j,todas.indexOf(j)))} · ${esc(fechaTexto(j))}</option>`).join('')}</select></label><button type="button" class="btn-icono" data-dia="${esc(lista[idx+1]?.clave||'')}" ${idx===lista.length-1?'disabled':''} aria-label="Día siguiente">${icono('adelante')}</button></div><div class="dias">${dia(elegida,todas.indexOf(elegida),ctx)}</div>${ctx.modo?.activo&&elegida.fecha===hoyIso()?'<details class="bloque"><summary>Durante el viaje · agenda y sin conexión</summary><div id="modoEnPlan"></div></details>':''}`:''}
+    <div class="chips-filtro plan-etapas" aria-label="Filtrar por etapa"><button type="button" class="chip-filtro ${!sel?'sel':''}" data-etapa="" aria-pressed="${!sel}">Todas</button>${viaje.etapas.map(e=>`<button type="button" class="chip-filtro ${sel===e.id?'sel':''}" data-etapa="${esc(e.id)}" aria-pressed="${sel===e.id}"><span class="punto-color" style="background:${colorSeguro(e.color)}"></span>${esc(e.nombre)}</button>`).join('')}</div>
+    ${calendario(lista,todas,ctx,agenda)}
     ${!lista.length?'<p class="suave">No hay días en esta selección. Puedes añadir un día sin fecha.</p>':''}
-    <div class="plan-acciones"><button type="button" class="btn btn--fantasma btn--sm" id="nuevaJornada">${icono('mas')}Añadir día</button><button type="button" class="btn btn--fantasma btn--sm" id="moverActividades">${icono('ruta')}Mover actividades</button></div>
-    <details class="bloque" ${!lista.length?'open':''}><summary>Actividades sin asignar (${pendientes.length})</summary>${actividadHtml(pendientes,viaje)||'<p class="suave">No hay actividades pendientes.</p>'}<button type="button" class="btn btn--fantasma btn--sm" id="crearSinAsignar">${icono('mas')}Añadir actividad</button>${otras.length?`<h3>Alternativas sin día</h3>${actividadHtml(otras,viaje)}`:''}</details>`;
-  let limpiarAnimacion=null;const repintar=()=>{limpiarAnimacion?.();limpiarAnimacion=pintar(cont,ctx);};
+    <div class="plan-acciones"><button type="button" class="btn btn--fantasma btn--sm" id="nuevaJornada">${icono('mas')}Añadir día</button><button type="button" class="btn btn--fantasma btn--sm" id="moverActividades">${icono('ruta')}Mover actividades</button><button type="button" class="btn btn--fantasma btn--sm" id="irSinAsignar">Sin asignar (${pendientes.length})</button></div>
+    ${lista.length?`<div class="dias plan-dias">${lista.map(j=>dia(j,todas.indexOf(j),ctx,agenda)).join('')}</div>`:''}
+    <details class="bloque" id="sinAsignarPlan" ${!lista.length?'open':''}><summary>Actividades sin asignar (${pendientes.length})</summary>${actividadHtml(pendientes,viaje)||'<p class="suave">No hay actividades pendientes.</p>'}<button type="button" class="btn btn--fantasma btn--sm" id="crearSinAsignar">${icono('mas')}Añadir actividad</button>${otras.length?`<h3>Alternativas sin día</h3>${actividadHtml(otras,viaje)}`:''}</details>`;
+  let obs=null,frame=0;
+  const botones=$$('[data-dia]',cont),articulos=$$('[data-jornada]',cont);
+  const porClave=new Map(lista.map(j=>[j.clave,j])),botonPorClave=new Map(botones.map(b=>[b.dataset.dia,b]));
+  let marcada=elegida?.clave||null;
+  const seleccionar=j=>{
+    const clave=j?.clave||null;
+    ctx.filtros.planDia=clave;
+    ctx.planSeleccion=j&&!j.relativo?j:null;
+    if(marcada!==clave){
+      botonPorClave.get(marcada)?.removeAttribute('aria-current');
+      botonPorClave.get(clave)?.setAttribute('aria-current','true');
+      marcada=clave;
+    }
+  };
+  const navegar=(clave,behavior=movimientoReducido()?'auto':'smooth')=>{
+    const j=porClave.get(clave);
+    if(!j)return false;
+    seleccionar(j);return irADia(cont,clave,behavior);
+  };
+  ctx.irDiaPlan=navegar;
+  // El FAB usa la jornada que está visible al desplazarse, no una selección antigua.
+  const detectarDia=()=>{
+    frame=0;const top=100;
+    // Las jornadas están ordenadas verticalmente: localizar por búsqueda binaria.
+    let a=0,b=articulos.length;
+    while(a<b){const m=(a+b)>>1;if(articulos[m].getBoundingClientRect().bottom<=top)a=m+1;else b=m;}
+    const articulo=articulos[a];
+    seleccionar(articulo&&articulo.getBoundingClientRect().top<=top?porClave.get(articulo.dataset.jornada):null);
+  };
+  const alScroll=()=>{if(!frame)frame=requestAnimationFrame(detectarDia);};
+  if(typeof window!=='undefined'&&typeof window.addEventListener==='function'){
+    window.addEventListener('scroll',alScroll,{passive:true});
+    alScroll();
+  }
+  const limpiar=()=>{obs?.disconnect();if(typeof window!=='undefined'){window.removeEventListener('scroll',alScroll);if(frame)cancelAnimationFrame(frame);}if(ctx.irDiaPlan===navegar)ctx.irDiaPlan=null;};
+  $('#irSinAsignar',cont).onclick=()=>{const d=$('#sinAsignarPlan',cont);d.open=true;d.scrollIntoView({block:'start',behavior:movimientoReducido()?'auto':'smooth'});};
   $('#crearSinAsignar',cont).onclick=()=>hojaElemento(ctx,{estado:'sin-asignar'});
   $('#nuevaJornada',cont).onclick=()=>editarJornada(ctx);
   $('#moverActividades',cont).onclick=()=>moverActividades(ctx,todas.filter(j=>!j.relativo));
-  $$('[data-vista]',cont).forEach(b=>b.onclick=()=>{ctx.filtros.planVista=b.dataset.vista;repintar();});
-  $$('[data-etapa]',cont).forEach(b=>b.onclick=()=>{ctx.filtros.planEtapa=b.dataset.etapa;repintar();});
-  $$('[data-dia]',cont).forEach(b=>b.onclick=()=>{if(!b.dataset.dia)return;ctx.filtros.planVista='dia';ctx.filtros.planDia=b.dataset.dia;repintar();});
-  const selector=$('#diaElegido',cont);if(selector)selector.onchange=()=>{ctx.filtros.planDia=selector.value;repintar();};
+  $$('[data-etapa]',cont).forEach(b=>b.onclick=()=>{ctx.filtros.planEtapa=b.dataset.etapa;ctx.filtros.planDia=null;ctx.pintar?.();});
+  botones.forEach(b=>b.onclick=()=>navegar(b.dataset.dia));
   $$('[data-ia-j]',cont).forEach(b=>b.onclick=()=>hojaIntercambio(ctx,{tipo:'jornada',id:b.dataset.iaJ}));
   $$('[data-edit-j]',cont).forEach(b=>b.onclick=()=>{const j=todas.find(x=>x.clave===b.dataset.editJ);editarJornada(ctx,j.explicita?j:{etapaIds:j.etapaIds,orden:j.orden},j.fecha);});
   $$('[data-add]',cont).forEach(b=>b.onclick=()=>{
@@ -164,9 +209,10 @@ export function pintar(cont,ctx) {
     $$('[data-add-existente]',c).forEach(x=>x.onclick=()=>{const e=elementos.find(y=>y.id===x.dataset.addExistente);cerrarHoja();hojaElemento(ctx,{...e,...base,etapaId:e.etapaId||base.etapaId});});
   });
   $$('.act',cont).forEach(card=>{const b=$('[data-accion="ver"]',card);if(b)b.onclick=()=>verRegistro(ctx,agenda.find(x=>x.id===card.dataset.id)||elementos.find(x=>x.id===card.dataset.id));});
-  const modo=$('#modoEnPlan',cont);if(modo)pintarModo(modo,ctx);
+  const modo=$('#modoEnPlan',cont);if(modo){if(modoAbierto)$('#modoEnPlanDetalles',cont).open=true;pintarModo(modo,ctx);}
   if(typeof IntersectionObserver==='function'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&document.documentElement.dataset.movimiento!=='reducido'){
-    const obs=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('act-aparece');obs.unobserve(e.target);}}),{threshold:.12});
-    $$('.dia .act',cont).forEach(e=>obs.observe(e));limpiarAnimacion=()=>obs.disconnect();return ()=>obs.disconnect();
+    obs=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('act-aparece');obs.unobserve(e.target);}}),{threshold:.12});
+    $$('.dia .act',cont).forEach(e=>obs.observe(e));
   }
+  return limpiar;
 }

@@ -28,7 +28,7 @@ function pintar(cont,ctx){
  <section class="bloque bloque--plano"><h2 class="bloque-titulo">Reservas de hoy</h2>${reservas.length?reservas.map(e=>tarjeta(e)).join(''):'<p class="suave">No hay reservas asignadas a hoy.</p>'}</section>
  <section class="bloque bloque--plano"><h2 class="bloque-titulo">Alternativas</h2>${alternativas.length?alternativas.map(e=>`<div>${tarjeta(e)}<button class="btn btn--fantasma btn--sm" type="button" data-alt="${esc(e.id)}">Revisar alternativa</button></div>`).join(''):'<p class="suave">No hay alternativas disponibles para hoy.</p>'}</section>`;
  $('#copiaEsencial',cont).onclick=()=>descargar(ctx);
- $$('[data-subir]',cont).forEach(b=>b.onclick=()=>{ctx.filtros.planVista='general';ctx.focoHoy=false;ctx.cambiarSub(b.dataset.subir);});
+ $$('[data-subir]',cont).forEach(b=>b.onclick=()=>{ctx.focoHoy=false;ctx.volverCalendario=true;ctx.cambiarSub(b.dataset.subir);});
  $$('[data-alt]',cont).forEach(b=>b.onclick=()=>hojaElemento(ctx,el(b.dataset.alt)));
  $$('[data-hecho]',cont).forEach(b=>b.onclick=()=>{try{const id=b.dataset.hecho,hechos=ctx.modo.hechos.includes(id)?ctx.modo.hechos.filter(x=>x!==id):[...ctx.modo.hechos,id];ctx.guardarModo({...ctx.modo,hechos});ctx.pintar();}catch(e){aviso(e.message);}});
  $$('[data-valor]',cont).forEach(b=>b.onchange=async()=>{const e=el(b.dataset.valor),anterior=e?.valoracion||'';if(!e)return;const valor=b.value||null;b.disabled=true;try{await ctx.datos.actualizarValoracion(ctx.viaje.id,e.id,valor,revisionDe(e));aviso('Valoración guardada');}catch(err){b.value=anterior;aviso(err.message||'No se ha podido guardar. Inténtalo con conexión.');}finally{b.disabled=false;}});

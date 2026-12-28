@@ -1,10 +1,24 @@
 import {$,$$,esc,abrirHoja,cerrarHoja,aviso} from '../ui.js';
-import {extraerJsonDeTexto} from '../importar.js';
+import {extraerJsonDeTexto,validarBoceto,convertirGomeraJson,prepararAltasBoceto} from '../importar.js';
+import {FORMATO} from '../intercambio.js';
+import {revisionDe,mismaRevision} from '../modelo.js';
 
 function descargar(nombre,obj){
   const u=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));
   const a=document.createElement('a');a.href=u;a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
 }
+/** Identificar el formato antes de cualquier operación: los ámbitos parciales nunca importan bocetos. */
+export function interpretarRespuestaIA(texto,ambito){
+  if(texto.length>1000000)throw Error('Texto demasiado largo.');
+  const raw=extraerJsonDeTexto(texto);
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Formato no reconocido.');
+  if(raw.formato===FORMATO)return {tipo:'cambios',raw};
+  if(ambito.tipo!=='viaje')throw Error('Para añadir un boceto, abre Editar con ChatGPT en el viaje completo.');
+  if(raw.formato==='boceto-viaje'||(!raw.formato&&raw.viaje&&Array.isArray(raw.elementos)))return {tipo:'boceto',previa:validarBoceto(raw)};
+  if(!raw.formato&&raw.viaje&&Array.isArray(raw.items))return {tipo:'boceto',previa:convertirGomeraJson(raw)};
+  throw Error('Formato no reconocido. Usa una propuesta de cambios o un boceto de viaje.');
+}
+
 export function hojaIntercambio(ctx,ambitoInicial={tipo:'viaje',id:ctx.viaje.id}){
   const {viaje,elementos=[],jornadas=[],datos}=ctx;
   const opciones=[{tipo:'viaje',id:viaje.id,nombre:'Viaje completo'},
@@ -15,16 +29,18 @@ export function hojaIntercambio(ctx,ambitoInicial={tipo:'viaje',id:ctx.viaje.id}
   if(!alcance)return aviso('El registro no está disponible.');
   const ambito={tipo:alcance.tipo,id:alcance.id};
   const c=abrirHoja(`
-    <h2 class="hoja-titulo">Intercambiar con ChatGPT</h2>
+    <h2 class="hoja-titulo">Editar con ChatGPT</h2>
     <section class="bloque">
       <h3>1. Exportar contexto</h3>
       <p class="suave">Contexto: <strong>${esc(alcance.nombre)}</strong></p>
       <label class="check"><input type="checkbox" id="detalle"> Incluir descripciones y ubicaciones (pueden contener información privada)</label>
       <p class="suave">El archivo incluye títulos, fechas y estructura del ámbito. No incluye notas privadas, localizadores, documentos, enlaces ni datos de pago. Revisa antes de compartirlo.</p>
       <button class="btn" type="button" id="exportarIA">Preparar archivo</button><div id="exportacionIA"></div>
+      ${ambito.tipo==='viaje'?'<p class="suave">Si solo quieres incorporar ideas nuevas, puedes pedir a ChatGPT un boceto sin exportar tus datos.</p><button class="btn btn--fantasma btn--sm" type="button" id="instruccionesIdeas">Copiar instrucciones para añadir ideas</button>':''}
     </section>
     <section class="bloque">
       <h3>2. Importar propuesta</h3>
+      <p class="suave">${ambito.tipo==='viaje'?'Pega o adjunta una propuesta de cambios o un boceto con nuevas ideas. Detectaremos el formato y podrás revisar antes de guardar.':'Pega o adjunta la respuesta de ChatGPT para este registro.'}</p>
       <label class="campo"><span>Archivo JSON</span><input type="file" id="archivoIA" accept=".json,.txt,application/json,text/plain"></label>
       <label class="campo"><span>O pega el texto devuelto</span><textarea rows="6" id="textoIA"></textarea></label>
       <button class="btn btn--fantasma" type="button" id="revisarIA">Revisar cambios</button>
@@ -34,9 +50,9 @@ export function hojaIntercambio(ctx,ambitoInicial={tipo:'viaje',id:ctx.viaje.id}
     <p id="errorIA" role="alert" class="suave"></p>
     <div class="hoja-botones"><button type="button" class="btn btn--fantasma" data-cerrar>Cerrar</button></div>`);
   const error=$('#errorIA',c),previa=$('#previaIA',c),texto=$('#textoIA',c);
-  let propuesta=null, cambios=null;
+  let propuesta=null, cambios=null, generacion=0;
   const fallo=e=>error.textContent=e.message||'No se pudo completar.';
-  const limpiar=()=>{propuesta=null;cambios=null;previa.innerHTML='';};
+  const limpiar=()=>{generacion++;propuesta=null;cambios=null;previa.innerHTML='';};
   const cargarHistorial=async()=>{
     const destino=$('#historialIA',c);
     try{
@@ -60,23 +76,74 @@ export function hojaIntercambio(ctx,ambitoInicial={tipo:'viaje',id:ctx.viaje.id}
       await cargarHistorial();
     }catch(e){fallo(e);}finally{b.disabled=false;}
   };
+  const instrucciones=$('#instruccionesIdeas',c);
+  if(instrucciones)instrucciones.onclick=async()=>{
+    error.textContent='';
+    try{
+      const res=await fetch('plantillas/instrucciones-copilot.md');
+      if(!res.ok)throw Error('No se pudieron cargar las instrucciones.');
+      const txt=await res.text();
+      await navigator.clipboard.writeText(txt+'\nPara un viaje ya creado: devuelve solamente las nuevas actividades o ideas, no repitas las existentes. Los datos del viaje y las etapas son contexto; no se modificarán.');
+      aviso('Instrucciones copiadas');
+    }catch(e){fallo(e);}
+  };
+
   $('#archivoIA',c).onchange=async e=>{
-    error.textContent='';limpiar();
+    error.textContent='';limpiar();const n=generacion;
     const f=e.target.files[0];if(!f)return;if(f.size>1000000){error.textContent='Archivo demasiado grande (máximo 1 MB).';return;}
-    try{texto.value=await f.text();}catch(e){fallo(e);}
+    try{const t=await f.text();if(n===generacion)texto.value=t;}catch(e){fallo(e);}
   };
   texto.oninput=limpiar;
+
+  async function revisarAltas(boceto,n){
+    const [actual,existentes]=await Promise.all([datos.getViaje(viaje.id),datos.getElementos(viaje.id)]);
+    if(n!==generacion)return;
+    const errores=boceto.avisos.filter(a=>a.tipo==='error');
+    if(errores.length){previa.innerHTML=`<h4>Corrige el boceto</h4>${errores.map(a=>`<p role="alert">${esc(a.msg)}</p>`).join('')}`;return;}
+    const {filas,omitidos,avisos}=prepararAltasBoceto(boceto,actual,existentes);
+    const revision=revisionDe(actual);
+    previa.innerHTML=`<h4>Vista previa · nuevas ideas y actividades</h4>
+      <p class="suave">Se añadirán únicamente registros nuevos. No se modificarán las fechas, etapas ni actividades existentes del viaje.</p>
+      ${omitidos?`<p class="suave">Duplicados omitidos: ${omitidos}.</p>`:''}
+      ${[...boceto.avisos.map(a=>a.msg),...avisos].map(a=>`<p role="status">${esc(a)}</p>`).join('')}
+      ${filas.map((x,i)=>`<label class="check ia-alta"><input type="checkbox" data-alta="${i}" checked><span><strong>${esc(x.titulo)}</strong><small>${esc([x.fecha||'Idea sin fecha',x.hora,actual.etapas.find(e=>e.id===x.etapaId)?.nombre].filter(Boolean).join(' · '))}</small></span></label>`).join('')||'<p class="suave">No hay elementos nuevos para añadir.</p>'}
+      ${filas.length?'<button type="button" class="btn" id="aplicarAltas">Añadir selección</button>':''}`;
+    const aplicar=$('#aplicarAltas',previa);
+    if(!aplicar)return;
+    aplicar.onclick=async()=>{
+      if(n!==generacion)return;
+      const seleccion=$$('[data-alta]:checked',previa).map(x=>filas[Number(x.dataset.alta)]);
+      if(!seleccion.length){error.textContent='Selecciona al menos un registro.';return;}
+      aplicar.disabled=true;error.textContent='';
+      try{
+        const [v,els]=await Promise.all([datos.getViaje(viaje.id),datos.getElementos(viaje.id)]);
+        if(n!==generacion)return;
+        if(!v||!mismaRevision(v,revision))throw Error('El viaje ha cambiado. Revisa de nuevo el boceto.');
+        // Volver a comprobar duplicados sin reinterpretar las filas ya revisadas.
+        const claves=new Set(els.map(e=>JSON.stringify([e.titulo,e.fecha||null])));
+        const nuevas=seleccion.filter(e=>!claves.has(JSON.stringify([e.titulo,e.fecha||null])));
+        if(nuevas.length!==seleccion.length)throw Error('Han aparecido duplicados. Revisa de nuevo el boceto.');
+        await datos.saveElementosBatch(viaje.id,nuevas);
+        if(n===generacion){limpiar();previa.textContent=nuevas.length+' elementos añadidos.';}
+        aviso(nuevas.length+' elementos añadidos');
+      }catch(e){fallo(e);aplicar.disabled=false;}
+    };
+  }
   $('#revisarIA',c).onclick=async()=>{
-    limpiar();error.textContent='';const b=$('#revisarIA',c);b.disabled=true;
+    limpiar();error.textContent='';const b=$('#revisarIA',c),n=generacion;b.disabled=true;
     try{
-      if(texto.value.length>1000000)throw Error('Texto demasiado largo.');
-      propuesta=extraerJsonDeTexto(texto.value);
-      cambios=await datos.revisarIntercambio(viaje.id,propuesta,ambito);
+      const respuesta=interpretarRespuestaIA(texto.value,ambito);
+      if(respuesta.tipo==='boceto'){await revisarAltas(respuesta.previa,n);return;}
+      const raw=respuesta.raw;
+      const nuevosCambios=await datos.revisarIntercambio(viaje.id,raw,ambito);
+      if(n!==generacion)return;
+      propuesta=raw;cambios=nuevosCambios;
       previa.innerHTML=`<h4>Vista previa</h4><p>Selecciona las operaciones independientes. Se guardarán juntas, únicamente si las versiones siguen vigentes.</p>
         ${cambios.map((x,i)=>`<details class="bloque" open><summary>${esc(x.alta?'Alta':x.tipo+' · '+x.id)}</summary><label class="check"><input type="checkbox" data-ia-op="${i}" checked> Aplicar cambio</label>
         ${Object.keys(x.despues).map(k=>`<p><strong>${esc(k)}</strong>: ${esc(JSON.stringify(x.antes[k]??null))} → ${esc(JSON.stringify(x.despues[k]))}</p>`).join('')}${(x.avisos||[]).map(a=>`<p role="status">${esc(a)}</p>`).join('')}</details>`).join('')}
         <button type="button" class="btn" id="aplicarIA">Confirmar selección</button>`;
       $('#aplicarIA',previa).onclick=async()=>{
+        if(n!==generacion||!propuesta||!cambios)return;
         const seleccion=$$('[data-ia-op]:checked',previa).map(x=>Number(x.dataset.iaOp));
         if(!seleccion.length){error.textContent='Selecciona al menos un cambio.';return;}
         const btn=$('#aplicarIA',previa);btn.disabled=true;error.textContent='';
@@ -84,11 +151,11 @@ export function hojaIntercambio(ctx,ambitoInicial={tipo:'viaje',id:ctx.viaje.id}
           const sub={...propuesta,operaciones:seleccion.map(i=>propuesta.operaciones[i])};
           const esperados=seleccion.map(i=>cambios[i]);
           const res=await datos.aplicarIntercambio(viaje.id,sub,esperados,ambito);
-          previa.textContent=res.repetido?'Este intercambio ya estaba aplicado.':'Cambios confirmados.';
-          propuesta=null;cambios=null;await cargarHistorial();aviso('Intercambio guardado');
+          if(n===generacion){limpiar();previa.textContent=res.repetido?'Este intercambio ya estaba aplicado.':'Cambios confirmados.';}
+          await cargarHistorial();aviso('Intercambio guardado');
         }catch(e){fallo(e);btn.disabled=false;}
       };
-    }catch(e){limpiar();fallo(e);}finally{b.disabled=false;}
+    }catch(e){if(n===generacion){limpiar();fallo(e);}}finally{b.disabled=false;}
   };
   cargarHistorial();
 }

@@ -14,10 +14,12 @@ const SUBS = ['resumen', 'plan', 'mapa', 'ideas', 'logistica', 'costes'];
 const modulos = {};
 
 function descargar(nombre, contenido) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([contenido], { type: 'text/plain;charset=utf-8' }));
-  a.download = nombre;
+  const a = document.createElement('a'), mime=nombre.endsWith('.csv')?'text/csv':'application/json';
+  const url=URL.createObjectURL(new Blob([contenido], { type: mime+';charset=utf-8' }));
+  a.href=url;
+  a.download=nombre;
   a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
 
 const estadoTexto=v=>ETIQUETAS_VIAJE[clasificarViaje(v)];
@@ -32,6 +34,8 @@ export async function montar(root, params, app) {
   $('#btnVolver', root).onclick = () => app.ir('#/viajes');
   $('#btnMenu', root).innerHTML = icono('editar');
   $('#btnMenu', root).onclick = () => { if (ctx.viaje) menu(ctx); };
+  $('#btnExportar',root).innerHTML=icono('bajar');
+  $('#btnExportar',root).onclick=()=>{if(ctx.viaje)menu(ctx,true);};
   $('#fab', root).innerHTML = icono('mas');
 
   const pintarHero = () => {
@@ -50,6 +54,8 @@ export async function montar(root, params, app) {
     const n=++generacion,sub=ctx.sub;
     $$('#subpestanas button', root).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sub===ctx.sub)));
     pintarHero();
+    $('#btnMenu',root).disabled=false;
+    $('#btnExportar',root).disabled=!ctx.estadoDatos.completo;
     const modoBtn=$('#modoViaje',root);modoBtn.textContent=ctx.modo.activo?'Desactivar modo viaje':'Activar modo viaje';modoBtn.setAttribute('aria-pressed',String(ctx.modo.activo));
     modoBtn.hidden=clasificarViaje(ctx.viaje)!=='actual';
     const meta=ctx.estadoDatos;$('#estadoDatos',root).textContent=[meta.local?'Datos de demostración':meta.error?'Error de sincronización':!meta.completo?'Cargando información…':meta.fromCache?'Copia de caché · puede estar incompleta':'',meta.pendiente?'Cambios pendientes de sincronizar':'',meta.ultimaConfirmacion?'Última confirmación del servidor: '+new Date(meta.ultimaConfirmacion).toLocaleString('es-ES'):meta.fromCache?'Antigüedad desconocida':''].filter(Boolean).join(' · ');
@@ -58,6 +64,7 @@ export async function montar(root, params, app) {
     fab.hidden = ['costes','mapa'].includes(ctx.sub) || clasificarViaje(ctx.viaje)==='cancelado';
     fab.onclick = () => {
       if(ctx.sub==='plan'&&ctx.planSeleccion){const j=ctx.planSeleccion;return hojaElemento(ctx,{estado:'planificado',fecha:j.fecha||null,jornadaId:j.id||null,etapaId:j.etapaIds?.[0]||null});}
+      if(ctx.sub==='plan')return hojaElemento(ctx,{estado:'sin-asignar'});
       if(ctx.sub==='logistica')return hojaLogistica(ctx,{entidad:'reserva',tipo:'transporte'});
       const base = { ideas: { estado: 'idea' }, logistica: { tipo: 'transporte', estado: 'planificado', fecha: ctx.viaje.fechaInicio } };
       hojaElemento(ctx, base[ctx.sub] || { estado: ctx.viaje.fechaInicio ? 'planificado' : 'sin-asignar', fecha: ctx.viaje.fechaInicio });
@@ -67,7 +74,12 @@ export async function montar(root, params, app) {
     limpiarSub?.();limpiarSub=null;
     const scroll = window.scrollY;
     limpiarSub=modulos[sub].pintar(cont, ctx)||null;
-    if (ctx.focoHoy && ctx.sub==='plan') { ctx.focoHoy=false; const hoy=cont.querySelector('.dia--hoy'); if (hoy) hoy.scrollIntoView({block:'start'}); else window.scrollTo(0,scroll); } else window.scrollTo(0, scroll);
+    window.scrollTo({top:scroll,behavior:'instant'});
+    if(sub==='plan'){
+      if(ctx.focoHoy){ctx.focoHoy=false;ctx.irDiaPlan?.(ctx.diaHoyPlan,'auto');}
+      if(ctx.planFoco){const clave=ctx.planFoco;ctx.planFoco=null;ctx.irDiaPlan?.(clave,'auto');}
+      if(ctx.volverCalendario){ctx.volverCalendario=false;cont.querySelector('.plan-etapas')?.scrollIntoView({block:'start',behavior:'auto'});}
+    }
   };
 
   ctx.cambiarSub=sub=>{ctx.sub=sub;history.replaceState(null,'',`#/viaje/${encodeURIComponent(id)}/${sub}`);ctx.pintar();};
@@ -89,7 +101,7 @@ export async function montar(root, params, app) {
   const cancelar = await app.datos.subscribeViajeFirebase(id, (v, els, jornadas, logistica,meta={completo:true}) => {
     if(!activo)return;
     ctx.estadoDatos=meta;
-    if(meta.error){limpiarSub?.();limpiarSub=null;generacion++;ctx.viaje=null;ctx.elementos=[];ctx.jornadas=[];ctx.logistica=[];cerrarHoja();$('#hero',root).removeAttribute('style');for(const id of ['heroNombre','heroEstado','heroFechas','heroEtapas'])$('#'+id,root).textContent='';$('#estadoDatos',root).textContent='Error de sincronización';cont.innerHTML='<p class="suave" role="alert">No ha sido posible consultar el viaje. Revisa tu conexión y tus permisos.</p>';return;}
+    if(meta.error){limpiarSub?.();limpiarSub=null;generacion++;ctx.viaje=null;$('#btnMenu',root).disabled=$('#btnExportar',root).disabled=true;ctx.elementos=[];ctx.jornadas=[];ctx.logistica=[];cerrarHoja();$('#hero',root).removeAttribute('style');for(const id of ['heroNombre','heroEstado','heroFechas','heroEtapas'])$('#'+id,root).textContent='';$('#estadoDatos',root).textContent='Error de sincronización';cont.innerHTML='<p class="suave" role="alert">No ha sido posible consultar el viaje. Revisa tu conexión y tus permisos.</p>';return;}
     if (!v) {if(meta.completo)cont.innerHTML='<p class="suave">No encontramos el viaje o no está disponible en caché.</p>';return;}
     ctx.viaje = v;
     ctx.elementos = els || [];
@@ -105,33 +117,33 @@ export async function montar(root, params, app) {
   return () => {activo=false;generacion++;limpiarSub?.();cancelar?.();};
 }
 
-function menu(ctx) {
+export function opcionesViaje(exportar=false) {
+  return exportar ? [
+    ['json','bajar','Descargar copia','Archivo JSON con todo el viaje'],
+    ['csv','documento','Descargar para Excel','Archivo CSV']
+  ] : [
+    ['editar','editar','Editar manualmente','Fechas, etapas y notas prácticas'],
+    ['ia','documento','Editar con ChatGPT','Reorganizar el plan o añadir ideas'],
+    ['borrar','papelera','Eliminar viaje','No se puede deshacer']
+  ];
+}
+
+function menu(ctx,exportar=false) {
   const c = abrirHoja(`
-    <h2 class="hoja-titulo">${esc(ctx.viaje.nombre)}</h2>
-    <div class="menu-opciones">
-      <button type="button" class="opcion" data-op="editar">${icono('editar')}<span><strong>Editar viaje</strong><small>Fechas, etapas y notas prácticas</small></span></button>
-      <button type="button" class="opcion" data-op="importar">${icono('subir')}<span><strong>Importar ideas</strong><small>Añadir un boceto de Copilot a este viaje</small></span></button>
-      <button type="button" class="opcion" data-op="ia">${icono('documento')}<span><strong>Intercambiar con ChatGPT</strong><small>Exportar contexto y revisar cambios</small></span></button>
-      <button type="button" class="opcion" data-op="json">${icono('bajar')}<span><strong>Descargar copia</strong><small>Archivo JSON con todo el viaje</small></span></button>
-      <button type="button" class="opcion" data-op="csv">${icono('documento')}<span><strong>Descargar para Excel</strong><small>Archivo CSV</small></span></button>
-      <button type="button" class="opcion opcion--peligro" data-op="borrar">${icono('papelera')}<span><strong>Eliminar viaje</strong><small>No se puede deshacer</small></span></button>
-    </div>
+    <h2 class="hoja-titulo">${exportar?'Exportar viaje':'Editar viaje'}</h2>
+    <div class="menu-opciones">${opcionesViaje(exportar).map(([op,ico,titulo,detalle])=>`
+      <button type="button" class="opcion ${op==='borrar'?'opcion--peligro':''}" data-op="${op}">${icono(ico)}<span><strong>${titulo}</strong><small>${detalle}</small></span></button>`).join('')}</div>
     <div class="hoja-botones"><button type="button" class="btn btn--fantasma" data-cerrar>Cerrar</button></div>`);
-  $$('[data-op]', c).forEach(
-    (b) =>
-      (b.onclick = async () => {
-        const op = b.dataset.op;
-        if (op === 'editar') return hojaViaje(ctx.viaje,{ctx});
-        if (op === 'ia') return hojaIntercambio(ctx);
-        cerrarHoja();
-        if (op === 'importar') ctx.ir(`#/importar/${ctx.viaje.id}`);
-        if (op === 'json') descargar(`${ctx.viaje.nombre}.json`, exportarViajeJson(ctx.viaje, [...ctx.elementos,...ctx.jornadas,...ctx.logistica]));
-        if (op === 'csv') descargar(`${ctx.viaje.nombre}.csv`, exportarCsv(ctx.elementos, ctx.viaje));
-        if (op === 'borrar' && confirm(`¿Eliminar "${ctx.viaje.nombre}" y todo su contenido?`)) {
-          await ctx.datos.deleteViaje(ctx.viaje.id);
-          aviso('Viaje eliminado');
-          ctx.ir('#/viajes');
-        }
-      }),
-  );
+  $$('[data-op]',c).forEach(b=>b.onclick=async()=>{
+    const op=b.dataset.op;
+    if(op==='editar')return hojaViaje(ctx.viaje,{ctx});
+    if(op==='ia')return hojaIntercambio(ctx);
+    cerrarHoja();
+    if(op==='json')descargar(ctx.viaje.nombre+'.json',exportarViajeJson(ctx.viaje,[...ctx.elementos,...ctx.jornadas,...ctx.logistica]));
+    if(op==='csv')descargar(ctx.viaje.nombre+'.csv',exportarCsv(ctx.elementos,ctx.viaje));
+    if(op==='borrar'&&confirm(`¿Eliminar "${ctx.viaje.nombre}" y todo su contenido?`)){
+      try{await ctx.datos.deleteViaje(ctx.viaje.id);aviso('Viaje eliminado');ctx.ir('#/viajes');}
+      catch(e){aviso(e.message||'No se pudo eliminar el viaje.');}
+    }
+  });
 }

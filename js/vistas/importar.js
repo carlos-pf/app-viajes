@@ -2,13 +2,13 @@ import { $, $$, esc, aviso, banderas } from '../ui.js';
 import { icono } from '../iconos.js';
 import {opcionesPaises} from '../paises.js';
 import { rangoFechas } from '../calculos.js';
-import { extraerJsonDeTexto, validarBoceto, convertirGomeraJson, importarExcelWorkbook } from '../importar.js';
+import { extraerJsonDeTexto, validarBoceto, convertirGomeraJson, importarExcelWorkbook, prepararAltasBoceto } from '../importar.js';
 
 export async function montar(root, params, ctx) {
   const destinoId = params[0] || null;
   const destino = destinoId ? await ctx.datos.getViaje(destinoId) : null;
   let modo = 'boceto';
-  let previa = null;
+  let previa = null, altasPrevia = null;
 
   $('#btnVolver', root).innerHTML = icono('atras');
   $('#btnVolver', root).onclick = () => ctx.ir(destino ? `#/viaje/${destino.id}/ideas` : '#/viajes');
@@ -32,7 +32,7 @@ export async function montar(root, params, ctx) {
   };
 
   $('#btnPrevia', root).onclick = async () => {
-    previa=null;$('#resultado',root).innerHTML='';
+    previa=null;altasPrevia=null;$('#resultado',root).innerHTML='';
     const archivo = $('#archivo', root).files?.[0];
     const texto = $('#texto', root).value.trim();
     try {
@@ -48,6 +48,10 @@ export async function montar(root, params, ctx) {
         else throw new Error('Pegad el texto o elegid un archivo.');
         previa = raw.viaje && raw.items && !raw.formato ? convertirGomeraJson(raw) : validarBoceto(raw);
       }
+      if(destino&&!previa.avisos.some(a=>a.tipo==='error')){
+        const [actual,existentes]=await Promise.all([ctx.datos.getViaje(destino.id),ctx.datos.getElementos(destino.id)]);
+        altasPrevia=prepararAltasBoceto(previa,actual,existentes);
+      }
       const v = previa.viaje;
       $('#resultado', root).innerHTML = `<section class="bloque bloque--destacado">
         <h2 class="bloque-titulo">${icono('check')}Vista previa</h2>
@@ -59,6 +63,7 @@ export async function montar(root, params, ctx) {
           <span class="chip">${icono('idea')}${previa.resumen.ideas} ideas</span>
         </div>
         ${previa.avisos.map((a) => `<p class="aviso-linea">${icono('alerta')}${esc(a.msg)}</p>`).join('')}
+        ${altasPrevia?`<p>${altasPrevia.filas.length} elementos nuevos · ${altasPrevia.omitidos} duplicados.</p>${altasPrevia.avisos.map(a=>`<p class="aviso-linea">${icono('alerta')}${esc(a)}</p>`).join('')}`:''}
         ${!destino&&!v.paises?.length?'<label class="campo"><span>País del viaje (obligatorio)</span><select id="paisImportar"><option value="">Selecciona un país</option>'+opcionesPaises('')+'</select></label>':''}
         <button type="button" class="btn btn--bloque" id="btnConfirmar" ${previa.avisos.some(a=>a.tipo==='error')?'disabled':''}>${destino ? 'Añadir a este viaje' : 'Crear viaje'}</button>
       </section>`;
@@ -74,14 +79,11 @@ export async function montar(root, params, ctx) {
     const boton = $('#btnConfirmar',root); boton.disabled=true;
     try {
     if (destino) {
-      const existentes = await ctx.datos.getElementos(destino.id);
-      const nuevos = elementos.filter((el) => !existentes.some((x) => x.titulo === el.titulo && x.fecha === el.fecha));
-      const filas = nuevos.map(el => {
-        const etapa = destino.etapas.find((e) => e.nombre === viaje.etapas.find((x) => x.id === el.etapaId)?.nombre);
-        return { ...el, etapaId: etapa?.id || null };
-      });
-      await ctx.datos.saveElementosBatch(destino.id,filas);
-      aviso(`${nuevos.length} elementos añadidos`);
+      const [actual,existentes]=await Promise.all([ctx.datos.getViaje(destino.id),ctx.datos.getElementos(destino.id)]);
+      const {filas}=prepararAltasBoceto(previa,actual,existentes);
+      if(!altasPrevia||JSON.stringify(filas)!==JSON.stringify(altasPrevia.filas))return aviso('El viaje ha cambiado. Revisa de nuevo la vista previa.');
+      if(filas.length)await ctx.datos.saveElementosBatch(destino.id,filas);
+      aviso(`${filas.length} elementos añadidos`);
       ctx.ir(`#/viaje/${destino.id}/ideas`);
     } else {
       if(!viaje.paises?.length){const pais=$('#paisImportar',root)?.value;if(!pais){aviso('Selecciona el país del viaje antes de confirmar.');return;}viaje.paises=[pais];}

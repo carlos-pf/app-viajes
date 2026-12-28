@@ -2200,3 +2200,20 @@ a.opcion {
 @media (max-width:699px){.resumen-kpis--sin-cuenta .resumen-tiempo{grid-column:1/-1;}}
 .region-etiqueta{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;}
 .form .campo>span>.ico{width:15px;height:15px;vertical-align:middle;}
+
+/* Edición y exportación independientes; el calendario enlaza con la agenda continua. */
+.hero-acciones{display:flex;align-items:center;gap:.45rem;}
+.hero-acciones .btn-icono{flex-shrink:0;}
+.plan-etapas{scroll-margin-top:76px;}
+.cal-dia[aria-current="true"]{outline:2px solid var(--atlantico);outline-offset:-2px;}
+.plan-dias .dia{scroll-margin-top:78px;}
+.plan-dias .dia:focus{outline:none;}
+.plan-dias .dia:focus-visible .dia-fecha{outline:2px solid var(--atlantico);outline-offset:3px;}
+.plan-dias .dia+.dia{border-top:1px solid var(--linea);padding-top:1.15rem;}
+.plan-dias .dia-cabecera{gap:.65rem;}
+.plan-dias .dia-cuerpo{min-width:0;}
+.dia-acciones{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.35rem;}
+
+#sinAsignarPlan{scroll-margin-top:78px;}
+
+.ia-alta{align-items:flex-start;margin:.45rem 0;}.ia-alta span{min-width:0;}.ia-alta small{display:block;color:var(--tinta-suave);overflow-wrap:anywhere;}

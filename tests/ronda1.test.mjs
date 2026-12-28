@@ -91,3 +91,67 @@ test('regiones importadas solo dentro de España y recuerdos sin duplicados',()=
  const grupos=resumenPorRegion([v,{...v,id:'b',estadoManual:'cancelado'}]);
  assert.deepEqual(Object.keys(grupos).sort(),['ES-AR','ES-CN']);assert.equal(grupos['ES-CN'].viajes.length,1);assert.equal(grupos['ES-CN'].estado,'viajado');
 });
+
+test('edición y exportación son opciones independientes',async()=>{
+ const {opcionesViaje}=await import('../js/vistas/viaje.js');
+ assert.deepEqual(opcionesViaje().map(o=>o[0]),['editar','ia','borrar']);
+ assert.deepEqual(opcionesViaje(true).map(o=>o[0]),['json','csv']);
+ const html=readFileSync(new URL('vistas/viaje.html',root),'utf8');
+ assert.match(html,/id="btnExportar" aria-label="Exportar viaje"/);
+ assert.match(html,/id="btnMenu" aria-label="Editar viaje"/);
+});
+
+test('plan continuo: cada fecha enlaza con su jornada y el filtro se aplica a ambas partes',async()=>{
+ const {pintar:plan,irADia}=await import('../js/vistas/viaje-plan.js');
+ const viaje={id:'v',fechaInicio:'2028-04-01',fechaFin:'2028-04-03',etapas:[
+  {id:'a',nombre:'Isla A',fechaInicio:'2028-04-01',fechaFin:'2028-04-02',color:'#123456'},
+  {id:'b',nombre:'Isla B',fechaInicio:'2028-04-03',fechaFin:'2028-04-03',color:'#654321'}]};
+ const ctx={viaje,jornadas:[{id:'j',orden:0,fecha:'2028-04-03',etapaIds:['b'],nombre:'Última jornada'}],elementos:[
+ {id:'a1',tipo:'actividad',estado:'planificado',titulo:'Paseo',fecha:'2028-04-01',hora:'10:00'},
+ {id:'b1',tipo:'actividad',estado:'planificado',titulo:'Museo',jornadaId:'j',fecha:'2028-04-02'},
+ {id:'s',tipo:'actividad',estado:'sin-asignar',titulo:'Pendiente'}],filtros:{},modo:{activo:false}};
+ const nodos=new Map(),eventos=[];let html='';
+ const crear=(attr,val)=>({dataset:{[attr]:val},focus:o=>eventos.push(['focus',val,o]),scrollIntoView:o=>eventos.push(['scroll',val,o]),setAttribute(){},removeAttribute(){}});
+ const cont={get innerHTML(){return html;},set innerHTML(s){html=s;nodos.clear();
+  for(const [sel,key] of [['data-dia','dia'],['data-jornada','jornada'],['data-etapa','etapa']]){
+   const arr=[...s.matchAll(new RegExp(sel+'="([^"]*)"','g'))].map(m=>crear(key,m[1]));nodos.set('['+sel+']',arr);
+  }
+  for(const id of ['irSinAsignar','crearSinAsignar','nuevaJornada','moverActividades'])nodos.set('#'+id,[{}]);
+ },querySelector(s){return nodos.get(s)?.[0]||null;},querySelectorAll(s){return nodos.get(s)||[];}};
+ let cerrar;ctx.pintar=()=>{cerrar?.();cerrar=plan(cont,ctx);};ctx.pintar();
+ assert.doesNotMatch(html,/data-vista|diaElegido|Plan general|Día a día/);
+ const fechas=cont.querySelectorAll('[data-dia]').map(x=>x.dataset.dia),jornadas=cont.querySelectorAll('[data-jornada]').map(x=>x.dataset.jornada);
+ assert.deepEqual(fechas,['f:2028-04-01','f:2028-04-02','j:j']);assert.deepEqual(jornadas,fechas);
+ assert.ok(html.indexOf('cal-mes')<html.indexOf('plan-dias'));assert.match(html,/Última jornada/);
+ assert.equal((html.match(/data-id="b1"/g)||[]).length,1);assert.match(html,/Actividades sin asignar \(1\)/);
+ const original=html;assert.equal(ctx.irDiaPlan('j:j','auto'),true);assert.equal(html,original);assert.equal(ctx.planSeleccion.id,'j');
+ assert.deepEqual(eventos,[['focus','j:j',{preventScroll:true}],['scroll','j:j',{block:'start',behavior:'auto'}]]);
+ assert.equal(irADia(cont,'ausente','auto'),false);
+ cont.querySelectorAll('[data-etapa]').find(x=>x.dataset.etapa==='b').onclick();
+ assert.deepEqual(cont.querySelectorAll('[data-dia]').map(x=>x.dataset.dia),['j:j']);
+ assert.deepEqual(cont.querySelectorAll('[data-jornada]').map(x=>x.dataset.jornada),['j:j']);assert.doesNotMatch(html,/Paseo/);
+ cerrar();
+});
+
+test('ChatGPT: una entrada reconoce cambios y bocetos sin cruzar ámbitos ni duplicar ideas',async()=>{
+ const {interpretarRespuestaIA}=await import('../js/vistas/viaje-intercambio.js');
+ const {prepararAltasBoceto}=await import('../js/importar.js');
+ const ambito={tipo:'viaje',id:'v'},v={id:'v',fechaInicio:'2028-04-02',fechaFin:'2028-04-04',etapas:[{id:'a',nombre:'Isla A'}]};
+ const raw={formato:'boceto-viaje',viaje:{nombre:'Prueba',fechaInicio:'2028-04-01',fechaFin:'2028-04-05'},etapas:[{clave:'a',nombre:'Isla A'},{clave:'b',nombre:'Isla B'}],elementos:[
+ {titulo:'Ya existe',tipo:'actividad',estado:'idea'},
+ {titulo:'Nueva',tipo:'actividad',estado:'planificado',fecha:'2028-04-03',etapa:'a'},
+ {titulo:'Nueva',tipo:'actividad',estado:'planificado',fecha:'2028-04-03',etapa:'a'},
+ {titulo:'Fuera',tipo:'actividad',estado:'planificado',fecha:'2028-04-01',etapa:'b'}
+ ]};
+ const previa=interpretarRespuestaIA(JSON.stringify(raw),ambito);
+ assert.equal(previa.tipo,'boceto');
+ const {filas,omitidos,avisos}=prepararAltasBoceto(previa.previa,v,[{titulo:'Ya existe',fecha:null}]);
+ assert.equal(omitidos,2);assert.equal(filas.length,2);
+ assert.equal(filas[0].etapaId,'a');assert.equal(filas[1].estado,'idea');assert.equal(filas[1].fecha,null);assert.equal(filas[1].etapaId,null);
+ assert.ok(avisos.some(x=>x.includes('fuera de las fechas')));
+ assert.throws(()=>interpretarRespuestaIA(JSON.stringify(raw),{tipo:'jornada',id:'j'}),/viaje completo/);
+ assert.throws(()=>interpretarRespuestaIA('{"formato":"desconocido"}',ambito),/Formato no reconocido/);
+ assert.throws(()=>interpretarRespuestaIA('{"operaciones":[]}',ambito),/Formato no reconocido/);
+ assert.equal(interpretarRespuestaIA('{"formato":"viajes-cambios-v1","operaciones":[]}',ambito).tipo,'cambios');
+ assert.throws(()=>prepararAltasBoceto({...previa.previa,avisos:[{tipo:'error'}]},v,[]),/Corrige/);
+});

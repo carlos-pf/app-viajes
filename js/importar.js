@@ -138,6 +138,26 @@ export function validarBoceto(raw) {
   return { viaje, elementos, avisos, resumen };
 }
 
+/** Preparar únicamente altas: no sustituye el viaje ni modifica registros existentes. */
+export function prepararAltasBoceto(previa,destino,existentes=[]){
+  if(!destino||!previa||previa.avisos.some(a=>a.tipo==='error'))throw Error('Corrige los errores del boceto antes de importar.');
+  const clave=e=>JSON.stringify([e.titulo,e.fecha||null]);
+  const vistos=new Set(existentes.map(clave)),filas=[],avisos=[];
+  let omitidos=0;
+  for(const el of previa.elementos){
+    const origen=previa.viaje.etapas.find(e=>e.id===el.etapaId);
+    const etapa=origen&&destino.etapas.find(e=>e.nombre===origen.nombre);
+    if(origen&&!etapa)avisos.push(`"${el.titulo}": no existe una etapa con ese nombre; queda sin etapa.`);
+    const fuera=el.fecha&&((destino.fechaInicio&&el.fecha<destino.fechaInicio)||(destino.fechaFin&&(el.fecha>destino.fechaFin||(el.fechaFin&&el.fechaFin>destino.fechaFin))));
+    const row={...el,etapaId:etapa?.id||null,...(fuera?{fecha:null,fechaFin:null,estado:'idea'}:{})};
+    if(fuera)avisos.push(`"${el.titulo}": fuera de las fechas del viaje; se añadirá como idea sin fecha.`);
+    const k=clave(row);
+    if(vistos.has(k)){omitidos++;continue;}
+    vistos.add(k);filas.push(row);
+  }
+  return {filas,omitidos,avisos};
+}
+
 /** Importar JSON de La Gomera (Descargar el viaje en JSON para Cursor.json) */
 export function convertirGomeraJson(raw) {
   const v = raw.viaje || raw;

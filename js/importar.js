@@ -1,3 +1,4 @@
+import {normalizarCoordenadas} from './geo.js';
 import {fechaIsoValida,ordenarEtapas} from './modelo.js';
 import {regionEtapa} from './regiones-es.js';
 import { uuid, normalizarFranja, franjaDesdeHora, parseFecha, toIso } from './calculos.js';
@@ -86,7 +87,15 @@ export function validarBoceto(raw) {
         avisos.push({ tipo: 'warn', msg: `"${el.titulo}": enlace dudoso ${link.url}` });
       }
     }
+    let posicion={};
+    if(Object.hasOwn(el,'lat')||Object.hasOwn(el,'lng')){
+      try{
+        if(!Object.hasOwn(el,'lat')||!Object.hasOwn(el,'lng')||![el.lat,el.lng].every(n=>n===null||typeof n==='number'))throw Error('Indica ambos campos numéricos.');
+        posicion=normalizarCoordenadas(el.lat,el.lng);
+      }catch{avisos.push({tipo:'warn',msg:`"${el.titulo}": coordenadas incompletas o inválidas; el lugar queda pendiente de ubicar.`});}
+    }
     elementos.push({
+      ...posicion,
       id: uuid(),
       tipo: el.tipo,
       estado,

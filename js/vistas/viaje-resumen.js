@@ -1,3 +1,4 @@
+import {pintarTiempo} from './tiempo-resumen.js';
 // Resumen de un vistazo: ruta, duración, presupuesto, reservas pendientes y notas.
 import { calcularPresupuesto } from '../presupuesto.js';
 import { $, esc } from '../ui.js';
@@ -65,10 +66,12 @@ export function pintar(cont,ctx){
   cont.innerHTML=`
     <section class="bloque"><h2 class="bloque-titulo">${icono('ruta')}La ruta</h2>${ruta(viaje)}</section>
     ${tarjetasResumen(viaje,elementos,jornadas)}
+    <section class="bloque" id="tiempoResumen"></section>
     <section class="bloque resumen-notas">
       <h2 class="bloque-titulo">${icono('info')}Notas prácticas <button type="button" class="btn-texto" id="editNotas">${icono('editar')}Editar</button></h2>
       ${hayNotas?`<div class="notas">${NOTAS.filter(([k])=>notas[k]).map(([k,ico,t])=>`<div class="nota"><span class="nota-icono">${icono(ico)}</span><div><small>${esc(t)}</small><p>${esc(notas[k])}</p></div></div>`).join('')}</div>`:
       '<p class="suave">Añade información sobre moneda, enchufes, documentación, clima o idioma.</p>'}
     </section>`;
   $('#editNotas',cont).onclick=()=>hojaViaje(viaje,{ctx,tipo:'notas'});
+  const panel=$('#tiempoResumen',cont);if(panel&&typeof panel.querySelector==='function')return pintarTiempo(panel,ctx);
 }

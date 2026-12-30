@@ -51,7 +51,7 @@ class PrevisualizacionTest(unittest.TestCase):
     def test_vistas_sin_pwa_y_sin_cache(self):
         html, cabeceras = self.leer('')
         self.assertNotIn('navigator.serviceWorker.register', html)
-        self.assertIn("worker-src 'none'", cabeceras['Content-Security-Policy'])
+        self.assertIn("worker-src blob:", cabeceras['Content-Security-Policy'])
         self.assertEqual(cabeceras['Cache-Control'], 'no-store')
         for ruta in ('vistas/acceso.html', 'vistas/inicio.html', 'vistas/viajes.html', 'vistas/viaje.html', 'vistas/ajustes.html', 'js/vistas/ajustes.js', 'js/app.js'):
             with self.subTest(ruta=ruta):

@@ -48,6 +48,7 @@ En etapas españolas, `ccaa` es opcional: usa el código ISO 3166-2 de la comuni
 | `franja` | `mañana`, `mediodía`, `tarde`, `noche` |
 | `titulo` | obligatorio |
 | `descripcion`, `notas`, `recomendadoPor`, `ubicacion`, `categoria` | opcionales |
+| `lat`, `lng` | coordenadas numéricas opcionales; deben incluirse juntas y comprobar el punto exacto |
 | `pais` | código de país de 2 letras (ISO): `ES`, `PT`, `MX`, `JP`... Si falta, se usa el de la etapa |
 | `fechaFin` | solo para `alojamiento` (día de salida) y `coche` (día de devolución) |
 | `hora` | `HH:MM` si hay hora exacta |
@@ -59,7 +60,7 @@ En etapas españolas, `ccaa` es opcional: usa el código ISO 3166-2 de la comuni
 
 ## Reglas importantes
 
-1. No inventes precios, horarios ni enlaces que no aparezcan en el material que te paso.
+1. No inventes coordenadas: incluye latitud y longitud juntas solo si están comprobadas en una fuente fiable. No inventes precios, horarios ni enlaces que no aparezcan en el material que te paso.
 2. Si no hay fecha clara, usa `"estado": "idea"` y **no** pongas `fecha`.
 3. Usa `planificado` solo cuando la recomendación o el calendario indiquen un día concreto.
 4. `recomendadoPor`: nombre del amigo o fuente (por ejemplo "WhatsApp de Ana", "PDF guía").

@@ -40,3 +40,10 @@ No necesitas abrir casi ninguno de estos archivos. Los únicos que tendrás que 
 2. En Copilot, pega esas instrucciones y, debajo, las fechas del viaje y las recomendaciones (texto del WhatsApp, o adjunta el Word o el PDF).
 3. Copia la respuesta de Copilot y pégala en la app, en el recuadro **O pegar texto / JSON**.
 4. Pulsa **Vista previa**, revisa los avisos y pulsa **Crear viaje**.
+
+## Mapa del viaje, enlaces útiles y tiempo
+- **Mapa:** Google Maps, pendiente de configuración de una clave web e ID de mapa de producción. Filtra por día, etapa, tipo o planificación, con iconos según actividad. Los lugares sin coordenadas aparecen debajo: pulsa **Ubicar** y guarda las coordenadas del lugar exacto. Los cambios ChatGPT admiten lat/lng verificados. No se modifican reservas ni horarios al ubicar.
+- **Logística → Enlaces de interés:** guarda enlaces generales (surf, senderos, previsión, guías, restaurantes). Los enlaces de cada actividad siguen en su ficha.
+- **Resumen → Tiempo meteorológico:** previsión Open-Meteo de hasta 15 días locales; filtra por etapa, localidad y días de estancia o todos los días disponibles. Selecciona una localidad si faltan coordenadas. Alertas orientativas ante lluvia y tormenta.
+- **Surf:** en la ficha puedes consultar el oleaje regional y abrir Surf-Forecast; confirma la playa real o introduce sus coordenadas. No es una evaluación de seguridad.
+- Google Maps requiere activación separada acordada con el propietario; mientras tanto funcionan filtros, listado y enlaces. Ver [configuración y costes](docs/GOOGLE_MAPS.md). La previsión requiere internet y se usa el servicio público para uso no comercial. Sin cambios de infraestructura ni facturación de Firebase.

@@ -6,6 +6,7 @@ import * as datos from './datos.js';
 import { diasEntre, formatoFecha, inferirEtapaId, normalizarFranja, franjaDesdeHora, uuid } from './calculos.js';
 import { opcionesPaises, PAISES, pais } from './paises.js';
 import { $, $$, esc, abrirHoja, cerrarHoja, aviso, estadoReserva } from './ui.js';
+import { editorEnlacesHtml, montarEditorEnlaces, leerEditorEnlaces } from './enlaces-form.js';
 import { imagenPortada } from './destinos.js';
 import { REGIONES_ES, regionEtapa } from './regiones-es.js';
 import { montarBorradorIA } from './ia-borrador.js';
@@ -43,24 +44,6 @@ const opcionesEtapas = (viaje, sel) =>
   (viaje.etapas || [])
     .map((e) => `<option value="${e.id}" ${e.id === sel ? 'selected' : ''}>${esc(e.nombre)}</option>`)
     .join('');
-
-function enlacesATexto(enlaces = []) {
-  return enlaces.map((l) => `${l.etiqueta || ''} | ${l.url}`).join('\n');
-}
-
-function textoAEnlaces(txt) {
-  return txt
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .map((l) => {
-      const partes = l.split('|').map((s) => s.trim());
-      const url = partes.length > 1 ? partes[1] : partes[0];
-      const etiqueta = partes.length > 1 && partes[0] ? partes[0] : 'Enlace';
-      const clase = /maps\.|goo\.gl\/maps|maps\.app/.test(url) ? 'mapa' : /booking|airbnb|reserva/i.test(url) ? 'reserva' : 'web';
-      return { etiqueta, url, clase };
-    });
-}
 
 /** Crear o editar una actividad, idea, vuelo, alojamiento... */
 export function hojaElemento(ctx, parcial = {}) {
@@ -103,12 +86,12 @@ export function hojaElemento(ctx, parcial = {}) {
       <div class="fila2"><label class="campo"><span>Hora inicial</span><input type="time" name="hora" value="${esc(el.hora || '')}"></label>
       <label class="campo"><span>Hora final</span><input type="time" name="horaFin" value="${esc(el.horaFin || '')}"></label></div>
       <label class="campo" id="franjaManual"><span>Momento del día (sin hora exacta)</span><select name="franja"><option value="">Sin horario</option>${FRANJAS.map(f=>`<option ${f===el.franja?'selected':''}>${f}</option>`).join('')}</select></label><small id="franjaAuto" role="status"></small></fieldset>
-      <details class="form-detalles"><summary>${icono('cartera')} Reserva, coste y enlaces (opcional)</summary>
+      ${editorEnlacesHtml(el.enlaces)}
+      <details class="form-detalles"><summary>${icono('cartera')} Reserva y coste (opcional)</summary>
       <div class="fila2"><label class="campo"><span>Reserva</span><select name="reserva">${opciones(RESERVAS, estadoReserva(el)||'')}</select></label>
       <label class="campo"><span>Localizador</span><input name="localizador" value="${esc(el.localizador||'')}"></label></div>
       <div class="fila2"><label class="campo"><span>Coste real</span><input type="number" min="0" step="0.01" name="costeReal" value="${esc(el.costeReal??'')}"></label>
       <label class="campo"><span>Por</span><select name="unidadCoste">${opciones([['pp','persona'],['total','total']],el.unidadCoste)}</select></label></div>
-      <label class="campo"><span>Enlaces (nombre | url)</span><textarea name="enlaces" rows="3">${esc(enlacesATexto(el.enlaces))}</textarea></label>
       <label class="campo"><span>Recomendado por</span><input name="recomendadoPor" value="${esc(el.recomendadoPor||'')}"></label></details>
       ${existe?'':'<div id="iaActividad"></div>'}
       <div class="hoja-botones">
@@ -119,6 +102,7 @@ export function hojaElemento(ctx, parcial = {}) {
     </form>`);
 
   const form = $('#fEl', c);
+  const editorEnlaces = montarEditorEnlaces(form);
   vincularRango(form.fecha,form.fechaFin);
   const ajustarFranja=()=>{const f=franjaDesdeHora(form.hora.value);$('#franjaManual',c).hidden=!!f;$('#franjaAuto',c).textContent=f?'Momento del día: '+f:'';};
   form.hora.addEventListener('input',ajustarFranja);ajustarFranja();
@@ -144,6 +128,8 @@ export function hojaElemento(ctx, parcial = {}) {
     if (estado === 'sin-asignar' && (fecha || jornadaId)) estado = 'planificado';
     if (!fecha && f.get('fechaFin')) return aviso('Indica primero la fecha inicial.');
     if (fecha && f.get('fechaFin') && f.get('fechaFin') < fecha) return aviso('La fecha final es anterior al inicio.');
+    const enlaces = leerEditorEnlaces(editorEnlaces);
+    if (!enlaces) return;
     const costeReal = f.get('costeReal');
     const row = {
       ...el,
@@ -163,7 +149,7 @@ export function hojaElemento(ctx, parcial = {}) {
       localizador: f.get('localizador').trim() || null,
       costeReal: costeReal === '' ? null : Number(costeReal),
       unidadCoste: f.get('unidadCoste'),
-      enlaces: textoAEnlaces(f.get('enlaces')),
+      enlaces,
       recomendadoPor: f.get('recomendadoPor').trim() || null,
     };
     if (row.hora && row.horaFin && row.horaFin<=row.hora && !(row.fechaFin>row.fecha)) return aviso('La hora final debe ser posterior a la inicial.');

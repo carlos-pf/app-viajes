@@ -2217,3 +2217,15 @@ a.opcion {
 #sinAsignarPlan{scroll-margin-top:78px;}
 
 .ia-alta{align-items:flex-start;margin:.45rem 0;}.ia-alta span{min-width:0;}.ia-alta small{display:block;color:var(--tinta-suave);overflow-wrap:anywhere;}
+
+/* Enlaces de actividades e ideas: campos separados y controles cómodos en móvil. */
+[data-enlaces-lista]{display:grid;gap:.8rem;min-width:0;}
+[data-enlaces-lista]:empty{display:none;}
+.enlace-fila{display:grid;gap:.5rem;min-width:0;padding-bottom:.8rem;border-bottom:1px solid var(--linea);}
+.enlace-nombre{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem;align-items:end;}
+.enlace-quitar{min-width:44px;min-height:44px;padding:.65rem;}
+.enlace-anadir{justify-self:start;min-height:44px;}
+.enlace-error{color:#b2452a;}
+.enlace-fila input[aria-invalid="true"]{box-shadow:inset 0 0 0 2px #b2452a;}
+.act-acciones .chip-enlace{min-height:44px;white-space:normal;overflow-wrap:anywhere;}
+.act-acciones .chip-enlace .ico{flex-shrink:0;}

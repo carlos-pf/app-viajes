@@ -71,3 +71,9 @@ Base publicada `a14a321`. La vista llamaba a `forEach` sobre un solo nodo en vez
 ## Ajuste de edición, exportación y plan continuo
 
 62/62 pruebas Node (tres nuevas: separación de opciones, renderizado continuo con filtros y scroll/foco simulado, y formatos IA/deduplicación de altas), cuatro pruebas HTTP sintéticas y comprobación sintáctica de los módulos y service worker. Se preserva la suite del protocolo versionado. No se ha ejecutado un navegador Android real ni una sesión Firebase de producción; comprobar manualmente navegación por calendario, scroll del día, filtro, ambos menús y revisión de una propuesta ficticia. El ejecutable Chromium local no está instalado.
+
+## Corrección de enlaces de actividades e ideas (30-12-2026)
+
+La ficha y la agenda muestran todos los enlaces válidos, incluidos varios de Google Maps, con sus nombres y URL originales; «Cómo llegar» busca el lugar del registro independientemente de los enlaces guardados y se omite si duplicaría uno. El formulario tiene un apartado Enlaces con nombre opcional y URL por fila, alta, eliminación y validación visible; el guardado usa el mismo array de objetos (`etiqueta`, `url`, `clase`) y no migra documentos. Formularios de reserva y biblioteca no modificados. Se mantiene la validación HTTP(S), sin credenciales, y el escapado de texto/URL.
+
+68/68 pruebas Node (6 regresiones de renderizado, validación, acciones del editor simulado y persistencia local de enlaces), 4/4 pruebas HTTP de previsualización aislada y sintaxis JS. Chromium local no disponible; no se ha probado Android real, Firestore ni el emulador. Comprobar abriendo una actividad con varios enlaces guardados, revisando sus botones en la ficha y añadiendo/quitando un enlace en edición. No hace falta volver a guardar los enlaces válidos para que aparezcan. Sin cambios en Firebase, reglas, datos reales o dependencias.

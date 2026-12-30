@@ -2229,3 +2229,9 @@ a.opcion {
 .enlace-fila input[aria-invalid="true"]{box-shadow:inset 0 0 0 2px #b2452a;}
 .act-acciones .chip-enlace{min-height:44px;white-space:normal;overflow-wrap:anywhere;}
 .act-acciones .chip-enlace .ico{flex-shrink:0;}
+
+/* Vista previa legible del intercambio, también en móvil. */
+.ia-cambio{display:grid;gap:.25rem;padding:.65rem 0;border-bottom:1px solid var(--borde,#e1e6e3);min-width:0}
+.ia-cambio small{color:var(--suave,#65726c)}
+.ia-url,.ia-texto{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+.ia-cambio ul{margin:.25rem 0;padding-left:1.2rem;min-width:0}

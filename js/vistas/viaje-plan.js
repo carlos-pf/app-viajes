@@ -45,7 +45,7 @@ function editarJornada(ctx,j={},fechaInicial=null) {
       if(anterior && (!actual || !mismaRevision(actual,revisionDe(anterior)))) throw Error('El día ha cambiado. Abre la edición de nuevo.');
       validarCambioJornada(actual,row,actuales,els);
       const cambio=actual&&(actual.orden!==row.orden||actual.fecha!==row.fecha||JSON.stringify(actual.etapaIds)!==JSON.stringify(row.etapaIds));
-      if(cambio && !confirm('Revisar cambios: orden '+(actual.orden+1)+' → '+(row.orden+1)+', fecha '+(actual.fecha||'sin fecha')+' → '+(row.fecha||'sin fecha')+'. No se desplazarán actividades fechadas ni se modificarán reservas. ¿Guardar?')) return;
+      if(cambio && !confirm('Revisar cambios: orden '+(actual.orden+1)+' → '+(row.orden+1)+', fecha '+(actual.fecha||'sin fecha')+' → '+(row.fecha||'sin fecha')+'. Las actividades sin fecha propia seguirán el día, incluidas las reservas vinculadas. No se realizará ningún cambio con el proveedor. ¿Guardar?')) return;
       btn.disabled=true;
       await ctx.datos.saveJornada(viaje.id,row,anterior?revisionDe(anterior):null);
       ctx.filtros.planDia='j:'+row.id;ctx.planFoco='j:'+row.id;if(ctx.filtros.planEtapa&&!row.etapaIds.includes(ctx.filtros.planEtapa))ctx.filtros.planEtapa='';cerrarHoja(); aviso('Día guardado');ctx.pintar?.();
@@ -59,9 +59,9 @@ function moverActividades(ctx,todas){
  const porId=new Map(lista.map(e=>[e.id,e])),seleccion=[];
  const nombre=id=>{const i=todas.findIndex(j=>j.id===id);return i>=0?nombreJornada(todas[i],i):'Sin día';};
  const ubicacion=(x)=>[x.jornadaId?nombre(x.jornadaId):'',x.fecha||'',x.orden!=null?'orden '+x.orden:''].filter(Boolean).join(' · ')||'Sin asignar';
- const c=abrirHoja(`<h2 class="hoja-titulo">Mover o reordenar actividades</h2><p class="suave">Selecciona hasta ${MAX_MOVIMIENTO} actividades flexibles. Se mantienen sus horas y etapas. El orden manual se aplica después de las demás actividades de la misma hora o sin hora. Las reservas, compromisos fijos, actividades realizadas y actividades de varios días quedan excluidos.</p>
+ const c=abrirHoja(`<h2 class="hoja-titulo">Mover o reordenar actividades</h2><p class="suave">Selecciona hasta ${MAX_MOVIMIENTO} actividades. Se mantienen sus horas y etapas. El orden manual se aplica después de las demás actividades de la misma hora o sin hora. Los compromisos confirmados mostrarán un aviso. Las actividades realizadas y de varios días se editan individualmente.</p>
   <label class="campo"><span>Destino</span><select id="movDestino"><option value="sin-asignar">Sin asignar</option>${todas.map((j,i)=>`<option value="${esc(j.clave)}">${esc(nombreJornada(j,i))} · ${esc(fechaTexto(j))}</option>`).join('')}</select></label>
-  <fieldset><legend>Actividades flexibles</legend>${lista.length?lista.map(e=>`<label class="check"><input type="checkbox" data-mov="${esc(e.id)}">${esc(e.titulo||'Actividad')} · ${esc(ubicacion(e))}</label>`).join(''):'<p class="suave">No hay actividades disponibles para mover.</p>'}</fieldset>
+  <fieldset><legend>Actividades</legend>${lista.length?lista.map(e=>`<label class="check"><input type="checkbox" data-mov="${esc(e.id)}">${esc(e.titulo||'Actividad')} · ${esc(ubicacion(e))}</label>`).join(''):'<p class="suave">No hay actividades disponibles para mover.</p>'}</fieldset>
   <h3>Orden de la selección</h3><div id="movOrden"></div><div role="status" id="movError"></div><div id="movPreview"></div><div class="hoja-botones"><button class="btn btn--fantasma" type="button" data-cerrar>Cancelar</button><button class="btn" type="button" id="movRevisar">Revisar movimiento</button><button class="btn" type="button" id="movAplicar" disabled>Confirmar movimiento</button></div>`);
  const dest=$('#movDestino',c),orden=$('#movOrden',c),error=$('#movError',c),prev=$('#movPreview',c),revisar=$('#movRevisar',c),aplicar=$('#movAplicar',c);
  let preview=null,ocupado=false;
@@ -71,7 +71,7 @@ function moverActividades(ctx,todas){
  $$('[data-mov]',c).forEach(b=>b.onchange=()=>{if(ocupado)return;if(b.checked){if(seleccion.length>=MAX_MOVIMIENTO){b.checked=false;error.textContent='Has alcanzado el límite de selección.';return;}seleccion.push(b.dataset.mov);}else{const i=seleccion.indexOf(b.dataset.mov);if(i>=0)seleccion.splice(i,1);}invalidar();pintar();});dest.onchange=invalidar;
  const bloquear=x=>{ocupado=x;dest.disabled=x;$$('[data-mov]',c).forEach(b=>b.disabled=x);revisar.disabled=x||!seleccion.length;aplicar.disabled=x||!preview;};
  revisar.onclick=async()=>{if(ocupado)return;invalidar();bloquear(true);try{const p=await ctx.datos.previsualizarMovimientoPlan(viaje.id,[...seleccion],dest.value);preview=p;prev.innerHTML=`<h3>Vista previa</h3><ul>${p.cambios.map(x=>`<li><strong>${esc(x.titulo)}</strong><p>${esc(ubicacion(x.antes))} → ${esc(ubicacion(x.despues))}${x.antes.hora?' · '+esc(x.antes.hora):''}</p></li>`).join('')}</ul>${p.advertencias.length?`<p><strong>Avisos a revisar</strong></p><ul>${p.advertencias.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}`;}catch(e){error.textContent=e.message;}finally{bloquear(false);}};
- aplicar.onclick=async()=>{if(ocupado||!preview)return;bloquear(true);try{const n=await ctx.datos.aplicarMovimientoPlan(viaje.id,preview);cerrarHoja();aviso(n+' actividades actualizadas');}catch(e){invalidar();error.textContent=e.message||'No se pudo completar el movimiento.';}finally{bloquear(false);}};
+ aplicar.onclick=async()=>{if(ocupado||!preview)return;if(preview.cambios.some(x=>x.reserva)&&!confirm('Hay reservas confirmadas o compromisos fijos. Se modifica la agenda, no la contratación. ¿Continuar?'))return;bloquear(true);try{const n=await ctx.datos.aplicarMovimientoPlan(viaje.id,preview);cerrarHoja();aviso(n+' actividades actualizadas');}catch(e){invalidar();error.textContent=e.message||'No se pudo completar el movimiento.';}finally{bloquear(false);}};
  pintar();
 }
 
@@ -93,7 +93,7 @@ function dia(j,i,ctx,agenda) {
       <p class="dia-semana">${esc(fechaTexto(j))}</p><h3 id="${idDia(j.clave)}-titulo">${esc(j.nombre||viaje.notasDia?.[j.fecha]||nombreJornada(j,i))}</h3>
       <p>${esc(etapas.map(e=>e.nombre).join(' → '))}</p>${aloj?`<span class="dist dist--aloj">${icono('cama')}${esc(aloj.titulo)}</span>`:''}
       <div class="dia-acciones"><button class="btn btn--fantasma btn--sm" type="button" data-edit-j="${esc(j.clave)}">${j.explicita?'Editar día':'Personalizar día'}</button>
-      ${j.explicita?`<button type="button" class="btn btn--fantasma btn--sm" data-ia-j="${esc(j.id)}">ChatGPT</button>`:''}</div>
+      ${(j.explicita||j.fecha)?`<button type="button" class="btn btn--fantasma btn--sm" data-ia-j="${esc(j.clave)}">ChatGPT</button>`:''}</div>
     </div></header>
     ${conflictos.length?`<div class="bloque" role="status"><strong>Posibles solapamientos</strong><ul>${conflictos.map(([a,b])=>`<li>${esc(a.titulo)} · ${esc(b.titulo)}</li>`).join('')}</ul></div>`:''}
     <div class="dia-cuerpo">${grupos}</div>
@@ -196,7 +196,7 @@ export function pintar(cont,ctx) {
   $('#moverActividades',cont).onclick=()=>moverActividades(ctx,todas.filter(j=>!j.relativo));
   $$('[data-etapa]',cont).forEach(b=>b.onclick=()=>{ctx.filtros.planEtapa=b.dataset.etapa;ctx.filtros.planDia=null;ctx.pintar?.();});
   botones.forEach(b=>b.onclick=()=>navegar(b.dataset.dia));
-  $$('[data-ia-j]',cont).forEach(b=>b.onclick=()=>hojaIntercambio(ctx,{tipo:'jornada',id:b.dataset.iaJ}));
+  $$('[data-ia-j]',cont).forEach(b=>b.onclick=()=>{const clave=b.dataset.iaJ;hojaIntercambio(ctx,{tipo:clave.startsWith('j:')?'jornada':'dia',id:clave.slice(2)});});
   $$('[data-edit-j]',cont).forEach(b=>b.onclick=()=>{const j=todas.find(x=>x.clave===b.dataset.editJ);editarJornada(ctx,j.explicita?j:{etapaIds:j.etapaIds,orden:j.orden},j.fecha);});
   $$('[data-add]',cont).forEach(b=>b.onclick=()=>{
     const j=todas.find(x=>x.clave===b.dataset.add),franja=b.dataset.franja||null;

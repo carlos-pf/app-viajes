@@ -79,7 +79,7 @@ export function hojaElemento(ctx, parcial = {}) {
       <div class="fila2"><label class="campo"><span>País</span><select name="pais"><option value="">Elige país</option>${opcionesPaises(el.pais)}</select></label>
       <label class="campo"><span>Etapa</span><select name="etapaId">${opcionesEtapas(viaje, el.etapaId)}</select></label></div>
       <label class="campo"><span>Dirección o lugar</span><input name="ubicacion" value="${esc(el.ubicacion || '')}" placeholder="Calle, pueblo o nombre del sitio"></label>
-      <label class="campo"><span>Descripción</span><textarea name="descripcion" rows="3">${esc(el.descripcion || el.notas || '')}</textarea></label></fieldset>
+      <label class="campo"><span>Descripción</span><textarea name="descripcion" rows="3">${esc(el.descripcion || '')}</textarea></label><label class="campo"><span>Notas prácticas</span><textarea name="notas" rows="3">${esc(el.notas||'')}</textarea></label></fieldset>
       <fieldset class="grupo-form"><legend>${icono('calendario')} Cuándo</legend>
       <div class="fila2"><label class="campo"><span>Fecha</span><input type="date" name="fecha" value="${esc(el.fecha || '')}"></label>
       <label class="campo"><span>Hasta (opcional)</span><input type="date" name="fechaFin" value="${esc(el.fechaFin || '')}"></label></div>
@@ -144,7 +144,7 @@ export function hojaElemento(ctx, parcial = {}) {
       hora: f.get('hora') || null,
       ubicacion: f.get('ubicacion').trim() || null,
       descripcion: f.get('descripcion').trim() || null,
-      notas: !el.descripcion&&el.notas&&f.get('descripcion').trim()!==el.notas?null:el.notas??null,
+      notas: f.get('notas').trim() || null,
       reserva: f.get('reserva') || null,
       localizador: f.get('localizador').trim() || null,
       costeReal: costeReal === '' ? null : Number(costeReal),
@@ -153,7 +153,7 @@ export function hojaElemento(ctx, parcial = {}) {
       recomendadoPor: f.get('recomendadoPor').trim() || null,
     };
     if (row.hora && row.horaFin && row.horaFin<=row.hora && !(row.fechaFin>row.fecha)) return aviso('La hora final debe ser posterior a la inicial.');
-    if (existe && (esFijo(original)||ctx.elementos.some(r=>r.entidad==='reserva'&&r.actividadIds?.includes(original.id)&&esFijo(r))) && ['fecha','fechaFin','hora','horaFin','jornadaId','estado'].some(k=>(original[k]??null)!==(row[k]??null)) &&
+    if (existe && (esFijo(original)||ctx.elementos.some(r=>r.entidad==='reserva'&&r.actividadIds?.includes(original.id)&&esFijo(r))) &&
         !confirm('Vas a modificar un compromiso fijo. Este cambio no modifica la contratación con el proveedor. ¿Continuar?')) return;
     const boton=form.querySelector('[type=submit]');boton.disabled=true;
     try {
@@ -164,7 +164,7 @@ export function hojaElemento(ctx, parcial = {}) {
 
   $('#fIA',c)?.addEventListener('click',async()=>{const {hojaIntercambio}=await import('./vistas/viaje-intercambio.js');hojaIntercambio(ctx,{tipo:'actividad',id:el.id});});
   $('#fBorrar', c)?.addEventListener('click', async () => {
-    if (!confirm('¿Eliminar este elemento?')) return;
+    if (!confirm(esFijo(el)?'Esta reserva está confirmada o marcada como fija. Eliminarla de la agenda no cancela la contratación. ¿Continuar?':'¿Eliminar este elemento?')) return;
     await datos.deleteElemento(viaje.id, el.id);
     cerrarHoja();
     aviso('Eliminado');

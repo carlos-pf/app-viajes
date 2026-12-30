@@ -1,3 +1,4 @@
+import { iconoEnlace } from './categorias-enlaces.js';
 import { enlaceLugar } from './geo.js';
 import { urlSegura } from './biblioteca.js';
 import { icono, iconoElemento, COLOR_TIPO } from './iconos.js';
@@ -80,7 +81,7 @@ export function enlacesHtml(el, viaje, { conMapa = true } = {}) {
   const guardados = (el.enlaces || []).filter(l => urlSegura(l.url));
   const links = guardados.map(l => {
     const mapa = l.clase === 'mapa' || claseEnlace(l.url) === 'mapa';
-    return `<a class="chip-enlace${mapa ? ' chip-enlace--mapa' : ''}" href="${esc(urlSegura(l.url))}" target="_blank" rel="noopener">${icono(mapa ? 'pin' : l.clase === 'reserva' ? 'documento' : 'enlace')}<span>${esc(l.etiqueta || 'Enlace')}</span></a>`;
+    return `<a class="chip-enlace${mapa ? ' chip-enlace--mapa' : ''}" href="${esc(urlSegura(l.url))}" target="_blank" rel="noopener">${icono(iconoEnlace(l) || (mapa ? 'pin' : l.clase === 'reserva' ? 'documento' : 'enlace'))}<span>${esc(l.etiqueta || 'Enlace')}</span></a>`;
   });
   const tieneMapa = guardados.some(l => l.clase === 'mapa' || claseEnlace(l.url) === 'mapa');
   // «Cómo llegar» busca el lugar del registro; los enlaces guardados mantienen su nombre y destino.

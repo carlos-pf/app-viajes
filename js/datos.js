@@ -430,6 +430,8 @@ function calcularIntercambio(ticket,viaje,registros,raw,esperados,recuperar,ambi
   const resultado=prepararEscrituras(cambios,viaje,registros,ahora);
   const meta=recuperar?{estado:'recuperado',recuperado:ahora,autorRecuperacion:auth?.currentUser?.uid||'local'}:
     {estado:'aplicado',historial:resultado.historial,propuesta:JSON.stringify(raw),autorAplicacion:auth?.currentUser?.uid||'local'};
+  // El historial y el JSON original comparten documento Firestore (máximo 1 MiB).
+  if(!recuperar&&new TextEncoder().encode(JSON.stringify({...ticket,...meta})).length>700000)throw Error('La propuesta es demasiado grande para guardar el historial. Divide los cambios en varios intercambios.');
   return {...resultado,meta:{...meta,actualizado:ahora}};
 }
 async function ejecutarIntercambio(viajeId,id,raw,esperados,recuperar=false,ambito) {

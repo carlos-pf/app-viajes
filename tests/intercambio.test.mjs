@@ -12,13 +12,14 @@ test('exportación acotada excluye secretos, enlaces y descripciones por defecto
   const {ticket,documento}=construirIntercambio(v,e,j,{tipo:'jornada',id:'j'},'x');
   const texto=JSON.stringify(documento);
   assert.ok(!texto.includes('SECRETO'));assert.ok(!texto.includes('DETALLE'));assert.ok(!texto.includes('privado.test'));
-  assert.ok(!ticket.targets.some(t=>t.id==='f'));
+  assert.ok(ticket.targets.some(t=>t.id==='f'));
+  assert.ok(documento.contexto.actividades.find(a=>a.id==='f').fijo);
   assert.ok(!ticket.targets.some(t=>t.tipo==='viaje'));
   assert.ok(JSON.stringify(construirIntercambio(v,e,j,{tipo:'viaje',id:'v'},'y',true).documento).includes('DETALLE'));
 });
-test('rechaza campos no autorizados, cambios fijos, propuestas ajenas y versiones vencidas',()=>{
+test('rechaza campos no autorizados, propuestas ajenas y versiones vencidas',()=>{
   const {ticket}=construirIntercambio(v,e,j,{tipo:'jornada',id:'j'},'x');
-  assert.throws(()=>prepararPropuesta(ticket,propuesta('x',[editar('f')]),v,[...e,...j]),/ámbito/);
+  assert.ok(prepararPropuesta(ticket,propuesta('x',[editar('f')]),v,[...e,...j])[0].reserva);
   assert.throws(()=>prepararPropuesta(ticket,propuesta('x',[editar('e',{localizador:'malo'})]),v,[...e,...j]),/campo/);
   assert.throws(()=>prepararPropuesta(ticket,propuesta('x',[editar('e',{jornadaId:'otra'})]),v,[...e,...j]),/Jornada/);
   assert.throws(()=>prepararPropuesta(ticket,propuesta('y',[editar()]),v,[...e,...j]),/no pertenece/);
@@ -48,4 +49,60 @@ test('propuesta local: revisión, selección, aplicación atómica, idempotencia
   await datos.aplicarIntercambio(v.id,raw2,await datos.revisarIntercambio(v.id,raw2));
   await datos.saveElemento(v.id,{id:'e',titulo:'Cambio posterior',versionContenido:99});
   await assert.rejects(datos.recuperarIntercambio(v.id,doc2.intercambioId),/posteriores/);
+});
+
+test('día importado: exporta solo la fecha elegida y añade una actividad sin crear jornada',()=>{
+ const viaje={...v,fechaInicio:'2027-01-07',fechaFin:'2027-01-08'};
+ const regs=[{...e[0],jornadaId:null,fecha:'2027-01-07',notas:'llevar agua',recomendadoPor:'Amigo'}, {...e[1],jornadaId:null,fecha:'2027-01-08'}];
+ const {ticket,documento}=construirIntercambio(viaje,regs,[],{tipo:'dia',id:'2027-01-07'},'dia',{descripcion:true,ubicacion:true,notas:true,enlaces:true});
+ assert.deepEqual(documento.contexto.actividades.map(x=>x.id),['e']);
+ assert.equal(documento.contexto.actividades[0].notas,'llevar agua');
+ assert.ok(documento.contexto.actividades[0].enlaces.length);
+ const newLink={etiqueta:'Parking norte',url:'https://example.test/parking',clase:'mapa',categoria:'como-llegar'};
+ const raw=propuesta('dia',[editar('e',{descripcion:'Paseo detallado',enlaces:[{etiqueta:'Enlace',url:'https://privado.test'},newLink,newLink],notas:'Agua y calzado'})]);
+ const [c]=prepararPropuesta(ticket,raw,viaje,regs);
+ assert.equal(c.despues.enlaces.length,2);
+ assert.throws(()=>prepararPropuesta(ticket,propuesta('dia',[editar('f')]),viaje,regs),/ámbito/);
+ assert.throws(()=>prepararPropuesta(ticket,propuesta('dia',[editar('e',{fecha:'2027-01-08'})]),viaje,regs),/ámbito/);
+ assert.throws(()=>prepararPropuesta(ticket,propuesta('dia',[editar('e',{enlaces:[{etiqueta:'Mal',url:'javascript:alert(1)'}]})]),viaje,regs),/no válido/);
+ const alta=prepararPropuesta(ticket,propuesta('dia',[{idOperacion:'op2',accion:'añadir',tipo:'actividad',campos:{titulo:'Paseo nuevo'}}]),viaje,regs)[0];
+ assert.equal(alta.despues.fecha,'2027-01-07');assert.equal(alta.despues.jornadaId,null);
+});
+
+test('día explícito incluye las actividades heredadas de la misma fecha',()=>{
+ const fecha='2027-01-07',viaje={...v,fechaInicio:fecha,fechaFin:fecha};
+ const dias=[{...j[0],fecha}];
+ const regs=[{...e[0],fecha,jornadaId:null},{...e[1],fecha}];
+ const {ticket,documento}=construirIntercambio(viaje,regs,dias,{tipo:'jornada',id:'j'},'ex',true);
+ assert.equal(documento.contexto.actividades.length,2);
+ assert.equal(prepararPropuesta(ticket,propuesta('ex',[editar('e',{descripcion:'Detalle'})]),viaje,[...regs,...dias])[0].despues.descripcion,'Detalle');
+});
+
+test('IA aplica y recupera enlaces, notas y descripción en reserva confirmada conservando el localizador',async()=>{
+ const mem=new Map();globalThis.localStorage={getItem:k=>mem.get(k)??null,setItem:(k,x)=>mem.set(k,String(x)),removeItem:k=>mem.delete(k)};
+ const fecha='2027-01-07',viaje={...v,fechaInicio:fecha,fechaFin:'2027-01-08'};
+ const reservada={...e[0],fecha,jornadaId:null,reserva:'reservado'};
+ await datos.crearViajeCompleto(viaje,[reservada]);
+ const doc=await datos.exportarIntercambio(viaje.id,{tipo:'dia',id:fecha},{descripcion:true,ubicacion:true,enlaces:true,notas:true});
+ const raw=propuesta(doc.intercambioId,[editar('e',{descripcion:'Nuevo detalle',notas:'Llevar agua',enlaces:[{etiqueta:'Ruta',clase:'mapa',categoria:'ruta-andando',url:'https://example.test/ruta'}]})]);
+ const previo=await datos.revisarIntercambio(viaje.id,raw,doc.ambito);
+ assert.ok(previo[0].reserva);assert.match(previo[0].avisos.join(' '),/quitarán enlaces/);
+ await datos.aplicarIntercambio(viaje.id,raw,previo,doc.ambito);
+ let a=(await datos.getElementos(viaje.id))[0];assert.equal(a.localizador,'SECRETO');assert.equal(a.enlaces[0].categoria,'ruta-andando');assert.equal(a.notas,'Llevar agua');assert.equal(a.reserva,'reservado');
+ await datos.recuperarIntercambio(viaje.id,doc.intercambioId,doc.ambito);
+ a=(await datos.getElementos(viaje.id))[0];assert.deepEqual(a.enlaces,reservada.enlaces);assert.equal(a.descripcion,'DETALLE');
+});
+
+test('reserva independiente confirmada permite editar detalle y horario sin cambiar contratación',()=>{
+ const res={id:'res',entidad:'reserva',tipo:'entrada',titulo:'Entrada',estado:'planificado',contratacion:'contratada',reserva:'reservado',fecha:null,jornadaId:'j',etapaId:'a',localizador:'SECRETO'};
+ const {ticket}=construirIntercambio(v,[res],j,{tipo:'jornada',id:'j'},'res',{descripcion:true,enlaces:true});
+ const [c]=prepararPropuesta(ticket,propuesta('res',[editar('res',{descripcion:'Acceso',hora:'11:00'})]),v,[res,...j]);
+ assert.equal(c.reserva,true);assert.equal(c.despues.hora,'11:00');
+ assert.throws(()=>prepararPropuesta(ticket,propuesta('res',[editar('res',{estado:'descartado'})]),v,[res,...j]),/contratación/);
+});
+
+test('datos sensibles de reserva solo opt-in y estrictamente informativos',()=>{
+ const {ticket,documento}=construirIntercambio(v,e,j,{tipo:'jornada',id:'j'},'sensible',{reservas:true});
+ assert.equal(documento.contexto.actividades.find(a=>a.id==='e').datosReserva.localizador,'SECRETO');
+ assert.throws(()=>prepararPropuesta(ticket,propuesta('sensible',[editar('e',{localizador:'otro'})]),v,[...e,...j]),/campo/);
 });

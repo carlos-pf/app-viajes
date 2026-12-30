@@ -1,7 +1,9 @@
 import {regionEtapa} from './regiones-es.js';
 // Protocolo de propuestas: datos externos no son órdenes ni documentos completos.
 import {fechaIsoValida,revisionDe,mismaRevision} from './modelo.js';
-import {esFijo} from './planificador.js';
+import {urlSegura} from './biblioteca.js';
+import {categoriaEnlaceValida} from './categorias-enlaces.js';
+import {esFijo,perteneceJornada} from './planificador.js';
 export const FORMATO='viajes-cambios-v1';
 export const MAX_OPS=30;
 const OBJ=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.getPrototypeOf(x)===Object.prototype;
@@ -18,40 +20,61 @@ const CAMPOS={
   actividad:{
     titulo:v=>TEXTO(v),tipo:ENUM('actividad','comida','transporte','alojamiento','coche','otro'),
     estado:ENUM('idea','planificado','sin-asignar','alternativa','hecho','descartado'),
-    fecha:v=>v===null||fechaIsoValida(v),jornadaId:v=>v===null||idValido(v),
+    fecha:v=>v===null||fechaIsoValida(v),fechaFin:v=>v===null||fechaIsoValida(v),jornadaId:v=>v===null||idValido(v),
     etapaId:v=>v===null||idValido(v),franja:ENUM(null,'mañana','mediodía','tarde','noche'),
     hora:HORA,horaFin:HORA,orden:v=>v===null||(Number.isInteger(v)&&v>=0&&v<=10000)
   }
 };
-const CAMPOS_EXTRA={descripcion:v=>v===null||TEXTO(v,1500),ubicacion:v=>v===null||TEXTO(v,300)};
-const campos=(tipo,detalle)=>tipo==='actividad'&&detalle?{...CAMPOS.actividad,...CAMPOS_EXTRA}:CAMPOS[tipo];
+const opcional=(max)=>(v)=>v===null||v===''||TEXTO(v,max);
+const enlaceValido=l=>OBJ(l)&&Object.keys(l).every(k=>['etiqueta','url','clase','categoria'].includes(k))&&TEXTO(l.etiqueta,200)&&TEXTO(l.url,3000)&&!!urlSegura(l.url)&&(!l.clase||['web','mapa','reserva'].includes(l.clase))&&(!l.categoria||categoriaEnlaceValida(l.categoria));
+const opcionesDetalle=d=>d===true?{descripcion:true,ubicacion:true}:d&&typeof d==='object'?d:{};
+const campos=(tipo,detalle)=>{
+ if(tipo!=='actividad')return CAMPOS[tipo];
+ const d=opcionesDetalle(detalle);
+ return {...CAMPOS.actividad,...(d.descripcion?{descripcion:opcional(4000)}:{}),...(d.ubicacion?{ubicacion:opcional(300)}:{}),
+  ...(d.notas?{notas:opcional(4000),recomendadoPor:opcional(1000)}:{}),
+  ...(d.enlaces?{enlaces:v=>Array.isArray(v)&&v.length<=30&&v.every(enlaceValido)}:{})};
+};
+const deduplicarEnlaces=links=>{const vistos=new Set();return links.filter(l=>{const key=urlSegura(l.url);if(vistos.has(key))return false;vistos.add(key);return true;});};
+const AVISO_RESERVA='Reserva confirmada o compromiso fijo. Confirma la modificación de la agenda; no cambia ni cancela la contratación con el proveedor.';
+
 const seleccion=(obj,ks)=>Object.fromEntries(ks.map(k=>[k,obj[k]??null]));
-const permitido=(e,a)=>a.tipo==='viaje'||(a.tipo==='actividad'&&e.id===a.id)||(a.tipo==='jornada'&&e.jornadaId===a.id)||(a.tipo==='etapa'&&e.etapaId===a.id);
-const registroActividad=e=>!e.entidad||e.entidad==='actividad';
+const permitido=(e,a,jornadas=[])=>a.tipo==='viaje'||(a.tipo==='actividad'&&e.id===a.id)||
+ (a.tipo==='jornada'&&jornadas.some(j=>j.id===a.id&&perteneceJornada(e,j,jornadas)))||
+ (a.tipo==='dia'&&perteneceJornada(e,{fecha:a.id},jornadas))||
+ (a.tipo==='etapa'&&(e.etapaId===a.id||e.etapaIds?.includes(a.id)));
+const reservaVinculada=(e,registros)=>esFijo(e)||registros.some(r=>r.entidad==='reserva'&&esFijo(r)&&r.actividadIds?.includes(e.id));
+const registroActividad=e=>!e.entidad||e.entidad==='actividad'||e.entidad==='reserva';
 export function construirIntercambio(viaje,elementos,jornadas,ambito,id,detalle=false) {
   ticketId(id);keys(ambito,['tipo','id']);
-  if(!['viaje','etapa','jornada','actividad'].includes(ambito.tipo))throw Error('Ámbito desconocido.');
+  if(!['viaje','etapa','jornada','dia','actividad'].includes(ambito.tipo))throw Error('Ámbito desconocido.');
   const candidatos=elementos.filter(registroActividad);
   if(ambito.tipo==='viaje'&&ambito.id!==viaje.id||
      ambito.tipo==='etapa'&&!viaje.etapas.some(e=>e.id===ambito.id)||
      ambito.tipo==='jornada'&&!jornadas.some(e=>e.id===ambito.id)||
+     ambito.tipo==='dia'&&(!fechaIsoValida(ambito.id)||jornadas.some(j=>j.fecha===ambito.id)||(!candidatos.some(e=>e.fecha===ambito.id)&&(!viaje.fechaInicio||!viaje.fechaFin||ambito.id<viaje.fechaInicio||ambito.id>viaje.fechaFin)))||
      ambito.tipo==='actividad'&&!candidatos.some(e=>e.id===ambito.id))throw Error('Ámbito inexistente.');
   const targets=[];
   function target(tipo,r,editable){
     if(editable)targets.push({tipo,id:r.id,revision:revisionDe(tipo==='etapa'?viaje:r)});
-    return {id:r.id,...seleccion(r,Object.keys(campos(tipo,detalle))),editable,revision:revisionDe(tipo==='etapa'?viaje:r)};
+    const datos=seleccion(r,Object.keys(campos(tipo,detalle)));
+    if(Object.hasOwn(datos,'enlaces'))datos.enlaces=Array.isArray(r.enlaces)?r.enlaces.filter(l=>l&&urlSegura(l.url)).map(l=>({etiqueta:l.etiqueta||'Enlace',url:l.url,...(l.clase?{clase:l.clase}:{}),...(categoriaEnlaceValida(l.categoria)?{categoria:l.categoria}:{})})):[];
+    return {id:r.id,...datos,editable,revision:revisionDe(tipo==='etapa'?viaje:r)};
   }
   const v=target('viaje',viaje,ambito.tipo==='viaje');
   const etapas=viaje.etapas.map(e=>({...target('etapa',e,ambito.tipo==='viaje'||ambito.tipo==='etapa'&&ambito.id===e.id),pais:e.pais??null,...(regionEtapa(e)?{ccaa:regionEtapa(e).codigo}:{}),fechaInicio:e.fechaInicio??null,fechaFin:e.fechaFin??null}));
   const dias=jornadas.map(j=>({...target('jornada',j,ambito.tipo==='viaje'||ambito.tipo==='jornada'&&ambito.id===j.id),fecha:j.fecha??null,orden:j.orden,etapaIds:j.etapaIds||[]}));
-  const acts=candidatos.filter(e=>permitido(e,ambito)).map(e=>({...target('actividad',e,!esFijo(e)),fijo:esFijo(e)}));
+  const acts=candidatos.filter(e=>permitido(e,ambito,jornadas)).map(e=>({...target('actividad',e,true),entidad:e.entidad||'actividad',fijo:reservaVinculada(e,candidatos),fechaFin:e.fechaFin??null,...(opcionesDetalle(detalle).reservas?{datosReserva:seleccion(e,['reserva','contratacion','proveedor','localizador','coste','costeReal','unidadCoste','pago'])}:{})}));
   if(targets.length>150||dias.length>150||acts.length>150)throw Error('Ámbito demasiado grande. Exporta una etapa, jornada o actividad.');
-  const ticket={contextoIds:acts.map(e=>e.id),id:ticketId(id),entidad:'intercambio',formato:FORMATO,intercambioId:id,viajeId:viaje.id,ambito,detalle,targets,etapaIds:etapas.map(e=>e.id),jornadaIds:dias.map(e=>e.id),estado:'pendiente'};
+  const ticket={avisosReservas:true, contextoIds:[...new Set([...acts.map(e=>e.id),...candidatos.filter(r=>r.entidad==='reserva'&&r.actividadIds?.some(id=>acts.some(a=>a.id===id))).map(r=>r.id)])],id:ticketId(id),entidad:'intercambio',formato:FORMATO,intercambioId:id,viajeId:viaje.id,ambito,detalle,targets,etapaIds:etapas.map(e=>e.id),jornadaIds:dias.map(e=>e.id),estado:'pendiente'};
   const documento={formato:FORMATO,intercambioId:id,viajeId:viaje.id,ambito,
     instrucciones:[
       'Interpreta el objetivo del usuario. Devuelve únicamente JSON con formato de respuesta; no sustituyas el viaje.',
-      'Usa identificadores existentes y solo registros editable=true. No modifiques reservas, compromisos fijos, contraseñas ni datos privados.',
+      'Usa identificadores existentes y solo registros editable=true. Las reservas confirmadas pueden editarse con aviso y confirmación. Los posibles datosReserva son solo informativos. No cambies datos de contratación, pago, localizadores ni datos privados.',
       'Operaciones: editar (campos parciales), mover (solo fecha/jornadaId/etapaId/franja/hora/horaFin/orden), retirar (actividad pasa a descartado), añadir (actividad nueva, título y tipo).',
+      'En reservas independientes (entidad=reserva) edita título, descripción, ubicación, enlaces y horarios/fecha inicial si son coherentes. Los datos de contratación y vínculos se editan manualmente. Puedes editar fecha final si el usuario lo pide expresamente.',
+      'Para enlaces devuelve la lista completa, conservando los existentes, sin duplicados. Cada enlace: etiqueta, url HTTP(S), clase opcional web/mapa/reserva y categoria opcional como-llegar/ruta-andando/informacion/otros. Usa solo enlaces reales comprobados. Los campos que omitas no cambian.',
+      'Conserva las reservas y horarios existentes salvo que el usuario solicite expresamente cambiarlos. Para un día de calendario sin jornada, utiliza fecha igual al id del ámbito y jornadaId null.',
       'Máximo 30 operaciones independientes. Cada idOperacion debe ser único (letras, números, guiones). Agrupa cambios de un mismo registro en una operación.',
       'No inventes fechas, reservas ni referencias. En un ámbito de actividad no puedes añadir otras. No se admiten cambios de fecha de jornadas/etapas ni cambios de costes en este protocolo.'
     ],restricciones:{camposPermitidos:Object.fromEntries(Object.keys(CAMPOS).map(k=>[k,Object.keys(campos(k,detalle))])),fechaInicio:viaje.fechaInicio??null,fechaFin:viaje.fechaFin??null,paises:viaje.paises||[]},
@@ -83,16 +106,17 @@ export function validarPropuesta(raw) {
   return raw;
 }
 function validarActividad(row,viaje,jornadas,ticket){
-  if(!TEXTO(row.titulo)||!CAMPOS.actividad.tipo(row.tipo))throw Error('La actividad debe tener título y tipo válidos.');
+  if(!TEXTO(row.titulo)||!(CAMPOS.actividad.tipo(row.tipo)||row.entidad==='reserva'&&row.tipo==='entrada'))throw Error('La actividad debe tener título y tipo válidos.');
   if(row.etapaId&&(!ticket.etapaIds.includes(row.etapaId)||!viaje.etapas.some(e=>e.id===row.etapaId)))throw Error('Etapa no disponible.');
   if(row.jornadaId){
     if(!ticket.jornadaIds.includes(row.jornadaId))throw Error('Jornada fuera del contexto.');
     const j=jornadas.find(x=>x.id===row.jornadaId);
     if(!j||((row.fecha??null)!==(j.fecha??null)))throw Error('La fecha debe coincidir con la jornada seleccionada.');
   }
+  if(row.fechaFin&&(!row.fecha||row.fechaFin<row.fecha))throw Error('Fecha final anterior a la inicial.');
   if(row.fecha&&((viaje.fechaInicio&&row.fecha<viaje.fechaInicio)||(viaje.fechaFin&&row.fecha>viaje.fechaFin)))throw Error('Fecha fuera del viaje.');
-  if(row.hora&&row.horaFin&&row.horaFin<=row.hora)throw Error('Hora final anterior o igual a la inicial.');
-  if(ticket.ambito.tipo==='etapa'&&row.etapaId!==ticket.ambito.id||ticket.ambito.tipo==='jornada'&&row.jornadaId!==ticket.ambito.id)throw Error('La actividad saldría del ámbito exportado.');
+  if(row.hora&&row.horaFin&&row.horaFin<=row.hora&&!(row.fechaFin>row.fecha))throw Error('Hora final anterior o igual a la inicial.');
+  if(ticket.ambito.tipo==='etapa'&&!permitido(row,ticket.ambito,jornadas)||['jornada','dia'].includes(ticket.ambito.tipo)&&!permitido(row,ticket.ambito,jornadas))throw Error('La actividad saldría del ámbito exportado.');
   if(row.estado==='planificado'&&!row.fecha&&!row.jornadaId)throw Error('Una actividad planificada necesita fecha o jornada.');
 }
 function avisosActividad(row,id,contexto){
@@ -124,27 +148,35 @@ export function prepararPropuesta(ticket,raw,viaje,registros){
     const val=campos(op.tipo,ticket.detalle); keys(op.campos,Object.keys(val));
     for(const [k,v] of Object.entries(op.campos))if(!val[k](v))throw Error('Valor no válido en '+k+'.');
     let original, id=op.id, patch={...op.campos};
+    if(patch.enlaces)patch.enlaces=deduplicarEnlaces(patch.enlaces);
     if(op.accion==='añadir'){
       if(ticket.ambito.tipo==='actividad')throw Error('No se permiten altas en este ámbito.');
       id='ia-'+raw.intercambioId+'-'+op.idOperacion;
       if(porId.has(id))throw Error('El identificador de alta ya existe.');
-      patch={tipo:'actividad',estado:'sin-asignar',fecha:null,jornadaId:null,etapaId:null,...patch};
+      const dia=ticket.ambito.tipo==='dia'?ticket.ambito.id:ticket.ambito.tipo==='jornada'?jornadas.find(j=>j.id===ticket.ambito.id)?.fecha:null;
+      patch={tipo:'actividad',estado:dia||ticket.ambito.tipo==='jornada'?'planificado':'sin-asignar',fecha:dia||null,jornadaId:ticket.ambito.tipo==='jornada'?ticket.ambito.id:null,etapaId:ticket.ambito.tipo==='etapa'?ticket.ambito.id:null,...patch};
       if(!patch.titulo)throw Error('La alta necesita título.');
       validarActividad(patch,viaje,jornadas,ticket);
-      cambios.push({op:op.idOperacion,tipo:'actividad',id,alta:true,antes:{},despues:patch,avisos:avisosActividad(patch,id,contexto)});continue;
+      cambios.push({op:op.idOperacion,tipo:'actividad',id,alta:true,antes:{},despues:patch,titulo:patch.titulo,avisos:avisosActividad(patch,id,contexto)});continue;
     }
     const t=ticket.targets.find(x=>x.tipo===op.tipo&&x.id===id);
     if(!t)throw Error('Registro fuera del ámbito exportado.');
     original=op.tipo==='viaje'?viaje:op.tipo==='etapa'?viaje.etapas.find(e=>e.id===id):porId.get(id);
     if(!original||!mismaRevision(op.tipo==='etapa'?viaje:original,t.revision))throw Error('Conflicto: el registro ha cambiado desde la exportación. Exporta de nuevo.');
     if(op.tipo==='actividad'){
-      if(!registroActividad(original)||esFijo(original)||!permitido(original,ticket.ambito))throw Error('Actividad protegida o fuera del ámbito.');
+      if(!registroActividad(original)||(!ticket.avisosReservas&&esFijo(original))||!permitido(original,ticket.ambito,jornadas))throw Error('Actividad fuera del ámbito.');
+      if(original.entidad==='reserva'&&(op.accion==='retirar'||Object.keys(patch).some(k=>!['titulo','fecha','fechaFin','hora','horaFin','descripcion','ubicacion','enlaces'].includes(k))))throw Error('Los datos de contratación y vínculos de esta reserva se editan en su ficha.');
       if(op.accion==='retirar')patch={estado:'descartado'};
       validarActividad({...original,...patch},viaje,jornadas,ticket);
     }else if(op.tipo==='jornada'&&original.entidad!=='jornada')throw Error('No es una jornada.');
     if(!Object.keys(patch).length)throw Error('No hay campos que modificar.');
-    cambios.push({op:op.idOperacion,tipo:op.tipo,id,alta:false,antes:seleccion(original,Object.keys(patch)),despues:patch,...(op.tipo==='actividad'?{avisos:avisosActividad({...original,...patch},id,contexto)}:{})});
+    const reserva=op.tipo==='actividad'&&reservaVinculada(original,registros);
+    const avisos=op.tipo==='actividad'?avisosActividad({...original,...patch},id,contexto):[];
+    if(reserva)avisos.unshift(AVISO_RESERVA);
+    if(patch.enlaces&&Array.isArray(original.enlaces)&&original.enlaces.some(l=>!patch.enlaces.some(n=>urlSegura(n.url)===urlSegura(l.url))))avisos.push('Se quitarán enlaces existentes. Comprueba los enlaces antes de confirmar.');
+    cambios.push({op:op.idOperacion,tipo:op.tipo,id,titulo:original.titulo||original.nombre||id,alta:false,antes:seleccion(original,Object.keys(patch)),despues:patch,...(op.tipo==='actividad'?{avisos,reserva}:{})});
   }
+  if(new TextEncoder().encode(JSON.stringify({ticket,raw,cambios})).length>600000)throw Error('La propuesta es demasiado grande. Divide los cambios en varios intercambios.');
   return cambios;
 }
 
@@ -180,7 +212,7 @@ export function prepararRecuperacion(ticket,viaje,registros){
     const a=c.tipo==='viaje'||c.tipo==='etapa'?viaje:porId.get(c.id);
     if(!a||!mismaRevision(a,c.revisionPosterior))throw Error('Hay cambios posteriores; no es seguro recuperar.');
     if(c.tipo==='actividad'){
-      if(esFijo(a))throw Error('La actividad está protegida ahora.');
+      // Las reservas siguen siendo editables; la recuperación requiere confirmación en la interfaz.
       const restaurada={...a,...c.antes};
       if(!c.alta&&(['jornadaId','fecha','etapaId'].some(k=>Object.hasOwn(c.antes,k)))){
         if(restaurada.etapaId&&!viaje.etapas.some(e=>e.id===restaurada.etapaId))throw Error('No existe la etapa anterior.');

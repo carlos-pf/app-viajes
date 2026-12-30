@@ -6,6 +6,7 @@ import {prepararLogistica,cambioReservaProtegido,validarImportacionLogistica} fr
 import {urlSegura} from '../biblioteca.js';
 import {formatoFecha,formatoEuros} from '../calculos.js';
 import {verRegistro} from './editar-registro.js';
+import {editorEnlacesHtml,montarEditorEnlaces,leerEditorEnlaces} from '../enlaces-form.js';
 import {hojaElemento,vincularRango} from '../hojas.js';
 
  const tipos=[['transporte','Transportes'],['alojamiento','Alojamientos'],['coche','Vehículo'],['entrada','Entradas y reservas'],['otro','Otras reservas']];
@@ -27,19 +28,20 @@ import {hojaElemento,vincularRango} from '../hojas.js';
    <label class="campo"><span>Ubicación</span><input name="ubicacion" value="${esc(raw.ubicacion||'')}"></label>
    <div class="fila2"><label class="campo"><span>Coste real (${esc(viaje.moneda||'EUR')}, opcional)</span><input type="number" step=".01" min="0" name="costeReal" value="${esc(raw.costeReal??'')}"></label><label class="campo"><span>Por</span><select name="unidadCoste">${opts([['total','Grupo'],['pp','Persona']],raw.unidadCoste||'total')}</select></label></div>
    <label class="check"><input type="checkbox" name="cubrirCoste" ${raw.cubrirCoste?'checked':''}> El coste de esta reserva cubre el de las actividades vinculadas</label>
-   <label class="campo"><span>Enlaces (nombre | URL)</span><textarea name="enlaces">${esc((raw.enlaces||[]).map(l=>l.etiqueta+' | '+l.url).join('\n'))}</textarea></label>`:doc?`<label class="campo"><span>Enlace privado</span><input name="url" type="url" value="${esc(raw.url||'')}"></label><label class="campo"><span>Contenido o referencia</span><textarea name="contenido" rows="5">${esc(raw.contenido||'')}</textarea></label><p class="suave">No se suben archivos binarios. Los enlaces requieren el permiso correspondiente del proveedor.</p>`:`<div class="fila2"><label class="campo"><span>Fecha límite</span><input type="date" name="fechaLimite" value="${esc(raw.fechaLimite||'')}"></label><label class="campo"><span>Responsable</span><input name="responsable" value="${esc(raw.responsable||'')}"></label></div><label class="check"><input name="completado" type="checkbox" ${raw.estado==='completado'?'checked':''}> Completado</label>`}
+   ${editorEnlacesHtml(raw.enlaces)}`:doc?`<label class="campo"><span>Enlace privado</span><input name="url" type="url" value="${esc(raw.url||'')}"></label><label class="campo"><span>Contenido o referencia</span><textarea name="contenido" rows="5">${esc(raw.contenido||'')}</textarea></label><p class="suave">No se suben archivos binarios. Los enlaces requieren el permiso correspondiente del proveedor.</p>`:`<div class="fila2"><label class="campo"><span>Fecha límite</span><input type="date" name="fechaLimite" value="${esc(raw.fechaLimite||'')}"></label><label class="campo"><span>Responsable</span><input name="responsable" value="${esc(raw.responsable||'')}"></label></div><label class="check"><input name="completado" type="checkbox" ${raw.estado==='completado'?'checked':''}> Completado</label>`}
    ${doc?'':`<label class="campo"><span>Notas</span><textarea name="descripcion" rows="4">${esc(raw.descripcion||'')}</textarea></label>`}
    <details><summary>Vincular actividades, días y etapas</summary><fieldset><legend>Actividades</legend>${checks('actividadIds',actividad,raw.actividadIds)}</fieldset><fieldset><legend>Días</legend>${checks('jornadaIds',jornadas.map((j,i)=>[j.id,j.nombre||'Día '+(i+1)]),raw.jornadaIds)}</fieldset><fieldset><legend>Etapas</legend>${checks('etapaIds',viaje.etapas.map(e=>[e.id,e.nombre]),raw.etapaIds)}</fieldset>${res?'':`<fieldset><legend>Reservas</legend>${checks('reservaIds',reservas,raw.reservaIds)}</fieldset>`}</details>
-   ${res?'<p class="suave">Editar aquí no contrata, modifica ni cancela nada con el proveedor.</p>':''}<p role="alert" id="logError"></p><div class="hoja-botones"><button type="button" class="btn btn--fantasma" data-cerrar>Cancelar</button><button type="submit" class="btn">Guardar</button></div></form>`);
-  const form=$('#formLog',c);if(res)vincularRango(form.elements.fecha,form.elements.fechaFin);
+   ${res?'<p class="suave">Editar aquí no contrata, modifica ni cancela nada con el proveedor.</p>':''}<p role="alert" id="logError"></p><div class="hoja-botones"><button type="button" class="btn btn--fantasma" data-cerrar>Cancelar</button>${res&&previo?'<button type="button" class="btn btn--fantasma" id="logIA">ChatGPT</button>':''}<button type="submit" class="btn">Guardar</button></div></form>`);
+  const ia=$('#logIA',c);if(ia)ia.onclick=async()=>{const {hojaIntercambio}=await import('./viaje-intercambio.js');hojaIntercambio(ctx,{tipo:'actividad',id:raw.id});};
+  const form=$('#formLog',c);const editor=res?montarEditorEnlaces(form):null;if(res)vincularRango(form.elements.fecha,form.elements.fechaFin);
   form.onsubmit=async ev=>{ev.preventDefault();const f=new FormData(form),btn=form.querySelector('[type=submit]');btn.disabled=true;const error=$('#logError',c);error.textContent='';
    try{
     const row={...raw,...Object.fromEntries(f),actividadIds:f.getAll('actividadIds'),jornadaIds:f.getAll('jornadaIds'),etapaIds:f.getAll('etapaIds'),reservaIds:f.getAll('reservaIds')};
-    if(res){row.fijo=!!raw.fijo;row.cubrirCoste=!!f.get('cubrirCoste');row.enlaces=String(f.get('enlaces')||'').split('\n').filter(x=>x.trim()).map(x=>{const [etiqueta,...resto]=x.split('|');return resto.length?{etiqueta:etiqueta.trim(),url:resto.join('|').trim()}:{url:etiqueta.trim()};});}
+    if(res){row.fijo=!!raw.fijo;row.cubrirCoste=!!f.get('cubrirCoste');row.enlaces=leerEditorEnlaces(editor);if(!row.enlaces)return;}
     if(!res&&!doc)row.estado=f.get('completado')?'completado':'pendiente';
     const normal=prepararLogistica(row);
     const cambio=cambioReservaProtegido(previo,normal);
-    if(cambio&&!confirm('Esta reserva fija cambia. No se realizará ninguna acción con el proveedor. ¿Guardar la modificación de la agenda?'))return;
+    if(previo&&(previo.fijo||previo.reserva==='reservado'||previo.contratacion==='contratada')&&!confirm('Esta reserva fija cambia. No se realizará ninguna acción con el proveedor. ¿Guardar la modificación de la agenda?'))return;
     await ctx.datos.guardarLogistica(viaje.id,{...normal,id:raw.id},previo?revisionDe(previo):null,cambio);
     cerrarHoja();aviso('Guardado');
    }catch(e){error.textContent=e.message;}finally{btn.disabled=false;}

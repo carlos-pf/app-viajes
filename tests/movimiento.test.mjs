@@ -12,8 +12,9 @@ test('movimiento múltiple respeta horas, IDs y orden con avisos',()=>{
  assert.equal(p.cambios[1].despues.hora,'10:00');assert.equal(p.cambios[1].patch.fecha,'2030-05-02');assert.equal(p.cambios[1].patch.jornadaId,'j2');assert.ok(p.advertencias.length);
  assert.equal(prepararMovimiento(v,els,j,['a'],'sin-asignar').cambios[0].patch.fecha,null);
 });
-test('protege fijos, reservas vinculadas, finalizadas y destinos inexistentes',()=>{
- for(const id of ['f','l','r','h']){assert.equal(sePuedeMover(els.find(e=>e.id===id),els),false);assert.throws(()=>prepararMovimiento(v,els,j,[id],'j:j2'));}
+test('permite mover fijos con aviso y excluye reservas independientes, finalizadas y destinos inexistentes',()=>{
+ for(const id of ['f','l']){assert.equal(sePuedeMover(els.find(e=>e.id===id),els),true);assert.ok(prepararMovimiento(v,els,j,[id],'j:j2').cambios[0].reserva);}
+ for(const id of ['r','h']){assert.equal(sePuedeMover(els.find(e=>e.id===id),els),false);assert.throws(()=>prepararMovimiento(v,els,j,[id],'j:j2'));}
  assert.throws(()=>prepararMovimiento(v,els,j,['a'],'j:ausente'));assert.throws(()=>prepararMovimiento(v,els,j,['a','a'],'j:j2'));
 });
 test('persistencia atómica local, conflicto de versión y rechazo de reenvío',async()=>{
@@ -30,7 +31,7 @@ test('persistencia atómica local, conflicto de versión y rechazo de reenvío',
  await assert.rejects(datos.aplicarMovimientoPlan(v.id,p2),/cambiado/);
  const j2=(await datos.getJornadas(v.id)).find(e=>e.id==='j2');
  await assert.rejects(datos.saveJornada(v.id,{...j2,fecha:'2030-05-01'},revisionDe(j2)),/fecha/);
- await assert.rejects(datos.saveJornada(v.id,{...j2,fecha:'2030-05-03'},revisionDe(j2)),/compromisos/);
+ await assert.rejects(datos.saveJornada(v.id,{...j2,fecha:'2030-05-03'},revisionDe(j2)),/fecha propia/);
  const j1=(await datos.getJornadas(v.id)).find(e=>e.id==='j1');
  await datos.saveJornada(v.id,{...j1,nombre:'Revisada'},revisionDe(j1));
  await assert.rejects(datos.saveJornada(v.id,{...j1,nombre:'Obsoleta'},revisionDe(j1)),/ha cambiado/);

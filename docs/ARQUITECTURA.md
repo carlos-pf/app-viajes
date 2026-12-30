@@ -39,7 +39,7 @@ de Firebase ni la experiencia sin conexión, que se comprobarán por separado.
 Inicio, Viajes, Biblioteca y Mapamundi comparten barra lateral en escritorio y barra inferior en pantallas pequeñas. La Biblioteca enlaza a las ideas existentes como transición, no implementa todavía la biblioteca global. El mapamundi reutiliza el mapa y concentra estadísticas. Inicio conserva la foto y el acceso al viaje actual o próximo; Viajes agrupa por estado y permite abrir cancelados. Desde el selector de apariencia se pueden probar dos paletas y tres parejas tipográficas; la opción inicial es provisional, la preferencia es local al navegador. No se añaden dependencias de ejecución.
 
 ### Planificador (7.4)
-Las tres vistas General, Jornadas y Día comparten un conjunto de jornadas explícitas y días virtuales heredados. Las actividades enlazadas tienen precedencia sobre su fecha previa; las alternativas se excluyen del plan activo y del coste. Se bloquea el cambio de fecha de una jornada con compromisos fijos o actividades fechadas. La comprobación de conflictos es local y no garantiza ausencia de concurrencia; la UI no desplaza reservas automáticamente.
+Las tres vistas General, Jornadas y Día comparten un conjunto de jornadas explícitas y días virtuales heredados. Las actividades enlazadas tienen precedencia sobre su fecha previa; las alternativas se excluyen del plan activo y del coste. Se conserva la coherencia de fechas de una jornada con actividades o reservas que tienen fecha propia. Los compromisos sin fecha propia pueden acompañar al día tras confirmación. La comprobación de conflictos es local y no garantiza ausencia de concurrencia; la UI no desplaza reservas automáticamente.
 
 ### Ajustes de feedback: plan y edición
 

@@ -25,8 +25,8 @@ export function conflictosJornada(elementos,jornada,jornadas=[]) {
 export function validarCambioJornada(antes,despues,jornadas,elementos) {
   if (despues.fecha && jornadas.some(j=>j.id!==despues.id && j.fecha===despues.fecha))
     throw new Error('Ya hay una jornada con esa fecha.');
-  if (antes && antes.fecha!==despues.fecha && (actividadesJornada(elementos,antes,jornadas).some(e=>e.fecha || esFijo(e)||elementos.some(r=>r.entidad==='reserva'&&esActivo(r)&&esFijo(r)&&r.actividadIds?.includes(e.id))) || elementos.some(e=>e.entidad==='reserva' && esActivo(e) && e.jornadaIds?.includes(antes.id) && (e.fecha || esFijo(e)))))
-    throw new Error('La jornada tiene actividades fechadas o compromisos fijos. Revisa y reasigna esas actividades antes de cambiar su fecha.');
+  if (antes && antes.fecha!==despues.fecha && (actividadesJornada(elementos,antes,jornadas).some(e=>e.fecha) || elementos.some(e=>e.entidad==='reserva' && esActivo(e) && e.jornadaIds?.includes(antes.id) && e.fecha)))
+    throw new Error('La jornada tiene actividades o reservas con fecha propia. Revisa y reasigna esas actividades antes de cambiar su fecha.');
 }
 
 // Combina jornadas persistidas con días del calendario antiguos sin crear documentos.
@@ -45,8 +45,8 @@ export function jornadasPlan(jornadas, fechas, elementos, etapasEnFecha=()=>[]) 
 
 export const MAX_MOVIMIENTO=40;
 export function sePuedeMover(e,elementos){
- return !!e&&(!e.entidad||e.entidad==='actividad')&&esActivo(e)&&e.estado!=='hecho'&&!esFijo(e)&&
-  (!e.fechaFin||e.fechaFin===e.fecha)&&!elementos.some(r=>r.entidad==='reserva'&&esActivo(r)&&esFijo(r)&&r.actividadIds?.includes(e.id));
+ return !!e&&(!e.entidad||e.entidad==='actividad')&&esActivo(e)&&e.estado!=='hecho'&&
+  (!e.fechaFin||e.fechaFin===e.fecha);
 }
 export function firmaPlan(viaje,registros){
  return {viaje:revisionDe(viaje),revisionPlan:viaje?.revisionPlan??0,registros:registros.map(r=>({id:r.id,...revisionDe(r),plan:['entidad','tipo','fecha','fechaFin','hora','horaFin','estado','fijo','reserva','contratacion','jornadaId','jornadaIds','actividadIds','etapaId','etapaIds','orden'].map(k=>r[k]??null)})).sort((a,b)=>a.id.localeCompare(b.id))};
@@ -58,18 +58,18 @@ export function prepararMovimiento(viaje,elementos,jornadas,ids,destino){
  const j=destino==='sin-asignar'?null:destinos.find(x=>x.clave===destino);
  if(destino!=='sin-asignar'&&!j)throw Error('La jornada de destino ya no existe.');
  const elegidos=ids.map(id=>elementos.find(e=>e.id===id));
- if(elegidos.some(e=>!sePuedeMover(e,elementos)))throw Error('Hay actividades no disponibles, reservas, compromisos fijos o actividades de varios días. No se moverán.');
+ if(elegidos.some(e=>!sePuedeMover(e,elementos)))throw Error('Hay actividades no disponibles, realizadas, reservas independientes o actividades de varios días. Edítalas individualmente.');
  const otros=(j?actividadesJornada(elementos,j,jornadas):sinAsignar(elementos,jornadas)).filter(e=>!ids.includes(e.id));
  let orden=Math.max(-1,...otros.map(e=>Number.isSafeInteger(e.orden)?e.orden:0));
  if(orden>1000000)throw Error('El orden de destino no es válido.');
  const cambios=elegidos.map(e=>{
   const patch={fecha:j?.fecha||null,jornadaId:j?.id||null,estado:j?'planificado':'sin-asignar',orden:++orden};
   if(e.fechaFin)patch.fechaFin=j?.fecha||null;
-  return {id:e.id,titulo:e.titulo,antes:{fecha:e.fecha??null,jornadaId:e.jornadaId??null,orden:e.orden??null,estado:e.estado??null,hora:e.hora??null},despues:{...patch,hora:e.hora??null},patch};
+  return {id:e.id,titulo:e.titulo,reserva:esFijo(e)||elementos.some(r=>r.entidad==='reserva'&&esActivo(r)&&esFijo(r)&&r.actividadIds?.includes(e.id)),antes:{fecha:e.fecha??null,jornadaId:e.jornadaId??null,orden:e.orden??null,estado:e.estado??null,hora:e.hora??null},despues:{...patch,hora:e.hora??null},patch};
  });
  const m=new Map(cambios.map(c=>[c.id,c.patch]));
  const proyectados=elementos.map(e=>m.has(e.id)?{...e,...m.get(e.id)}:e);
- const advertencias=[];
+ const advertencias=cambios.filter(c=>c.reserva).map(c=>'Reserva confirmada o compromiso fijo: '+c.titulo+'. El proveedor no recibirá cambios.');
  if(j){
   for(const [a,b] of conflictosJornada(elementosAgenda(proyectados),j,jornadas))if(ids.includes(a.id)||ids.includes(b.id))advertencias.push('Posible solapamiento: '+(a.titulo||a.id)+' / '+(b.titulo||b.id));
   for(const e of elegidos)if(e.etapaId&&j.etapaIds?.length&&!j.etapaIds.includes(e.etapaId))advertencias.push('Se conserva la etapa de '+(e.titulo||e.id)+' aunque no está vinculada a la jornada de destino.');

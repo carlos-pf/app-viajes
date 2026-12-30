@@ -18,10 +18,10 @@ test('jornadas explícitas y virtuales no duplican citas y conservan fechas fuer
   assert.deepEqual(dias.flatMap(x=>actividadesJornada(els,x,j)).map(x=>x.id),['a','b','c','f']);
   assert.deepEqual(sinAsignar(els,j).map(e=>e.id),['d']);
 });
-test('bloquea fecha duplicada y protege citas fijas o fechadas',()=>{
+test('bloquea fecha duplicada y preserva coherencia de citas fechadas',()=>{
   assert.throws(()=>validarCambioJornada(j[0],{...j[0],fecha},j,[]),/Ya hay/);
-  assert.throws(()=>validarCambioJornada(j[0],{...j[0],fecha:'2030-05-04'},j,els),/compromisos/);
-  assert.throws(()=>validarCambioJornada(j[0],{...j[0],fecha:'2030-05-04'},j,[{...els[0],reserva:'reservado'}]),/compromisos/);
+  assert.throws(()=>validarCambioJornada(j[0],{...j[0],fecha:'2030-05-04'},j,els),/fecha propia/);
+  assert.doesNotThrow(()=>validarCambioJornada(j[0],{...j[0],fecha:'2030-05-04'},j,[{...els[0],reserva:'reservado'}]));
   assert.doesNotThrow(()=>validarCambioJornada(j[0],{...j[0],fecha:'2030-05-04'},j,[els[0]]));
 });
 test('solapamientos y alternativas inactivas no cambian el total',()=>{

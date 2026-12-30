@@ -1,11 +1,17 @@
 import {$,$$,esc,abrirHoja,cerrarHoja,aviso} from '../ui.js';
 import {extraerJsonDeTexto,validarBoceto,convertirGomeraJson,prepararAltasBoceto} from '../importar.js';
 import {FORMATO} from '../intercambio.js';
+import {CATEGORIAS_ENLACE} from '../categorias-enlaces.js';
 import {revisionDe,mismaRevision} from '../modelo.js';
 
 function descargar(nombre,obj){
   const u=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));
   const a=document.createElement('a');a.href=u;a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
+}
+const nombresCampos={descripcion:'Descripción',ubicacion:'Ubicación',notas:'Notas',recomendadoPor:'Recomendado por',enlaces:'Enlaces',titulo:'Título',fecha:'Fecha',fechaFin:'Fecha final',hora:'Hora',horaFin:'Hora final'};
+function valorPrevia(valor,k){
+ if(k==='enlaces'&&Array.isArray(valor))return valor.length?'<ul>'+valor.map(l=>`<li><strong>${esc(l?.etiqueta||'Enlace')}</strong> ${esc(CATEGORIAS_ENLACE.find(([id])=>id===l?.categoria)?.[1]||'')}<small class="ia-url">${esc(l?.url)}</small></li>`).join('')+'</ul>':'Sin enlaces';
+ return '<span class="ia-texto">'+esc(valor==null||valor===''?'—':typeof valor==='object'?JSON.stringify(valor):valor)+'</span>';
 }
 /** Identificar el formato antes de cualquier operación: los ámbitos parciales nunca importan bocetos. */
 export function interpretarRespuestaIA(texto,ambito){
@@ -24,7 +30,8 @@ export function hojaIntercambio(ctx,ambitoInicial={tipo:'viaje',id:ctx.viaje.id}
   const opciones=[{tipo:'viaje',id:viaje.id,nombre:'Viaje completo'},
     ...viaje.etapas.map(e=>({tipo:'etapa',id:e.id,nombre:'Etapa · '+e.nombre})),
     ...jornadas.map((j,i)=>({tipo:'jornada',id:j.id,nombre:'Día · '+(j.nombre||i+1)})),
-    ...elementos.filter(e=>!e.entidad||e.entidad==='actividad').map(e=>({tipo:'actividad',id:e.id,nombre:'Actividad · '+e.titulo}))];
+    ...(ambitoInicial.tipo==='dia'?[{tipo:'dia',id:ambitoInicial.id,nombre:'Día · '+ambitoInicial.id}]:[]),
+    ...elementos.filter(e=>!e.entidad||e.entidad==='actividad'||e.entidad==='reserva').map(e=>({tipo:'actividad',id:e.id,nombre:'Actividad · '+e.titulo}))];
   const alcance=opciones.find(o=>o.tipo===ambitoInicial.tipo&&o.id===ambitoInicial.id);
   if(!alcance)return aviso('El registro no está disponible.');
   const ambito={tipo:alcance.tipo,id:alcance.id};
@@ -33,9 +40,13 @@ export function hojaIntercambio(ctx,ambitoInicial={tipo:'viaje',id:ctx.viaje.id}
     <section class="bloque">
       <h3>1. Exportar contexto</h3>
       <p class="suave">Contexto: <strong>${esc(alcance.nombre)}</strong></p>
-      <label class="check"><input type="checkbox" id="detalle"> Incluir descripciones y ubicaciones (pueden contener información privada)</label>
-      <p class="suave">El archivo incluye títulos, fechas y estructura del ámbito. No incluye notas privadas, localizadores, documentos, enlaces ni datos de pago. Revisa antes de compartirlo.</p>
-      <button class="btn" type="button" id="exportarIA">Preparar archivo</button><div id="exportacionIA"></div>
+      <label class="check"><input type="checkbox" data-detalle="descripcion"> Descripciones</label>
+      <label class="check"><input type="checkbox" data-detalle="ubicacion"> Ubicaciones</label>
+      <label class="check"><input type="checkbox" data-detalle="enlaces"> Enlaces actuales</label>
+      <label class="check"><input type="checkbox" data-detalle="notas"> Notas y recomendaciones</label>
+      <label class="check"><input type="checkbox" data-detalle="reservas"> Incluir datos sensibles de reservas (solo consulta)</label>
+      <p class="suave">Marca el detalle que quieras compartir y actualizar. La última opción incluye localizadores, proveedor e importes; déjala desmarcada si no los necesitas. No se incluyen documentos. Revisa siempre el contexto antes de compartirlo.</p>
+      <button class="btn" type="button" id="exportarIA">Preparar contexto e instrucciones</button><div id="exportacionIA"></div>
       ${ambito.tipo==='viaje'?'<p class="suave">Si solo quieres incorporar ideas nuevas, puedes pedir a ChatGPT un boceto sin exportar tus datos.</p><button class="btn btn--fantasma btn--sm" type="button" id="instruccionesIdeas">Copiar instrucciones para añadir ideas</button>':''}
     </section>
     <section class="bloque">
@@ -59,7 +70,7 @@ export function hojaIntercambio(ctx,ambitoInicial={tipo:'viaje',id:ctx.viaje.id}
       const historial=await datos.listarIntercambios(viaje.id);
       destino.innerHTML=historial.filter(t=>t.ambito?.tipo===ambito.tipo&&t.ambito?.id===ambito.id).map(t=>`<div class="mini"><span class="mini-texto"><strong>${esc(t.ambito?.tipo||'Viaje')} · ${esc(t.estado)}</strong><small>${esc(t.actualizado||'')} · ${t.historial?.length||0} cambios</small></span>${t.estado==='aplicado'?`<button class="btn btn--fantasma btn--sm" type="button" data-recuperar="${esc(t.intercambioId)}">Recuperar</button>`:''}</div>`).join('')||'<p class="suave">Aún no hay intercambios.</p>';
       $$('[data-recuperar]',destino).forEach(b=>b.onclick=async()=>{
-        if(!confirm('Se restaurarán los campos del intercambio si no hay cambios posteriores. Las altas se retirarán del plan, no se borrarán. ¿Continuar?'))return;
+        if(!confirm('Se restaurarán los campos del intercambio si no hay cambios posteriores, incluidas reservas modificadas. El proveedor no recibirá cambios. Las altas se retirarán del plan, no se borrarán. ¿Continuar?'))return;
         b.disabled=true;error.textContent='';
         try{await datos.recuperarIntercambio(viaje.id,b.dataset.recuperar,ambito);aviso('Intercambio recuperado');await cargarHistorial();}catch(e){fallo(e);}finally{b.disabled=false;}
       });
@@ -69,9 +80,16 @@ export function hojaIntercambio(ctx,ambitoInicial={tipo:'viaje',id:ctx.viaje.id}
     const b=$('#exportarIA',c);b.disabled=true;error.textContent='';
 
     try{
-      const doc=await datos.exportarIntercambio(viaje.id,ambito,$('#detalle',c).checked);
+      if($('[data-detalle=reservas]',c).checked&&!confirm('El contexto incluirá datos sensibles de reservas, como localizadores e importes. Compártelo solo donde confíes. ¿Continuar?'))return;
+      const doc=await datos.exportarIntercambio(viaje.id,ambito,Object.fromEntries($$('[data-detalle]',c).map(x=>[x.dataset.detalle,x.checked])));
       const destino=$('#exportacionIA',c);
-      destino.innerHTML=`<label class="campo"><span>Revisa el JSON antes de compartir</span><textarea rows="5" readonly>${esc(JSON.stringify(doc,null,2))}</textarea></label><button class="btn btn--sm" type="button" id="descargarIA">Descargar JSON</button>`;
+      destino.innerHTML=`<label class="campo"><span>Revisa el JSON antes de compartir</span><textarea rows="5" readonly>${esc(JSON.stringify(doc,null,2))}</textarea></label><div class="hoja-botones"><button class="btn btn--sm" type="button" id="descargarIA">Descargar JSON</button>${ambito.tipo!=='viaje'?'<button class="btn btn--fantasma btn--sm" type="button" id="copiarIA">Copiar instrucciones y contexto</button>':''}</div>${ambito.tipo==='viaje'?'<p class="suave">Para el viaje completo recomendamos descargar el archivo. Para copiar texto, abre un día o actividad.</p>':''}`;
+      const copiar=$('#copiarIA',destino);
+      if(copiar)copiar.onclick=async()=>{
+        const campo=$('textarea',destino);
+        try{await navigator.clipboard.writeText(campo.value);aviso('Instrucciones y contexto copiados');}
+        catch{campo.focus();campo.select();aviso('Selecciona y copia el texto manualmente.');}
+      };
       $('#descargarIA',destino).onclick=()=>descargar('viaje-contexto-'+doc.intercambioId+'.json',doc);
       await cargarHistorial();
     }catch(e){fallo(e);}finally{b.disabled=false;}
@@ -139,13 +157,14 @@ export function hojaIntercambio(ctx,ambitoInicial={tipo:'viaje',id:ctx.viaje.id}
       if(n!==generacion)return;
       propuesta=raw;cambios=nuevosCambios;
       previa.innerHTML=`<h4>Vista previa</h4><p>Selecciona las operaciones independientes. Se guardarán juntas, únicamente si las versiones siguen vigentes.</p>
-        ${cambios.map((x,i)=>`<details class="bloque" open><summary>${esc(x.alta?'Alta':x.tipo+' · '+x.id)}</summary><label class="check"><input type="checkbox" data-ia-op="${i}" checked> Aplicar cambio</label>
-        ${Object.keys(x.despues).map(k=>`<p><strong>${esc(k)}</strong>: ${esc(JSON.stringify(x.antes[k]??null))} → ${esc(JSON.stringify(x.despues[k]))}</p>`).join('')}${(x.avisos||[]).map(a=>`<p role="status">${esc(a)}</p>`).join('')}</details>`).join('')}
+        ${cambios.map((x,i)=>`<details class="bloque" open><summary>${esc(x.alta?'Añadir · '+(x.titulo||x.id):x.titulo||x.tipo+' · '+x.id)}</summary><label class="check"><input type="checkbox" data-ia-op="${i}" checked> Aplicar cambio</label>
+        ${Object.keys(x.despues).map(k=>`<div class="ia-cambio"><strong>${esc(nombresCampos[k]||k)}</strong><small>Antes</small>${valorPrevia(x.antes[k],k)}<small>Propuesta</small>${valorPrevia(x.despues[k],k)}</div>`).join('')}${(x.avisos||[]).map(a=>`<p role="status">${esc(a)}</p>`).join('')}</details>`).join('')}
         <button type="button" class="btn" id="aplicarIA">Confirmar selección</button>`;
       $('#aplicarIA',previa).onclick=async()=>{
         if(n!==generacion||!propuesta||!cambios)return;
         const seleccion=$$('[data-ia-op]:checked',previa).map(x=>Number(x.dataset.iaOp));
         if(!seleccion.length){error.textContent='Selecciona al menos un cambio.';return;}
+        if(seleccion.some(i=>cambios[i].reserva)&&!confirm('La selección incluye reservas confirmadas o compromisos fijos. Solo se modificará la información de la agenda. ¿Continuar?'))return;
         const btn=$('#aplicarIA',previa);btn.disabled=true;error.textContent='';
         try{
           const sub={...propuesta,operaciones:seleccion.map(i=>propuesta.operaciones[i])};

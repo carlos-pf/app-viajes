@@ -37,7 +37,7 @@ test('enlaces de mapa de transporte o sin dirección no se ocultan ni duplican; 
 
 test('el editor conserva los enlaces existentes, permite nombres opcionales y rechaza direcciones inseguras',()=>{
  const html=editorEnlacesHtml([parking,ruta,web]);
- assert.equal((html.match(/data-enlace-fila>/g)||[]).length,3);
+ assert.equal((html.match(/data-enlace-fila data-clase=/g)||[]).length,3);
  assert.match(html,/value="Parking"/);assert.match(html,/value="Ruta a pie"/);
  assert.ok(html.includes('value="'+parking.url+'"'));
  assert.match(html,/value="https:\/\/example.com\/info\?a=1&amp;b=2"/);
@@ -101,4 +101,14 @@ test('persistencia local de enlaces: guardar y volver a abrir mantiene las dos U
   const ficha=enlacesHtml(registros[0],{});
   assert.ok(ficha.includes(parking.url));assert.ok(ficha.includes(ruta.url));
  } finally {globalThis.localStorage=original;}
+});
+
+test('categorías sugeridas, nombre personalizado y enlaces antiguos',()=>{
+ const l=prepararEnlaceFormulario('Parking norte',parking.url,'como-llegar');
+ assert.deepEqual(l,{...parking,etiqueta:'Parking norte',categoria:'como-llegar'});
+ assert.equal(prepararEnlaceFormulario('Ruta andando','','ruta-andando'),null);
+ const html=editorEnlacesHtml([l,ruta,web]);
+ for(const nombre of ['Cómo llegar','Ruta andando','Información general','Otros'])assert.ok(html.includes(nombre));
+ assert.match(html,/value="como-llegar" selected/);
+ assert.match(enlacesHtml({...actividad,enlaces:[{...ruta,categoria:'ruta-andando'}]},{}),/Ruta a pie/);
 });

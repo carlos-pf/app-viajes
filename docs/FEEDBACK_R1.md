@@ -38,3 +38,11 @@ Conclusiones: Recuerdos utiliza los estados acordados, con prioridad de viaje en
 - Una entrada de ChatGPT reconoce propuestas versionadas `viajes-cambios-v1` (conserva ámbito, historial y revisión transaccional) y bocetos de ideas (`boceto-viaje` y formato histórico). Los bocetos solo permiten altas selectivas tras previsualizar; se comprueban duplicados de título y fecha antes de guardar. Si una fecha queda fuera del viaje, se propone una idea sin fecha. Los ámbitos parciales mantienen su protocolo previo y no admiten bocetos globales. La importación de altas sigue usando lotes y no garantiza deduplicación de dos importaciones simultáneas.
 - Plan en scroll continuo: filtros por etapa, calendario con los enlaces a los días, acciones globales y todas las jornadas detalladas en orden; se mantienen días relativos, botón por franja, alternativas, reservas, edición, movimiento, actividades sin asignar y agenda de hoy en modo viaje. Calendario y detalle se filtran juntos; la fecha desplaza y enfoca la jornada sin reconstruir el DOM. El botón flotante añade al día visible o deja la actividad sin asignar cuando no hay día activo.
 - Sin dependencias nuevas, reglas, cambios de infraestructura ni migración.
+
+## Intercambio detallado por día y enlaces (30-12-2026)
+
+- Editar con ChatGPT en días de calendario sin jornada persistida, jornadas y actividades. El ámbito de día se guarda por fecha ISO, sin crear una jornada artificial.
+- Selección independiente de descripción, ubicación, notas/recomendaciones y enlaces, y datos de reserva solo para consulta con confirmación. Para compartir, descargar JSON o copiar el contexto y sus instrucciones al portapapeles en ámbitos parciales. Importar por archivo o texto JSON. Vista previa de cambios por registro y confirmación de reservas.
+- NP-001: categorías e iconos en enlaces de actividades, ideas y reservas logísticas, conservando URL y títulos anteriores. El enlace automático por ubicación sigue disponible.
+- La confirmación de reserva avisa y permite continuar. Los casos con fechas propias o varios días deben conservar coherencia; editar reservas independientes en su ficha para cambiar contratación, pago, costes o vínculos.
+- Sin cambios de reglas, autenticación, infraestructura ni migración de datos. No enviar el contexto automáticamente a terceros.

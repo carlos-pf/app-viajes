@@ -1,5 +1,6 @@
 import {normalizarCoordenadas} from './geo.js';
 import {fechaIsoValida} from './modelo.js';
+import {categoriaEnlaceValida} from './categorias-enlaces.js';
 import {urlSegura} from './biblioteca.js';
 
  const TIPOS_RESERVA=['transporte','alojamiento','coche','entrada','otro'];
@@ -16,7 +17,7 @@ import {urlSegura} from './biblioteca.js';
    const h=hora(raw.hora),hf=hora(raw.horaFin);if(h&&hf&&inicio===fin&&hf<h)throw Error('La hora final es anterior a la inicial.');
    const costeReal=raw.costeReal===null||raw.costeReal===''||raw.costeReal===undefined?null:Number(raw.costeReal);
    if(costeReal!==null&&(!Number.isFinite(costeReal)||costeReal<0))throw Error('Coste real no válido.');
-   const enlaces=(raw.enlaces||[]).map(l=>{const url=urlSegura(l.url);if(!url)throw Error('Enlace inválido.');return {url,etiqueta:texto(l.etiqueta)||'Enlace',clase:'reserva'};});
+   const enlaces=(raw.enlaces||[]).map(l=>{const url=urlSegura(l.url);if(!url)throw Error('Enlace inválido.');return {url,etiqueta:texto(l.etiqueta)||'Enlace',clase:['web','mapa','reserva'].includes(l.clase)?l.clase:'reserva',...(categoriaEnlaceValida(l.categoria)?{categoria:l.categoria}:{})};});
    return {...base,...normalizarCoordenadas(raw.lat,(raw.lng!==undefined?raw.lng:raw.lon)),entidad:'reserva',tipo,titulo:n,contratacion,pago:['pendiente','pagado'].includes(raw.pago)?raw.pago:null,
     estado:contratacion==='cancelada'?'descartado':'planificado',reserva:contratacion==='contratada'?'reservado':contratacion==='pendiente'?'por-reservar':null,
     fijo:contratacion==='contratada'||!!raw.fijo,fecha:inicio,fechaFin:fin,hora:h,horaFin:hf,proveedor:texto(raw.proveedor),localizador:texto(raw.localizador),ubicacion:texto(raw.ubicacion,300),

@@ -28,7 +28,7 @@ export async function montar(root, params, app) {
   const modo=leerModo(localStorage,app.usuario,id);
   const ctx = { ...app,modo,estadoDatos:{completo:false}, viaje: null, elementos: [], jornadas: [], logistica: [], focoHoy: foco === 'hoy'||subInicial==='hoy'||modo.activo, filtros: {}, sub: foco==='hoy'||subInicial==='hoy'?'plan':SUBS.includes(subInicial)?subInicial:modo.activo?'plan':'resumen' };
   const cont = $('#contenido', root);
-  let limpiarSub=null,generacion=0,activo=true;
+  let limpiarSub=null,subPintada=null,generacion=0,activo=true;
 
   $('#btnVolver', root).innerHTML = icono('atras');
   $('#btnVolver', root).onclick = () => app.ir('#/viajes');
@@ -71,9 +71,10 @@ export async function montar(root, params, app) {
     };
     modulos[sub] ||= await import(`./viaje-${sub}.js`);
     if(!activo||n!==generacion||ctx.sub!==sub)return;
+    if(sub===subPintada&&limpiarSub?.actualizar){limpiarSub.actualizar();return;}
     limpiarSub?.();limpiarSub=null;
     const scroll = window.scrollY;
-    limpiarSub=modulos[sub].pintar(cont, ctx)||null;
+    limpiarSub=modulos[sub].pintar(cont, ctx)||null;subPintada=sub;
     window.scrollTo({top:scroll,behavior:'instant'});
     if(sub==='plan'){
       if(ctx.focoHoy){ctx.focoHoy=false;ctx.irDiaPlan?.(ctx.diaHoyPlan,'auto');}

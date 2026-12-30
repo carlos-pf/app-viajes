@@ -4,6 +4,7 @@ Ejecutar desde el repositorio: python scripts/servidor_prueba.py
 Abrir http://127.0.0.1:8092. Reiniciar para cargar cambios de código.
 """
 import http.server
+import sys
 import json
 import re
 import shutil
@@ -68,11 +69,12 @@ def preparar_copia(destino):
         'elementos': [
             {'id': 'act-demo', 'tipo': 'actividad', 'estado': 'planificado',
              'etapaId': 'etapa-demo', 'titulo': 'Paseo por el centro',
-             'fecha': inicio.isoformat(), 'franja': 'tarde'},
+             'fecha': inicio.isoformat(), 'franja': 'tarde',
+             'lat': 28.091, 'lng': -17.11, 'ubicacion': 'Centro de ejemplo'},
             {'id': 'hotel-demo', 'tipo': 'alojamiento', 'estado': 'planificado',
              'etapaId': 'etapa-demo', 'titulo': 'Alojamiento de ejemplo',
              'fecha': inicio.isoformat(), 'fechaFin': fin.isoformat(),
-             'coste': 280, 'unidadCoste': 'total'},
+             'coste': 280, 'unidadCoste': 'total', 'lat': 28.097, 'lng': -17.108},
             {'id': 'idea-demo', 'tipo': 'actividad', 'estado': 'idea',
              'titulo': 'Visitar un mirador', 'etapaId': 'etapa-demo'},
         ],
@@ -83,12 +85,13 @@ def preparar_copia(destino):
 
 class Manejador(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
+        google = ' https://maps.googleapis.com https://maps.gstatic.com' if '--google-demo' in sys.argv else ''
         self.send_header('Cache-Control', 'no-store')
         # Solo la petición de cartografía pública y los recursos locales.
         self.send_header('Content-Security-Policy',
-                         "connect-src 'self' https://cdn.jsdelivr.net; "
+                         "connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://marine-api.open-meteo.com" + google + "; "
                          "script-src 'self' 'unsafe-inline' https://cdn.sheetjs.com "
-                         "https://cdn.jsdelivr.net; worker-src 'none'")
+                         "https://cdn.jsdelivr.net" + google + "; worker-src blob:")
         super().end_headers()
 
 

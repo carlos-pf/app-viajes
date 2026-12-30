@@ -174,3 +174,46 @@ a,button,input,select,textarea {touch-action:manipulation;}
 .portal-deseos{position:relative;overflow:hidden;background:linear-gradient(115deg,#152f23d9,#214b39b0),url('../img/destino-asia-tropical.webp') center /cover;color:#fff;min-height:110px;box-shadow:0 10px 24px #172f2220;transition:transform .28s,box-shadow .28s}
 .portal-deseos small{color:#e6eadf}
 .portal-deseos:hover,.portal-deseos:focus-visible{transform:translateY(-3px);box-shadow:0 14px 28px #172f2238}
+
+/* Mapa local del viaje: cartografía vectorial y ficha enlazada al plan. */
+.mapa-viaje{min-width:0;}
+.mapa-cabecera{display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap;}
+.mapa-cabecera .bloque-titulo{margin:0;}
+.mapa-filtros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;margin:.9rem 0;}
+.mapa-filtros .campo{min-width:0;margin:0;}
+.mapa-filtros select{width:100%;min-width:0;}
+.mapa-lienzo-wrap{position:relative;overflow:hidden;border:1px solid var(--linea);border-radius:var(--radio);background:#e8eeed;}
+.mapa-lienzo{width:100%;height:clamp(340px,52vh,600px);position:relative;}
+.mapa-estado{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:.65rem;padding:1.2rem;text-align:center;background:var(--tarjeta);color:var(--tinta);}
+.mapa-estado[hidden]{display:none;}
+.mapa-leyenda{display:flex;gap:.65rem;flex-wrap:wrap;font-size:.78rem;margin:.65rem 0;}
+.mapa-leyenda-item{display:flex;align-items:center;gap:.32rem;}
+.mapa-leyenda-item i{width:.65rem;height:.65rem;border-radius:50%;background:#2e6f95;}
+.mapa-leyenda-reservas i{background:#598061;}
+.mapa-leyenda-ideas i{background:#b67d22;}
+.mapa-leyenda-alternativas i{background:#8b5c92;}
+.mapa-pin{width:38px;height:38px;border:2px solid #fff;border-radius:50%;background:var(--pin);color:#fff;font-weight:700;font-size:13px;box-shadow:0 2px 6px #0005;cursor:pointer;display:grid;place-items:center;padding:0;line-height:1;}
+.mapa-pin:focus-visible{outline:3px solid #192e38;outline-offset:3px;}
+.mapa-lugar{display:flex;gap:.65rem;align-items:flex-start;padding:.7rem 0;border-bottom:1px solid var(--linea);}
+.mapa-lugar-numero{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:var(--pin);color:#fff;font-weight:700;}
+.mapa-lugar-numero .ico{width:18px;height:18px;}
+.mapa-lugar-datos{min-width:0;flex:1;overflow-wrap:anywhere;}
+.mapa-lugar-datos small{display:block;color:var(--tinta-suave);margin:.16rem 0;}
+.mapa-lugar-datos .act-acciones{gap:.65rem;}
+.mapa-seleccion{border:1px solid var(--linea);border-radius:var(--radio);padding:.75rem;margin:.75rem 0;}
+.mapa-pendientes{padding:.75rem 0;}
+.mapa-pendientes summary{cursor:pointer;font-weight:650;}
+@media(max-width:640px){.mapa-filtros{grid-template-columns:repeat(2,minmax(0,1fr));}.mapa-lienzo{height:clamp(315px,47vh,460px);}}
+.enlaces-interes-lista{display:flex;flex-wrap:wrap;gap:.45rem;}
+.enlaces-interes-lista a{overflow-wrap:anywhere;max-width:100%;}
+
+.mapa-pin .ico{width:20px;height:20px;}
+.tiempo-etapa{margin:1rem 0;padding-top:.7rem;border-top:1px solid var(--linea);}
+.tiempo-etapa h3{margin:0;font-size:1rem;}
+.tiempo-dias{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.5rem;margin:.5rem 0;}
+.tiempo-dia{display:flex;flex-direction:column;gap:.22rem;padding:.65rem;border:1px solid var(--linea);border-radius:var(--radio);min-width:0;}
+.tiempo-dia strong{display:flex;align-items:center;gap:.25rem;font-size:.86rem;}
+.tiempo-dia .ico{width:18px;height:18px;flex-shrink:0;}
+.tiempo-dia--estancia{border-left:3px solid var(--marca);}
+.tiempo-dia--aviso{background:#fff1dd;color:#724418;border-color:#bc8a45;}
+.tiempo-aviso{font-size:.77rem!important;}

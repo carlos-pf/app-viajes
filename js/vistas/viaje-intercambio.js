@@ -8,7 +8,7 @@ function descargar(nombre,obj){
   const u=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));
   const a=document.createElement('a');a.href=u;a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
 }
-const nombresCampos={descripcion:'Descripción',ubicacion:'Ubicación',notas:'Notas',recomendadoPor:'Recomendado por',enlaces:'Enlaces',titulo:'Título',fecha:'Fecha',fechaFin:'Fecha final',hora:'Hora',horaFin:'Hora final'};
+const nombresCampos={descripcion:'Descripción',ubicacion:'Ubicación',lat:'Latitud',lng:'Longitud',notas:'Notas',recomendadoPor:'Recomendado por',enlaces:'Enlaces',titulo:'Título',fecha:'Fecha',fechaFin:'Fecha final',hora:'Hora',horaFin:'Hora final'};
 function valorPrevia(valor,k){
  if(k==='enlaces'&&Array.isArray(valor))return valor.length?'<ul>'+valor.map(l=>`<li><strong>${esc(l?.etiqueta||'Enlace')}</strong> ${esc(CATEGORIAS_ENLACE.find(([id])=>id===l?.categoria)?.[1]||'')}<small class="ia-url">${esc(l?.url)}</small></li>`).join('')+'</ul>':'Sin enlaces';
  return '<span class="ia-texto">'+esc(valor==null||valor===''?'—':typeof valor==='object'?JSON.stringify(valor):valor)+'</span>';
@@ -41,7 +41,7 @@ export function hojaIntercambio(ctx,ambitoInicial={tipo:'viaje',id:ctx.viaje.id}
       <h3>1. Exportar contexto</h3>
       <p class="suave">Contexto: <strong>${esc(alcance.nombre)}</strong></p>
       <label class="check"><input type="checkbox" data-detalle="descripcion"> Descripciones</label>
-      <label class="check"><input type="checkbox" data-detalle="ubicacion"> Ubicaciones</label>
+      <label class="check"><input type="checkbox" data-detalle="ubicacion"> Ubicaciones y coordenadas (si existen)</label>
       <label class="check"><input type="checkbox" data-detalle="enlaces"> Enlaces actuales</label>
       <label class="check"><input type="checkbox" data-detalle="notas"> Notas y recomendaciones</label>
       <label class="check"><input type="checkbox" data-detalle="reservas"> Incluir datos sensibles de reservas (solo consulta)</label>

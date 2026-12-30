@@ -1,3 +1,4 @@
+import {normalizarCoordenadas} from './geo.js';
 import {prepararMovimiento,firmaPlan,validarCambioJornada} from './planificador.js';
 import {validarValoracion} from './modo-viaje.js';
 import {
@@ -706,3 +707,22 @@ export async function aplicarImportacionIA(viajeId,revision,indices){
   const ref=doc(db,'viajes',viajeId,'elementos',id);
   await runTransaction(db,async tx=>{const snap=await tx.get(ref);tx.update(ref,preparar(snap.exists()?snap.data():null));});
  }
+
+
+// Edición geográfica independiente: no modifica los datos de contratación ni recrea registros borrados.
+export async function actualizarCoordenadas(viajeId,id,lat,lng,revision){
+ if(viajeId===BIBLIOTECA_ID||!viajeId||viajeId.includes('/')||!id||id.includes('/'))throw Error('Registro no válido.');
+ const coords=normalizarCoordenadas(lat,lng);
+ const preparar=actual=>{
+  if(!actual||!mismaRevision(actual,revision))throw Error('El registro ha cambiado. Abre de nuevo la ubicación.');
+  if(actual.entidad&&!['actividad','reserva'].includes(actual.entidad))throw Error('No es un lugar del viaje.');
+  return {...coords,versionContenido:revisionDe(actual).version+1,actualizado:new Date().toISOString()};
+ };
+ if(!firebaseReady){
+  const registros=localGetElementos(viajeId),i=registros.findIndex(e=>e.id===id),patch=preparar(registros[i]);
+  registros[i]={...registros[i],...patch};localSetElementos(viajeId,registros);notify(viajeId);return;
+ }
+ const {doc,runTransaction}=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+ const ref=doc(db,'viajes',viajeId,'elementos',id);
+ await runTransaction(db,async tx=>{const snap=await tx.get(ref);tx.update(ref,preparar(snap.exists()?snap.data():null));});
+}

@@ -6,6 +6,21 @@ import {categoriaEnlaceValida} from './categorias-enlaces.js';
 import {esFijo,perteneceJornada} from './planificador.js';
 export const FORMATO='viajes-cambios-v1';
 export const MAX_OPS=30;
+// Firestore puede devolver las mismas claves en otro orden. Los arrays conservan
+// su orden (por ejemplo enlaces, operaciones y agenda); los mapas no.
+export function jsonCanonico(valor){
+  if(Array.isArray(valor))return '['+valor.map(x=>jsonCanonico(x)??'null').join(',')+']';
+  if(valor!==null&&typeof valor==='object')return '{'+Object.keys(valor).sort().filter(k=>valor[k]!==undefined).map(k=>JSON.stringify(k)+':'+jsonCanonico(valor[k])).join(',')+'}';
+  return JSON.stringify(valor);
+}
+export const mismoContenido=(a,b)=>jsonCanonico(a)===jsonCanonico(b);
+export async function idPropuestaImportada(raw){
+  validarPropuesta(raw);
+  const bytes=new TextEncoder().encode(jsonCanonico(raw));
+  const hash=await crypto.subtle.digest('SHA-256',bytes);
+  return 'p-'+Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
+}
+
 const OBJ=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.getPrototypeOf(x)===Object.prototype;
 const idValido=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x);
 export const ticketId=id=>{if(!idValido(id))throw Error('Identificador de intercambio inválido.');return 'ia-ticket-'+id;};
@@ -69,12 +84,12 @@ export function construirIntercambio(viaje,elementos,jornadas,ambito,id,detalle=
   const ticket={avisosReservas:true, contextoIds:[...new Set([...acts.map(e=>e.id),...candidatos.filter(r=>r.entidad==='reserva'&&r.actividadIds?.some(id=>acts.some(a=>a.id===id))).map(r=>r.id)])],id:ticketId(id),entidad:'intercambio',formato:FORMATO,intercambioId:id,viajeId:viaje.id,ambito,detalle,targets,etapaIds:etapas.map(e=>e.id),jornadaIds:dias.map(e=>e.id),estado:'pendiente'};
   const documento={formato:FORMATO,intercambioId:id,viajeId:viaje.id,ambito,
     instrucciones:[
-      'Interpreta el objetivo del usuario. Devuelve únicamente JSON con formato de respuesta; no sustituyas el viaje.',
+      'Interpreta el objetivo del usuario. Devuelve únicamente JSON con formato de respuesta; no sustituyas el viaje. Puedes reutilizar este contexto en varias iteraciones. Para cada propuesta nueva usa un intercambioId único; conserva viajeId e identificadores de los registros.',
       'Usa identificadores existentes y solo registros editable=true. Las reservas confirmadas pueden editarse con aviso y confirmación. Los posibles datosReserva son solo informativos. No cambies datos de contratación, pago, localizadores ni datos privados.',
       'Operaciones: editar (campos parciales), mover (solo fecha/jornadaId/etapaId/franja/hora/horaFin/orden), retirar (actividad pasa a descartado), añadir (actividad nueva, título y tipo).',
       'En reservas independientes (entidad=reserva) edita título, descripción, ubicación, enlaces y horarios/fecha inicial si son coherentes. Los datos de contratación y vínculos se editan manualmente. Puedes editar fecha final si el usuario lo pide expresamente.',
       'Para enlaces devuelve la lista completa, conservando los existentes, sin duplicados. Cada enlace: etiqueta, url HTTP(S), clase opcional web/mapa/reserva y categoria opcional como-llegar/ruta-andando/informacion/otros. Usa solo enlaces reales comprobados. Los campos que omitas no cambian.',
-      'Conserva las reservas y horarios existentes salvo que el usuario solicite expresamente cambiarlos. Para un día de calendario sin jornada, utiliza fecha igual al id del ámbito y jornadaId null.',
+      'Conserva las reservas y horarios existentes salvo que el usuario solicite expresamente cambiarlos. En cada alta indica explícitamente fecha, jornadaId y etapaId según corresponda (null si no hay); para un día de calendario sin jornada, utiliza fecha igual al id del ámbito y jornadaId null.',
       'Máximo 30 operaciones independientes. Cada idOperacion debe ser único (letras, números, guiones). Agrupa cambios de un mismo registro en una operación.',
       'No inventes fechas, reservas ni referencias. En un ámbito de actividad no puedes añadir otras. No se admiten cambios de fecha de jornadas/etapas ni cambios de costes en este protocolo.'
     ],restricciones:{camposPermitidos:Object.fromEntries(Object.keys(CAMPOS).map(k=>[k,Object.keys(campos(k,detalle))])),fechaInicio:viaje.fechaInicio??null,fechaFin:viaje.fechaFin??null,paises:viaje.paises||[]},
@@ -105,6 +120,63 @@ export function validarPropuesta(raw) {
   }
   return raw;
 }
+// El ámbito de exportación es contexto, no una autorización de un solo uso.
+ // La importación obtiene los registros y revisiones actuales del viaje.
+export function prepararImportacionLibre(viaje,registros,raw,id,origen={tipo:'viaje',id:viaje.id}){
+  validarPropuesta(raw);
+  if(raw.viajeId!==viaje.id)throw Error('La propuesta corresponde a otro viaje.');
+  const candidatos=registros.filter(registroActividad),jornadas=registros.filter(r=>r.entidad==='jornada');
+  const operaciones=raw.operaciones.map(op=>{
+    if(op.accion!=='añadir')return op;
+    const c={...op.campos};
+    // Un JSON antiguo puede haber omitido la fecha/jornada porque la aportaba su export.
+    if(!Object.hasOwn(c,'fecha')&&!Object.hasOwn(c,'jornadaId')){
+      if(origen.tipo==='dia'){c.fecha=origen.id;c.jornadaId=null;}
+      else if(origen.tipo==='jornada'){
+        const j=jornadas.find(x=>x.id===origen.id);
+        if(!j)throw Error('La jornada de origen ya no existe. Indica una fecha explícita.');
+        c.jornadaId=j.id;c.fecha=j.fecha??null;
+      }
+    }
+    if(c.jornadaId&&!Object.hasOwn(c,'fecha')){
+      const j=jornadas.find(x=>x.id===c.jornadaId);
+      if(!j)throw Error('Jornada no disponible.');
+      c.fecha=j.fecha??null;
+    }
+    if(origen.tipo==='etapa'&&!Object.hasOwn(c,'etapaId'))c.etapaId=origen.id;
+    if(!Object.hasOwn(c,'estado')&&(c.fecha||c.jornadaId))c.estado='planificado';
+    return {...op,campos:c};
+  });
+  const normal={...raw,intercambioId:id,operaciones};
+  // Limitar las lecturas a los registros de los días afectados y reservas vinculadas.
+  const objetivos=new Set(operaciones.filter(o=>o.tipo==='actividad'&&o.id).map(o=>o.id));
+  const fechas=new Set(),dias=new Set();
+  for(const op of operaciones){
+    if(op.tipo!=='actividad')continue;
+    const original=candidatos.find(e=>e.id===op.id);
+    for(const row of [original,op.campos]){
+      if(row?.fecha)fechas.add(row.fecha);
+      if(row?.jornadaId){
+        dias.add(row.jornadaId);
+        const j=jornadas.find(x=>x.id===row.jornadaId);if(j?.fecha)fechas.add(j.fecha);
+      }
+    }
+  }
+  const relevantes=candidatos.filter(e=>objetivos.has(e.id)||fechas.has(e.fecha)||dias.has(e.jornadaId)||
+    e.entidad==='reserva'&&e.actividadIds?.some(x=>objetivos.has(x)));
+  // Referencias y permisos salen de los datos actuales, nunca del JSON.
+  const {ticket}=construirIntercambio(viaje,relevantes,jornadas,{tipo:'viaje',id:viaje.id},id,{descripcion:true,ubicacion:true,enlaces:true,notas:true});
+  // Etiqueta del historial inferida de las operaciones, no del botón que abrió la hoja.
+  const tipos=new Set(operaciones.map(o=>o.tipo));
+  ticket.origenAmbito={tipo:'viaje',id:viaje.id};
+  if(tipos.size===1&&tipos.has('actividad')){
+    if(fechas.size===1)ticket.origenAmbito={tipo:'dia',id:[...fechas][0]};
+    else if(!fechas.size&&dias.size===1)ticket.origenAmbito={tipo:'jornada',id:[...dias][0]};
+    else if(operaciones.length===1&&operaciones[0].id)ticket.origenAmbito={tipo:'actividad',id:operaciones[0].id};
+  }else if(operaciones.length===1&&['etapa','jornada'].includes(operaciones[0].tipo))ticket.origenAmbito={tipo:operaciones[0].tipo,id:operaciones[0].id};
+  return {ticket,normal,cambios:prepararPropuesta(ticket,normal,viaje,registros)};
+}
+
 function validarActividad(row,viaje,jornadas,ticket){
   if(!TEXTO(row.titulo)||!(CAMPOS.actividad.tipo(row.tipo)||row.entidad==='reserva'&&row.tipo==='entrada'))throw Error('La actividad debe tener título y tipo válidos.');
   if(row.etapaId&&(!ticket.etapaIds.includes(row.etapaId)||!viaje.etapas.some(e=>e.id===row.etapaId)))throw Error('Etapa no disponible.');
@@ -162,7 +234,7 @@ export function prepararPropuesta(ticket,raw,viaje,registros){
     const t=ticket.targets.find(x=>x.tipo===op.tipo&&x.id===id);
     if(!t)throw Error('Registro fuera del ámbito exportado.');
     original=op.tipo==='viaje'?viaje:op.tipo==='etapa'?viaje.etapas.find(e=>e.id===id):porId.get(id);
-    if(!original||!mismaRevision(op.tipo==='etapa'?viaje:original,t.revision))throw Error('Conflicto: el registro ha cambiado desde la exportación. Exporta de nuevo.');
+    if(!original||!mismaRevision(op.tipo==='etapa'?viaje:original,t.revision))throw Error(ticket.origenAmbito?'Conflicto: el registro cambió desde la revisión. Pulsa Revisar cambios de nuevo.':'Conflicto: el registro ha cambiado desde la exportación. Exporta de nuevo.');
     if(op.tipo==='actividad'){
       if(!registroActividad(original)||(!ticket.avisosReservas&&esFijo(original))||!permitido(original,ticket.ambito,jornadas))throw Error('Actividad fuera del ámbito.');
       if(original.entidad==='reserva'&&(op.accion==='retirar'||Object.keys(patch).some(k=>!['titulo','fecha','fechaFin','hora','horaFin','descripcion','ubicacion','enlaces'].includes(k))))throw Error('Los datos de contratación y vínculos de esta reserva se editan en su ficha.');

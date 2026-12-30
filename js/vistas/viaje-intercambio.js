@@ -45,34 +45,40 @@ export function hojaIntercambio(ctx,ambitoInicial={tipo:'viaje',id:ctx.viaje.id}
       <label class="check"><input type="checkbox" data-detalle="enlaces"> Enlaces actuales</label>
       <label class="check"><input type="checkbox" data-detalle="notas"> Notas y recomendaciones</label>
       <label class="check"><input type="checkbox" data-detalle="reservas"> Incluir datos sensibles de reservas (solo consulta)</label>
-      <p class="suave">Marca el detalle que quieras compartir y actualizar. La última opción incluye localizadores, proveedor e importes; déjala desmarcada si no los necesitas. No se incluyen documentos. Revisa siempre el contexto antes de compartirlo.</p>
+      <p class="suave">Exporta solo si necesitas compartir el contexto actualizado. Puedes volver a utilizarlo en ChatGPT y generar nuevas propuestas. Marca el detalle que quieras compartir. La última opción incluye localizadores, proveedor e importes; déjala desmarcada si no los necesitas. No se incluyen documentos. Revisa siempre el contexto antes de compartirlo.</p>
       <button class="btn" type="button" id="exportarIA">Preparar contexto e instrucciones</button><div id="exportacionIA"></div>
       ${ambito.tipo==='viaje'?'<p class="suave">Si solo quieres incorporar ideas nuevas, puedes pedir a ChatGPT un boceto sin exportar tus datos.</p><button class="btn btn--fantasma btn--sm" type="button" id="instruccionesIdeas">Copiar instrucciones para añadir ideas</button>':''}
     </section>
     <section class="bloque">
       <h3>2. Importar propuesta</h3>
-      <p class="suave">${ambito.tipo==='viaje'?'Pega o adjunta una propuesta de cambios o un boceto con nuevas ideas. Detectaremos el formato y podrás revisar antes de guardar.':'Pega o adjunta la respuesta de ChatGPT para este registro.'}</p>
+      <p class="suave">${ambito.tipo==='viaje'?'Pega o adjunta una propuesta de cambios o un boceto con nuevas ideas. No necesitas exportar antes.':'Pega o adjunta cualquier propuesta de cambios de este viaje, aunque la hayas generado desde otro día o actividad. No necesitas exportar antes.'}</p>
       <label class="campo"><span>Archivo JSON</span><input type="file" id="archivoIA" accept=".json,.txt,application/json,text/plain"></label>
       <label class="campo"><span>O pega el texto devuelto</span><textarea rows="6" id="textoIA"></textarea></label>
       <button class="btn btn--fantasma" type="button" id="revisarIA">Revisar cambios</button>
+      <p id="errorIA" role="alert" class="suave ia-error"></p>
       <div id="previaIA" aria-live="polite"></div>
     </section>
-    <section class="bloque"><h3>Historial de intercambios</h3><div id="historialIA" aria-live="polite">Cargando…</div></section>
-    <p id="errorIA" role="alert" class="suave"></p>
+    <section class="bloque"><h3>Historial de cambios</h3><div id="historialIA" aria-live="polite">Cargando…</div></section>
     <div class="hoja-botones"><button type="button" class="btn btn--fantasma" data-cerrar>Cerrar</button></div>`);
   const error=$('#errorIA',c),previa=$('#previaIA',c),texto=$('#textoIA',c);
-  let propuesta=null, cambios=null, generacion=0;
-  const fallo=e=>error.textContent=e.message||'No se pudo completar.';
+  let propuesta=null, cambios=null, generacion=0, guardando=false;
+  const fallo=e=>{error.textContent=e.message||'No se pudo completar.';error.scrollIntoView?.({block:'nearest'});};
   const limpiar=()=>{generacion++;propuesta=null;cambios=null;previa.innerHTML='';};
   const cargarHistorial=async()=>{
     const destino=$('#historialIA',c);
     try{
       const historial=await datos.listarIntercambios(viaje.id);
-      destino.innerHTML=historial.filter(t=>t.ambito?.tipo===ambito.tipo&&t.ambito?.id===ambito.id).map(t=>`<div class="mini"><span class="mini-texto"><strong>${esc(t.ambito?.tipo||'Viaje')} · ${esc(t.estado)}</strong><small>${esc(t.actualizado||'')} · ${t.historial?.length||0} cambios</small></span>${t.estado==='aplicado'?`<button class="btn btn--fantasma btn--sm" type="button" data-recuperar="${esc(t.intercambioId)}">Recuperar</button>`:''}</div>`).join('')||'<p class="suave">Aún no hay intercambios.</p>';
+      const efectivos=historial.filter(t=>['aplicado','recuperado'].includes(t.estado));
+      const etiqueta=t=>{
+        const a=t.origenAmbito||t.ambito;
+        if(a?.tipo==='dia')return 'Día '+a.id;
+        return opciones.find(o=>o.tipo===a?.tipo&&o.id===a?.id)?.nombre||'Cambios del viaje';
+      };
+      destino.innerHTML=efectivos.map(t=>`<div class="mini"><span class="mini-texto"><strong>${esc(etiqueta(t))} · ${esc(t.estado==='aplicado'?'Aplicado':'Deshecho')}</strong><small>${esc(t.actualizado?new Date(t.actualizado).toLocaleString('es-ES'):'')} · ${t.historial?.length||0} cambios</small></span>${t.estado==='aplicado'?`<button class="btn btn--fantasma btn--sm" type="button" data-recuperar="${esc(t.intercambioId)}">Deshacer</button>`:''}</div>`).join('')||'<p class="suave">Aún no hay cambios aplicados.</p>';
       $$('[data-recuperar]',destino).forEach(b=>b.onclick=async()=>{
         if(!confirm('Se restaurarán los campos del intercambio si no hay cambios posteriores, incluidas reservas modificadas. El proveedor no recibirá cambios. Las altas se retirarán del plan, no se borrarán. ¿Continuar?'))return;
         b.disabled=true;error.textContent='';
-        try{await datos.recuperarIntercambio(viaje.id,b.dataset.recuperar,ambito);aviso('Intercambio recuperado');await cargarHistorial();}catch(e){fallo(e);}finally{b.disabled=false;}
+        try{await datos.recuperarIntercambio(viaje.id,b.dataset.recuperar);aviso('Intercambio recuperado');await cargarHistorial();}catch(e){fallo(e);}finally{b.disabled=false;}
       });
     }catch(e){destino.textContent='No se pudo leer el historial.';fallo(e);}
   };
@@ -81,7 +87,7 @@ export function hojaIntercambio(ctx,ambitoInicial={tipo:'viaje',id:ctx.viaje.id}
 
     try{
       if($('[data-detalle=reservas]',c).checked&&!confirm('El contexto incluirá datos sensibles de reservas, como localizadores e importes. Compártelo solo donde confíes. ¿Continuar?'))return;
-      const doc=await datos.exportarIntercambio(viaje.id,ambito,Object.fromEntries($$('[data-detalle]',c).map(x=>[x.dataset.detalle,x.checked])));
+      const doc=await datos.exportarIntercambio(viaje.id,ambito,Object.fromEntries($$('[data-detalle]',c).map(x=>[x.dataset.detalle,x.checked])),false);
       const destino=$('#exportacionIA',c);
       destino.innerHTML=`<label class="campo"><span>Revisa el JSON antes de compartir</span><textarea rows="5" readonly>${esc(JSON.stringify(doc,null,2))}</textarea></label><div class="hoja-botones"><button class="btn btn--sm" type="button" id="descargarIA">Descargar JSON</button>${ambito.tipo!=='viaje'?'<button class="btn btn--fantasma btn--sm" type="button" id="copiarIA">Copiar instrucciones y contexto</button>':''}</div>${ambito.tipo==='viaje'?'<p class="suave">Para el viaje completo recomendamos descargar el archivo. Para copiar texto, abre un día o actividad.</p>':''}`;
       const copiar=$('#copiarIA',destino);
@@ -91,7 +97,6 @@ export function hojaIntercambio(ctx,ambitoInicial={tipo:'viaje',id:ctx.viaje.id}
         catch{campo.focus();campo.select();aviso('Selecciona y copia el texto manualmente.');}
       };
       $('#descargarIA',destino).onclick=()=>descargar('viaje-contexto-'+doc.intercambioId+'.json',doc);
-      await cargarHistorial();
     }catch(e){fallo(e);}finally{b.disabled=false;}
   };
   const instrucciones=$('#instruccionesIdeas',c);
@@ -148,31 +153,36 @@ export function hojaIntercambio(ctx,ambitoInicial={tipo:'viaje',id:ctx.viaje.id}
     };
   }
   $('#revisarIA',c).onclick=async()=>{
-    limpiar();error.textContent='';const b=$('#revisarIA',c),n=generacion;b.disabled=true;
+    if(guardando)return;limpiar();error.textContent='';const b=$('#revisarIA',c),n=generacion;b.disabled=true;
     try{
       const respuesta=interpretarRespuestaIA(texto.value,ambito);
       if(respuesta.tipo==='boceto'){await revisarAltas(respuesta.previa,n);return;}
       const raw=respuesta.raw;
-      const nuevosCambios=await datos.revisarIntercambio(viaje.id,raw,ambito);
+      const revision=await datos.revisarImportacionIA(viaje.id,raw,ambito);
       if(n!==generacion)return;
-      propuesta=raw;cambios=nuevosCambios;
-      previa.innerHTML=`<h4>Vista previa</h4><p>Selecciona las operaciones independientes. Se guardarán juntas, únicamente si las versiones siguen vigentes.</p>
+      if(revision.repetido){previa.textContent='Esta propuesta ya está aplicada. No se repetirán los cambios.';return;}
+      propuesta=revision;cambios=revision.cambios;
+      previa.innerHTML=`<h4>Vista previa</h4><p>Estos cambios se comparan con los datos actuales del viaje. Revisa todos los registros, aunque sean de otros días. Se guardarán juntos al confirmar.</p>
+        ${revision.exportacionAnterior?'<p class="suave">La propuesta procede de una exportación anterior. Revisa los valores actuales, especialmente los enlaces que puedan sustituirse.</p>':''}
         ${cambios.map((x,i)=>`<details class="bloque" open><summary>${esc(x.alta?'Añadir · '+(x.titulo||x.id):x.titulo||x.tipo+' · '+x.id)}</summary><label class="check"><input type="checkbox" data-ia-op="${i}" checked> Aplicar cambio</label>
         ${Object.keys(x.despues).map(k=>`<div class="ia-cambio"><strong>${esc(nombresCampos[k]||k)}</strong><small>Antes</small>${valorPrevia(x.antes[k],k)}<small>Propuesta</small>${valorPrevia(x.despues[k],k)}</div>`).join('')}${(x.avisos||[]).map(a=>`<p role="status">${esc(a)}</p>`).join('')}</details>`).join('')}
         <button type="button" class="btn" id="aplicarIA">Confirmar selección</button>`;
       $('#aplicarIA',previa).onclick=async()=>{
-        if(n!==generacion||!propuesta||!cambios)return;
+        if(guardando||n!==generacion||!propuesta||!cambios)return;
         const seleccion=$$('[data-ia-op]:checked',previa).map(x=>Number(x.dataset.iaOp));
         if(!seleccion.length){error.textContent='Selecciona al menos un cambio.';return;}
         if(seleccion.some(i=>cambios[i].reserva)&&!confirm('La selección incluye reservas confirmadas o compromisos fijos. Solo se modificará la información de la agenda. ¿Continuar?'))return;
-        const btn=$('#aplicarIA',previa);btn.disabled=true;error.textContent='';
+        const btn=$('#aplicarIA',previa),revisar=$('#revisarIA',c),archivo=$('#archivoIA',c);
+        guardando=true;btn.disabled=revisar.disabled=texto.disabled=archivo.disabled=true;error.textContent='';
+        btn.textContent='Guardando…';
         try{
-          const sub={...propuesta,operaciones:seleccion.map(i=>propuesta.operaciones[i])};
-          const esperados=seleccion.map(i=>cambios[i]);
-          const res=await datos.aplicarIntercambio(viaje.id,sub,esperados,ambito);
-          if(n===generacion){limpiar();previa.textContent=res.repetido?'Este intercambio ya estaba aplicado.':'Cambios confirmados.';}
-          await cargarHistorial();aviso('Intercambio guardado');
-        }catch(e){fallo(e);btn.disabled=false;}
+          const res=await datos.aplicarImportacionIA(viaje.id,propuesta,seleccion);
+          const mensaje=res.repetido?'Esta propuesta ya estaba aplicada.':seleccion.length===1?'Cambio guardado correctamente':seleccion.length+' cambios guardados correctamente';
+          // No cerrar otra ficha si el usuario salió mientras se guardaba.
+          if(n===generacion&&$('#textoIA',c)===texto){limpiar();texto.value='';cerrarHoja();}
+          aviso(mensaje);
+        }catch(e){fallo(e);btn.textContent='Confirmar selección';}
+        finally{guardando=false;btn.disabled=revisar.disabled=texto.disabled=archivo.disabled=false;}
       };
     }catch(e){if(n===generacion){limpiar();fallo(e);}}finally{b.disabled=false;}
   };

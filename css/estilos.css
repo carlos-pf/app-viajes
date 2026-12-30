@@ -2235,3 +2235,5 @@ a.opcion {
 .ia-cambio small{color:var(--suave,#65726c)}
 .ia-url,.ia-texto{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
 .ia-cambio ul{margin:.25rem 0;padding-left:1.2rem;min-width:0}
+.ia-error:empty{display:none}
+.ia-error:not(:empty){color:var(--peligro,#b2452a);border-left:3px solid currentColor;padding:.45rem .7rem;overflow-wrap:anywhere}

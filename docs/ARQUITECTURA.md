@@ -44,3 +44,7 @@ Las tres vistas General, Jornadas y Día comparten un conjunto de jornadas expl�
 ### Ajustes de feedback: plan y edición
 
 El calendario y las jornadas se renderizan conjuntamente en orden cronológico con filtros compartidos. Las fechas desplazan al artículo enlazado y respetan la preferencia de movimiento; el plan conserva el modo viaje en la jornada actual. El menú Editar con ChatGPT unifica las entradas JSON de intercambio y de altas, usando los adaptadores ya existentes; se mantienen la revisión protegida por ámbito y la confirmación de altas. La descarga de datos está separada. No se cambian rutas de Firestore.
+
+## Importación iterativa con ChatGPT
+
+La exportación y la importación son independientes: el usuario puede conservar una conversación y pegar un JSON de cambios desde cualquier acceso contextual del mismo viaje. La revisión prepara los cambios sobre la información vigente y la confirmación los aplica en una transacción junto con su recibo idempotente. El hash canónico evita duplicidades al reenviar el mismo JSON y la comparación estructural evita falsos conflictos por el orden de claves. El historial conserva recuperación y avisos, oculta exportaciones pendientes y la ficha se cierra al confirmar correctamente. El boceto de altas sigue separado del protocolo de cambios. Sin modificaciones de reglas de Firestore.

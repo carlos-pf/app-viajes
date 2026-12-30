@@ -8,7 +8,7 @@ import {
 } from './config.js';
 import { prepararLogistica, validarReferenciasLogistica, cambioReservaProtegido } from './logistica.js';
 import { BIBLIOTECA_ID, prepararRecomendacion, prepararCaptura, copiarRecomendacion, idImportacionBiblioteca } from './biblioteca.js';
-import { construirIntercambio, validarPropuesta, prepararPropuesta, prepararEscrituras, prepararRecuperacion, idsLectura, ticketId } from './intercambio.js';
+import { construirIntercambio, validarPropuesta, prepararPropuesta, prepararEscrituras, prepararRecuperacion, idsLectura, ticketId, mismoContenido, idPropuestaImportada, prepararImportacionLibre } from './intercambio.js';
 import { normalizarFranja, uuid } from './calculos.js';
 import { adaptarViaje, ordenarViajes, mismaRevision, revisionDe, VERSION_ESQUEMA, prepararJornada, separarElementos } from './modelo.js';
 
@@ -389,12 +389,12 @@ export async function migrateLocalToFirebase() {
 }
 // Intercambios IA: la autorización del export se guarda en la misma ruta privada de elementos.
 // No se usa un nuevo permiso ni se envían datos a ningún proveedor de IA.
-export async function exportarIntercambio(viajeId,ambito,detalle=false) {
+export async function exportarIntercambio(viajeId,ambito,detalle=false,persistirTicket=true) {
   const [viaje,registros]=await Promise.all([getViaje(viajeId),getRegistros(viajeId)]);
   if(!viaje)throw Error('Viaje no encontrado.');
   const {elementos,jornadas}=separarElementos(registros);
   const {ticket,documento}=construirIntercambio(viaje,elementos,jornadas,ambito,uuid(),detalle);
-  await saveElemento(viajeId,{...ticket,autor:auth?.currentUser?.uid||'local'});
+  if(persistirTicket)await saveElemento(viajeId,{...ticket,autor:auth?.currentUser?.uid||'local'});
   return documento;
 }
 export async function listarIntercambios(viajeId) {
@@ -425,7 +425,7 @@ function calcularIntercambio(ticket,viaje,registros,raw,esperados,recuperar,ambi
     throw Error('Este intercambio ya fue aplicado.');
   }
   const cambios=recuperar?prepararRecuperacion(ticket,viaje,registros):prepararPropuesta(ticket,raw,viaje,registros);
-  if(!recuperar&&JSON.stringify(cambios)!==JSON.stringify(esperados))throw Error('La vista previa cambió. Revisa de nuevo.');
+  if(!recuperar&&!mismoContenido(cambios,esperados))throw Error('La vista previa cambió. Revisa de nuevo.');
   const ahora=new Date().toISOString();
   const resultado=prepararEscrituras(cambios,viaje,registros,ahora);
   const meta=recuperar?{estado:'recuperado',recuperado:ahora,autorRecuperacion:auth?.currentUser?.uid||'local'}:
@@ -465,7 +465,7 @@ async function ejecutarIntercambio(viajeId,id,raw,esperados,recuperar=false,ambi
     }
     const ids=recuperar?[...new Set([...(t.jornadaIds||[]),...(t.historial||[]).filter(c=>c.tipo==='actividad'||c.tipo==='jornada').map(c=>c.id)])]:idsLectura(t,raw);
     const snapshots=await Promise.all(ids.map(e=>tx.get(refE(e))));
-    const registros=snapshots.filter(s=>s.exists()).map(s=>({...s.data(),id:s.id}));
+    const registros=snapshots.filter(s=>s.exists()).map(s=>normalizeElemento({...s.data(),id:s.id}));
     const plan=calcularIntercambio(t,v,registros,raw,esperados,recuperar,ambito);
     if(plan.repetido)return {repetido:true};
     if(plan.patchViaje)tx.update(refV,plan.patchViaje);
@@ -479,6 +479,81 @@ export function aplicarIntercambio(viajeId,raw,esperados,ambito){
   return ejecutarIntercambio(viajeId,raw.intercambioId,raw,esperados,false,ambito);
 }
 export function recuperarIntercambio(viajeId,id,ambito){return ejecutarIntercambio(viajeId,id,null,null,true,ambito);}
+
+// Importación independiente de la exportación. La revisión no escribe nada.
+ // Identidad por contenido canónico: pegar el mismo JSON dos veces no duplica altas.
+function revisarReciboAnterior(ticket,raw){
+  if(!ticket||!['aplicado','recuperado'].includes(ticket.estado))return false;
+  let anterior;
+  try{anterior=JSON.parse(ticket.propuesta);}catch{return false;}
+  if(mismoContenido(anterior,raw))return true;
+  // Una propuesta antigua pudo confirmarse parcialmente. No repetir esas operaciones.
+  if(anterior?.operaciones?.length&&anterior.operaciones.some(op=>raw.operaciones.some(n=>mismoContenido(n,op))))
+    throw Error('Esta propuesta contiene operaciones ya confirmadas en un intercambio anterior. Pide una nueva propuesta solo con los cambios pendientes.');
+  return false;
+}
+export async function revisarImportacionIA(viajeId,raw,ambito){
+  validarPropuesta(raw);
+  if(raw.viajeId!==viajeId)throw Error('La propuesta corresponde a otro viaje.');
+  const id=await idPropuestaImportada(raw),rid=ticketId(id),[viaje,registros]=await Promise.all([getViaje(viajeId),getRegistros(viajeId)]);
+  if(!viaje)throw Error('Viaje no encontrado.');
+  const recibo=registros.find(e=>e.id===rid),legado=registros.find(e=>e.id===ticketId(raw.intercambioId)&&e.entidad==='intercambio');
+  if(recibo?.estado==='aplicado')return {repetido:true};
+  if(recibo?.estado==='recuperado')throw Error('Esta propuesta se deshizo. Genera una nueva para volver a aplicarla.');
+  if(revisarReciboAnterior(legado,raw))return {repetido:true};
+  const origen=legado?.ambito||ambito||{tipo:'viaje',id:viajeId};
+  const revision=prepararImportacionLibre(viaje,registros,raw,id,origen);
+  return {...revision,original:raw,exportacionAnterior:!!legado};
+}
+export async function aplicarImportacionIA(viajeId,revision,indices){
+  if(!revision||revision.repetido||!Array.isArray(indices)||!indices.length||new Set(indices).size!==indices.length||
+    indices.some(i=>!Number.isInteger(i)||i<0||i>=revision.cambios.length))throw Error('Selecciona al menos un cambio válido.');
+  const original=revision.original;
+  validarPropuesta(original);
+  if(original.viajeId!==viajeId)throw Error('La propuesta corresponde a otro viaje.');
+  const id=await idPropuestaImportada(original),rid=ticketId(id),legadoId=ticketId(original.intercambioId);
+  // Solo contiene las operaciones seleccionadas; la identidad corresponde al JSON original.
+  const raw={...revision.normal,operaciones:indices.map(i=>revision.normal.operaciones[i])};
+  const esperados=indices.map(i=>revision.cambios[i]),ticket=revision.ticket;
+  if(ticket.id!==rid||ticket.viajeId!==viajeId||ticket.intercambioId!==raw.intercambioId)throw Error('Revisa de nuevo la propuesta.');
+  const calcular=(recibo,legado,viaje,registros)=>{
+    if(recibo?.estado==='aplicado')return {repetido:true};
+    if(recibo?.estado==='recuperado')throw Error('Esta propuesta se deshizo. Genera una nueva para volver a aplicarla.');
+    if(recibo)throw Error('Identificador de importación ocupado. Genera una propuesta nueva.');
+    if(revisarReciboAnterior(legado,original))return {repetido:true};
+    const plan=calcularIntercambio(ticket,viaje,registros,raw,esperados,false,ticket.ambito);
+    // Solo se persiste el historial al completar las escrituras. No se toca el ticket antiguo.
+    return {...plan,recibo:{...ticket,...plan.meta,autor:auth?.currentUser?.uid||'local'}};
+  };
+  if(!firebaseReady){
+    const data=loadLocal(),i=data.viajes.findIndex(v=>v.id===viajeId),registros=localGetElementos(viajeId);
+    if(i<0)throw Error('Viaje inexistente.');
+    const plan=calcular(registros.find(e=>e.id===rid),registros.find(e=>e.id===legadoId&&e.entidad==='intercambio'),adaptarViaje(data.viajes[i]),registros);
+    if(plan.repetido)return {repetido:true};
+    const prevData=JSON.stringify(data),prevEls=JSON.stringify(registros),mapa=new Map(registros.map(r=>[r.id,r]));
+    for(const f of plan.filas)mapa.set(f.id,{...mapa.get(f.id),...f.patch,id:f.id});
+    mapa.set(rid,plan.recibo);
+    if(plan.patchViaje)data.viajes[i]={...data.viajes[i],...plan.patchViaje};
+    try{saveLocal(data);localSetElementos(viajeId,[...mapa.values()]);}
+    catch(e){localStorage.setItem(STORAGE_KEY,prevData);localStorage.setItem(STORAGE_KEY+'-el-'+viajeId,prevEls);throw e;}
+    notify(viajeId);return {aplicado:true,total:plan.filas.length+(plan.patchViaje?1:0)};
+  }
+  const {doc,runTransaction,serverTimestamp}=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+  const refV=doc(db,'viajes',viajeId),refE=e=>doc(db,'viajes',viajeId,'elementos',e);
+  const res=await runTransaction(db,async tx=>{
+    const ids=[...new Set([rid,legadoId,...idsLectura(ticket,raw)])];
+    const [vs,...snapshots]=await Promise.all([tx.get(refV),...ids.map(e=>tx.get(refE(e)))]);
+    if(!vs.exists())throw Error('Viaje no encontrado.');
+    const registros=snapshots.filter(s=>s.exists()).map(s=>normalizeElemento({...s.data(),id:s.id}));
+    const plan=calcular(registros.find(e=>e.id===rid),registros.find(e=>e.id===legadoId&&e.entidad==='intercambio'),adaptarViaje({...vs.data(),id:viajeId}),registros);
+    if(plan.repetido)return {repetido:true};
+    if(plan.patchViaje)tx.update(refV,plan.patchViaje);
+    for(const f of plan.filas)tx.set(refE(f.id),f.patch,{merge:true});
+    tx.set(refE(rid),{...plan.recibo,fechaServidor:serverTimestamp()});
+    return {aplicado:true,total:plan.filas.length+(plan.patchViaje?1:0)};
+  });
+  notify(viajeId);return res;
+}
 
 // Biblioteca compartida en ruta privada existente.
 

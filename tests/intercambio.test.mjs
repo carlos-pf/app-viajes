@@ -106,3 +106,88 @@ test('datos sensibles de reserva solo opt-in y estrictamente informativos',()=>{
  assert.equal(documento.contexto.actividades.find(a=>a.id==='e').datosReserva.localizador,'SECRETO');
  assert.throws(()=>prepararPropuesta(ticket,propuesta('sensible',[editar('e',{localizador:'otro'})]),v,[...e,...j]),/campo/);
 });
+
+test('importación libre: JSON anterior del día completo desde otra actividad, sin reexportar y sin tocar campos omitidos',async()=>{
+ const mem=new Map();globalThis.localStorage={getItem:k=>mem.get(k)??null,setItem:(k,x)=>mem.set(k,String(x)),removeItem:k=>mem.delete(k)};
+ const fecha='2027-01-08',viaje={...v,fechaInicio:'2027-01-07',fechaFin:'2027-01-09'};
+ const filas=Array.from({length:9},(_,i)=>({id:'a'+i,titulo:'Actividad '+i,tipo:'actividad',estado:'planificado',fecha,jornadaId:null,etapaId:'a',hora:'13:00',descripcion:'Anterior',enlaces:[{etiqueta:'Mapa',clase:'mapa',url:'https://example.test/old'}],localizador:'SECRETO'}));
+ await datos.crearViajeCompleto(viaje,filas);
+ const antiguo=await datos.exportarIntercambio(v.id,{tipo:'dia',id:fecha},{descripcion:true,enlaces:true});
+ // Una edición posterior a exportar no invalida todo el JSON: se revisa el contenido actual.
+ await datos.saveElemento(v.id,{id:'a0',descripcion:'Editado manualmente'});
+ const raw=propuesta(antiguo.intercambioId,filas.map((x,i)=>({idOperacion:'op'+i,accion:'editar',tipo:'actividad',id:x.id,campos:{descripcion:'Detalle '+i,enlaces:[{etiqueta:'Mapa',clase:'mapa',url:'https://example.test/old'},{etiqueta:'Ruta',clase:'mapa',categoria:'ruta-andando',url:'https://example.test/ruta/'+i}]}})));
+ const rev=await datos.revisarImportacionIA(v.id,raw,{tipo:'actividad',id:'a3'});
+ assert.equal(rev.cambios.length,9);assert.equal(rev.cambios[0].antes.descripcion,'Editado manualmente');
+ assert.equal((await datos.listarIntercambios(v.id)).length,1); // revisión sin escrituras
+ await datos.aplicarImportacionIA(v.id,rev,filas.map((_,i)=>i));
+ const actuales=await datos.getElementos(v.id);
+ assert.equal(actuales.length,9);
+ assert.ok(actuales.every(x=>x.descripcion==='Detalle '+x.id.slice(1)&&x.enlaces.length===2&&x.hora==='13:00'&&x.localizador==='SECRETO'));
+ assert.deepEqual(await datos.revisarImportacionIA(v.id,raw,{tipo:'viaje',id:v.id}),{repetido:true});
+ // Otra modificación de la misma conversación incluso si sigue usando el ID anterior.
+ const otra=propuesta(antiguo.intercambioId,[editar('a0',{descripcion:'Detalle definitivo'})]);
+ const r2=await datos.revisarImportacionIA(v.id,otra,{tipo:'viaje',id:v.id});
+ await datos.aplicarImportacionIA(v.id,r2,[0]);
+ assert.equal((await datos.getElementos(v.id)).find(x=>x.id==='a0').descripcion,'Detalle definitivo');
+ assert.equal((await datos.listarIntercambios(v.id)).filter(x=>x.estado==='aplicado').length,2);
+ await datos.recuperarIntercambio(v.id,r2.ticket.intercambioId);
+ assert.equal((await datos.getElementos(v.id)).find(x=>x.id==='a0').descripcion,'Detalle 0');
+});
+
+test('exportación informativa sin registro e importación sin exportación; identidad canónica y alta no duplicada',async()=>{
+ const mem=new Map();globalThis.localStorage={getItem:k=>mem.get(k)??null,setItem:(k,x)=>mem.set(k,String(x)),removeItem:k=>mem.delete(k)};
+ const fecha='2027-01-08',viaje={...v,fechaInicio:fecha,fechaFin:fecha};
+ await datos.crearViajeCompleto(viaje,[]);
+ const doc=await datos.exportarIntercambio(v.id,{tipo:'dia',id:fecha},{descripcion:true},false);
+ assert.equal((await datos.listarIntercambios(v.id)).length,0);
+ const raw=propuesta('id-no-exportado',[{idOperacion:'alta1',accion:'añadir',tipo:'actividad',campos:{titulo:'Museo',fecha,etapaId:'a'}}]);
+ const r=await datos.revisarImportacionIA(v.id,raw,{tipo:'actividad',id:'irrelevante'});
+ assert.equal(r.cambios[0].despues.estado,'planificado');
+ assert.equal((await datos.listarIntercambios(v.id)).length,0);
+ await datos.aplicarImportacionIA(v.id,r,[0]);
+ assert.equal((await datos.getElementos(v.id)).length,1);
+ const reordenada={operaciones:[{campos:{etapaId:'a',fecha,titulo:'Museo'},tipo:'actividad',accion:'añadir',idOperacion:'alta1'}],viajeId:v.id,intercambioId:'id-no-exportado',formato:FORMATO};
+ assert.deepEqual(await datos.revisarImportacionIA(v.id,reordenada,{tipo:'dia',id:fecha}),{repetido:true});
+ assert.equal((await datos.getElementos(v.id)).length,1);
+ assert.ok(doc.intercambioId);
+});
+
+test('importación libre conserva control de concurrencia y tolera orden de claves en enlaces',async()=>{
+ const mem=new Map();globalThis.localStorage={getItem:k=>mem.get(k)??null,setItem:(k,x)=>mem.set(k,String(x)),removeItem:k=>mem.delete(k)};
+ const fecha='2027-01-08',viaje={...v,fechaInicio:fecha,fechaFin:fecha};
+ await datos.crearViajeCompleto(viaje,[{...e[0],fecha,jornadaId:null,enlaces:[{etiqueta:'Mapa',url:'https://example.test/mapa',clase:'mapa'}]}]);
+ const raw=propuesta('nuevo',[editar('e',{descripcion:'Cambio',enlaces:[{etiqueta:'Mapa',url:'https://example.test/mapa',clase:'mapa'}]})]);
+ const r=await datos.revisarImportacionIA(v.id,raw,{tipo:'dia',id:fecha});
+ // Simula Firestore devolviendo un mapa con idénticos valores pero claves reordenadas.
+ const k=[...mem.keys()].find(k=>k.endsWith('-el-v'));const rows=JSON.parse(mem.get(k));
+ rows[0].enlaces=[{clase:'mapa',etiqueta:'Mapa',url:'https://example.test/mapa'}];mem.set(k,JSON.stringify(rows));
+ await datos.aplicarImportacionIA(v.id,r,[0]);
+ assert.equal((await datos.getElementos(v.id))[0].descripcion,'Cambio');
+ const otra=propuesta('otra',[editar('e',{descripcion:'Nuevo'})]);
+ const r2=await datos.revisarImportacionIA(v.id,otra,{tipo:'dia',id:fecha});
+ await datos.saveElemento(v.id,{id:'e',descripcion:'Edición de pareja',versionContenido:99});
+ await assert.rejects(datos.aplicarImportacionIA(v.id,r2,[0]),/Conflicto/);
+ assert.equal((await datos.getElementos(v.id))[0].descripcion,'Edición de pareja');
+ assert.equal((await datos.listarIntercambios(v.id)).length,1);
+ await assert.rejects(datos.revisarImportacionIA(v.id,{...otra,viajeId:'otro'}),/otro viaje/);
+ await assert.rejects(datos.revisarImportacionIA(v.id,propuesta('privado',[editar('e',{localizador:'no'})])),/campo/);
+ await assert.rejects(datos.revisarImportacionIA(v.id,propuesta('falta',[editar('no-existe')])),/fuera del ámbito/);
+});
+
+test('importación libre: selección parcial, aviso reserva y recuperación, compatibilidad con antiguo aplicado',async()=>{
+ const mem=new Map();globalThis.localStorage={getItem:k=>mem.get(k)??null,setItem:(k,x)=>mem.set(k,String(x)),removeItem:k=>mem.delete(k)};
+ const fecha='2027-01-08',viaje={...v,fechaInicio:fecha,fechaFin:fecha};
+ await datos.crearViajeCompleto(viaje,[{...e[0],fecha,jornadaId:null},{...e[1],fecha,jornadaId:null}]);
+ const raw=propuesta('seleccion',[editar('e',{descripcion:'No seleccionado'}),{...editar('f',{descripcion:'Reserva enriquecida'}),idOperacion:'op2'}]);
+ const r=await datos.revisarImportacionIA(v.id,raw,{tipo:'dia',id:fecha});
+ assert.equal(r.cambios[1].reserva,true);
+ await datos.aplicarImportacionIA(v.id,r,[1]);
+ const els=await datos.getElementos(v.id);
+ assert.equal(els.find(x=>x.id==='e').descripcion,'DETALLE');
+ assert.equal(els.find(x=>x.id==='f').descripcion,'Reserva enriquecida');
+ assert.deepEqual(await datos.revisarImportacionIA(v.id,raw),{repetido:true});
+ const legacy=await datos.exportarIntercambio(v.id,{tipo:'viaje',id:v.id},true);
+ const anterior=propuesta(legacy.intercambioId,[editar('e',{descripcion:'Edición antigua'})]);
+ await datos.aplicarIntercambio(v.id,anterior,await datos.revisarIntercambio(v.id,anterior));
+ assert.deepEqual(await datos.revisarImportacionIA(v.id,anterior),{repetido:true});
+});

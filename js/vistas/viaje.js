@@ -4,7 +4,7 @@ import { icono } from '../iconos.js';
 import { hojaLogistica } from './logistica-form.js';
 import { hojaIntercambio } from './viaje-intercambio.js';
 import { hojaViaje, hojaElemento } from '../hojas.js';
-import { clasificarViaje, diasPara, rangoFechas, diasEntre } from '../calculos.js';
+import { clasificarViaje, etiquetaCuentaViaje, rangoFechas, diasEntre } from '../calculos.js';
 import { exportarViajeJson, exportarCsv } from '../importar.js';
 import { portadaClase, portadaEstilo } from './viajes.js';
 import {leerModo,guardarModo} from '../modo-viaje.js';
@@ -22,7 +22,7 @@ function descargar(nombre, contenido) {
   setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
 
-const estadoTexto=v=>ETIQUETAS_VIAJE[clasificarViaje(v)];
+const estadoTexto=v=>clasificarViaje(v)==='proximo'?etiquetaCuentaViaje(v):ETIQUETAS_VIAJE[clasificarViaje(v)];
 export async function montar(root, params, app) {
   const [rawId, subInicial, foco] = params; const id = decodeURIComponent(rawId || '');
   const modo=leerModo(localStorage,app.usuario,id);
@@ -77,7 +77,7 @@ export async function montar(root, params, app) {
     if(!activo||n!==generacion||ctx.sub!==sub)return;
     if(sub===subPintada&&limpiarSub?.actualizar){limpiarSub.actualizar();return;}
     limpiarSub?.();limpiarSub=null;
-    const scroll = window.scrollY;
+    const scroll = subPintada!==null&&subPintada!==sub?0:window.scrollY;
     limpiarSub=modulos[sub].pintar(cont, ctx)||null;subPintada=sub;
     window.scrollTo({top:scroll,behavior:'instant'});
     if(sub==='plan'){
@@ -98,8 +98,7 @@ export async function montar(root, params, app) {
         ctx.sub = b.dataset.sub;
         history.replaceState(null, '', `#/viaje/${id}/${ctx.sub}`);
         ctx.pintar();
-        const tope = $('#subpestanas', root).offsetTop;
-        if (window.scrollY > tope) window.scrollTo({ top: tope, behavior: 'smooth' });
+
       }),
   );
 

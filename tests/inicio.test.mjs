@@ -40,9 +40,9 @@ test('solo una lectura del plan destacado y manejo de fallo',async()=>{
  let ids=[];const ctx={datos:{listViajes:async()=>[{...v,fechaInicio:'2099-01-01',fechaFin:'2099-01-03'}],getPlanInicio:async id=>{ids.push(id);throw Error('offline');}}};
  const c=await cargarContexto(ctx);assert.deepEqual(ids,['v']);assert.equal(c.errorPlan,true);assert.equal(c.plan,null);
 });
-test('paleta A por defecto, C persistente y almacenamiento fallido no rompe lectura',()=>{
+test('paleta única aprobada ignora preferencias cromáticas antiguas',()=>{
  const mem=new Map(),storage={getItem:k=>mem.get(k),setItem:(k,v)=>mem.set(k,v)};const anterior=globalThis.document;globalThis.document={documentElement:{dataset:{}}};
- try{assert.equal(preferenciaPaleta(storage),'A');assert.equal(guardarPaleta('C',storage),true);assert.equal(preferenciaPaleta(storage),'C');assert.equal(document.documentElement.dataset.paleta,'C');assert.equal(PALETAS.C.primario,'#C53645');assert.equal(preferenciaPaleta({getItem(){throw Error();}}),'A');}
+ try{assert.equal(preferenciaPaleta(storage),'A');assert.equal(guardarPaleta('C',storage),true);assert.equal(preferenciaPaleta(storage),'A');assert.equal(document.documentElement.dataset.paleta,'A');assert.equal(PALETAS.A.primario,'#28617D');assert.equal(preferenciaPaleta({getItem(){throw Error();}}),'A');}
  finally{globalThis.document=anterior;}
 });
 test('el día de comienzo mantiene la cuenta hasta la hora real y plan de hoy omite franjas pasadas/hechos',()=>{
@@ -50,4 +50,25 @@ test('el día de comienzo mantiene la cuenta hasta la hora real y plan de hoy om
  assert.deepEqual(cuentaAtras(primera,new Date('2027-01-07T12:00Z')),{dias:0,horas:2,minutos:0});
  const agenda=planHoy(v,{elementos:[{...el,id:'mañana',franja:'mañana'},{...el,id:'hecho',hora:'14:30'},{...el,id:'tarde',franja:'tarde'}],jornadas:[]},new Date('2027-01-07T13:00Z'),['hecho']);
  assert.equal(agenda.siguiente.id,'tarde');
+});
+
+test('cuenta atrás única por fecha civil, también durante el cambio horario',async()=>{
+ const {diasPara,etiquetaCuentaViaje}=await import('../js/calculos.js');
+ assert.equal(diasPara('2027-01-07','2026-12-31'),7);
+ assert.equal(diasPara('2027-03-29','2027-03-27'),2);
+ assert.equal(etiquetaCuentaViaje(v,'2026-12-31'),'En 7 días');
+});
+test('estimación histórica de partidas comparte importe por persona y total',async()=>{
+ const {estimacionPartidas,textoEstimacion}=await import('../js/calculos.js');
+ const viaje={...v,viajeros:2};
+ const est=estimacionPartidas([{...el,coste:1127,unidadCoste:'grupo'}],viaje);
+ assert.deepEqual(est,{pp:563.5,total:1127});
+ assert.match(textoEstimacion(est,'EUR'),/564/);
+ assert.equal(estimacionPartidas([],viaje),null);
+});
+test('proyección del globo conserva centro y distingue hemisferio oculto',async()=>{
+ const {proyectarGlobo}=await import('../js/globo-explorar.js');
+ const centro=proyectarGlobo(30,-15);
+ assert.ok(Math.abs(centro.x)<1e-8&&Math.abs(centro.y)<1e-8&&centro.z>.999);
+ assert.ok(proyectarGlobo(-30,165).z<-.999);
 });

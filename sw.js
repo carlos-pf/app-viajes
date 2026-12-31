@@ -1,7 +1,7 @@
 // Caché exclusiva de recursos estáticos. No almacena respuestas de Auth/Firestore,
 // datos de viaje, peticiones arbitrarias, ni archivos descargados.
-const CACHE='viajes-v16';
-const ASSETS=['./','./index.html','./css/estilos.css','./css/navegacion.css','./css/identidad.css','./js/apariencia.js','./js/inicio-contexto.js','./js/vistas/portada.js','./js/vistas/inicio.js','./vistas/portada.html','./vistas/inicio.html','./img/tierra-blue-marble.webp','./img/portada.jpeg','./js/app.js','./manifest.webmanifest','./icons/icon.svg'];
+const CACHE='viajes-v17';
+const ASSETS=['./','./index.html','./css/estilos.css','./css/navegacion.css','./css/identidad.css','./js/apariencia.js','./js/inicio-contexto.js','./js/globo-explorar.js','./js/vistas/portada.js','./js/vistas/inicio.js','./vistas/portada.html','./vistas/inicio.html','./img/tierra-blue-marble.webp','./img/portada.jpeg','./js/app.js','./manifest.webmanifest','./icons/icon.svg'];
 const scope=new URL(self.registration.scope);
 const statico=url=>{
  if(url.origin===scope.origin&&url.pathname.startsWith(scope.pathname)&&!url.search){

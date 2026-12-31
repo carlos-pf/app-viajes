@@ -108,3 +108,8 @@ Suite de desarrollo: 74 pruebas unitarias superadas y 4 pruebas HTTP de previsua
 - Comprobadas 98 pruebas Node y 4 pruebas HTTP en copia aislada; sin tocar Firebase.
 - Recorrido visual de las 12 pantallas en Chromium remoto dentro de un viewport de 390 × 844 CSS px, una copia con viajes ficticios y sin configuración Firebase. Previsión por etapa, detalle de día y Plan comprobados. El globo 3D no cargó en la copia y el mapa de Google se mantuvo desactivado; se verificaron sus estados alternativos.
 - El binario Chromium local no está disponible; los scripts automatizados Playwright de navegador y el emulador de reglas no se ejecutaron. Se adaptaron los selectores de la prueba de tiempo a la nueva interfaz. No se alteraron las reglas.
+
+### Revisión del azul petróleo y Explorar
+- 101 pruebas Node (incluidos calendario civil, estimación por persona/grupo y proyección del globo); 4 pruebas HTTP de previsualización.
+- Revisión visual en ancho móvil de 390 × 844 CSS px de las doce pantallas, con datos ficticios aislados: portada, Inicio, Viajes, Biblioteca, Explorar, Ajustes, Resumen, Plan, Mapa, Ideas, Logística y Costes. Revisados también tiempo por etapa y filas del día mediante desplazamiento.
+- El navegador remoto no admite WebGL: se verificó la proyección 2D con textura real, etiquetas y controles, no la variante WebGL. Google Maps permanece desactivado en la copia. No se probaron datos o permisos reales de Firebase.

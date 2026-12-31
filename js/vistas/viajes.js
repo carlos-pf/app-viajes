@@ -1,7 +1,7 @@
 import { $, $$, esc, abrirHoja, cerrarHoja, aviso, estadoReserva } from '../ui.js';
 import { icono } from '../iconos.js';
 import { hojaViaje } from '../hojas.js';
-import { clasificarViaje,diasEntre,diasPara,rangoFechas,totalesViaje,formatoEuros,formatoFecha } from '../calculos.js';
+import { clasificarViaje,diasEntre,diasPara,rangoFechas,totalesViaje,formatoEuros,formatoFecha,etiquetaCuentaViaje,estimacionPartidas,textoEstimacion } from '../calculos.js';
 
 import { imagenPortada } from '../destinos.js';
 import { clavePlaneado } from '../modelo.js';
@@ -36,14 +36,14 @@ function fechas(v) {
 }
 function href(v){return '#/viaje/'+encodeURIComponent(v.id);}
 function portada(v, etiqueta, stats='', mostrarImagen=true) {
-  return `<div class="viaje-foto" style="${mostrarImagen?portadaEstilo(v):''}"><span class="foto-insignia">${esc(etiqueta)}</span><div class="foto-texto"><h3>${esc(v.nombre)}</h3><p>${esc(fechas(v))}</p>${stats?'<p class="foto-estadisticas">'+esc(stats)+'</p>':''}</div></div>`;
+  return `<div class="viaje-foto${mostrarImagen?'':' viaje-foto--sin-imagen'}" style="${mostrarImagen?portadaEstilo(v):''}"><span class="foto-insignia">${esc(etiqueta)}</span>${mostrarImagen?'':'<span class="foto-placeholder">'+icono('maleta')+'</span>'}<div class="foto-texto"><h3>${esc(v.nombre)}</h3><p>${esc(fechas(v))}</p>${stats?'<p class="foto-estadisticas">'+esc(stats)+'</p>':''}</div></div>`;
 }
 function tarjetaProxima(v, els, mostrarImagen=true) {
  const estado=clasificarViaje(v),d=diasPara(v.fechaInicio),dias=diasEntre(v.fechaInicio,v.fechaFin).length;
- const cuenta=estado==='actual'?'En curso':d===1?'Mañana':d>1?`En ${d} días`:'Planeado';
- const total=els?totalesViaje(els,v).total:0;
+ const cuenta=etiquetaCuentaViaje(v);
+ const estimacion=els?estimacionPartidas(els,v):null;
  const pend=els?.filter(e=>estadoReserva(e)==='por-reservar'&&!['idea','descartado','alternativa'].includes(e.estado)).length||0;
- const stats=[dias?dias+(dias===1?' día':' días'):'',v.etapas?.length?v.etapas.length+(v.etapas.length===1?' etapa':' etapas'):'',total?formatoEuros(total,v.moneda||'EUR')+' pp':''].filter(Boolean).join(' · ');
+ const stats=[dias?dias+(dias===1?' día':' días'):'',v.etapas?.length?v.etapas.length+(v.etapas.length===1?' etapa':' etapas'):'',textoEstimacion(estimacion,v.moneda||'EUR')].filter(Boolean).join(' · ');
  const ruta=(v.etapas||[]).map(e=>esc(e.nombre)).join(' · ');
  return `<a class="tarjeta-viaje" href="${href(v)}">${portada(v,cuenta,[stats,pend?pend+' por reservar':''].filter(Boolean).join(' · '),mostrarImagen)}</a>`;
 }

@@ -5,6 +5,11 @@ import {verRegistro} from './editar-registro.js';
 import { pais } from '../paises.js';
 import { hojaElemento, hojaAnadirAlViaje } from '../hojas.js';
 
+const categorias={actividad:'Actividades',comida:'Gastronomía',entrada:'Entradas',alojamiento:'Alojamientos',transporte:'Transportes',coche:'Coche',otro:'Otros'};
+function agruparIdeas(lista,viaje){
+ const grupos=new Map();for(const e of lista){const k=e.categoria||categorias[e.tipo]||'Otros';if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(e);}
+ return [...grupos].map(([k,els])=>`<div class="ideas-grupo"><h3>${esc(k.slice(0,1).toUpperCase()+k.slice(1))} · ${els.length}</h3><div class="lista-act">${els.map(el=>tarjetaElemento(el,viaje,{modo:'idea'})).join('')}</div></div>`).join('');
+}
 export function pintar(cont, ctx) {
   const { viaje, elementos } = ctx;
   const busca = (ctx.filtros.ideasBusca || '').toLowerCase();
@@ -24,7 +29,7 @@ export function pintar(cont, ctx) {
             .map(
               ({ et, lista }) => `<section class="bloque bloque--plano">
           <h2 class="bloque-titulo" style="--c:var(--atlantico)"><span class="punto-etapa"></span>${esc(et.nombre)} <span class="contador">${lista.length}</span></h2>
-          <div class="lista-act">${lista.map((el) => tarjetaElemento(el, viaje, { modo: 'idea' })).join('')}</div>
+          ${agruparIdeas(lista,viaje)}
         </section>`,
             )
             .join('')

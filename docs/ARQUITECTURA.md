@@ -68,3 +68,6 @@ La exportación y la importación son independientes: el usuario puede conservar
 ### Jerarquía de superficies
 `css/identidad.css` centraliza fondo neutro, superficies agrupadas, filas y controles secundarios.
 El tiempo conserva la consulta y las referencias de cada etapa; la selección de etapa, rango y localidad pasa a hojas y cada día abre su detalle. El Plan muestra solo días del viaje en una tira horizontal; las operaciones existentes quedan en los menús de jornada y de organización. Las reservas se abren en su ficha y los importes conservan los cálculos de presupuesto.
+
+### Identidad definitiva y Explorar
+La paleta única utiliza tinta #14243A, acento azul petróleo #28617D y fondo neutro #FAF9F6. La antigua ruta #/mapa se conserva para compatibilidad; su nombre visible es Explorar. El globo recupera la textura terrestre local, marcadores con etiquetas, acceso al viaje y giro voluntario. Si WebGL no está disponible, se proyecta la misma textura en un lienzo 2D con controles de giro: no bloquea el desplazamiento vertical. No se escriben coordenadas ni preferencias de viaje. La cuenta atrás y el importe estimado de partidas se calculan con funciones comunes.

@@ -138,7 +138,7 @@ test('La navegación queda oculta en acceso/portada y mantiene las cinco seccion
     pintarNavegacion('viaje',true);
     assert.equal(nav.hidden,false);assert.equal(cabecera.hidden,true);assert.equal(cuerpo.conNav,true);
     assert.match(nav.innerHTML,/href="#\/viajes" aria-current="page"/);
-    for(const nombre of ['Inicio','Viajes','Biblioteca','Recuerdos','Ajustes'])assert.ok(nav.innerHTML.includes(nombre));
+    for(const nombre of ['Inicio','Viajes','Biblioteca','Explorar','Ajustes'])assert.ok(nav.innerHTML.includes(nombre));
     assert.match(cabecera.innerHTML,/href="#\/inicio"/);
     pintarNavegacion('inicio',true);assert.match(nav.innerHTML,/href="#\/inicio" aria-current="page"/);assert.equal(cabecera.hidden,true);
   } finally {globalThis.document=original;}

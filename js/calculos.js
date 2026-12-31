@@ -182,11 +182,21 @@ export function clasificarViaje(viaje) {
   return estadoViaje(viaje, hoyIso());
 }
 
-export function diasPara(fechaIso) {
-  const hoy = parseFecha(hoyIso());
-  const fecha = parseFecha(fechaIso);
-  if (!fecha) return null;
-  return Math.round((fecha - hoy) / 86400000);
+export function diasPara(fechaIso, hoy=hoyIso()) {
+  if(!fechaIso || !parseFecha(fechaIso) || !parseFecha(hoy)) return null;
+  return Math.round((Date.parse(fechaIso+'T00:00:00Z')-Date.parse(hoy+'T00:00:00Z'))/86400000);
+}
+export function etiquetaCuentaViaje(viaje,hoy=hoyIso()){
+  const estado=estadoViaje(viaje,hoy),dias=diasPara(viaje.fechaInicio,hoy);
+  return estado==='actual'?'En curso':estado==='proximo'&&dias===1?'Mañana':estado==='proximo'&&dias>1?'En '+dias+' días':'Planeado';
+}
+/** Estimación de partidas históricas, no coste real ni previsión de gasto restante. */
+export function estimacionPartidas(elementos,viaje){
+  const pp=totalesViaje(elementos,viaje,'coste').total;
+  return pp>0?{pp,total:pp*Math.max(1,num(viaje?.viajeros)||2)}:null;
+}
+export function textoEstimacion(estimacion,moneda){
+  return estimacion?'Estimación de partidas · '+formatoEuros(estimacion.pp,moneda)+' pp':'';
 }
 
 export function elementosPorFranja(elementos, fecha) {

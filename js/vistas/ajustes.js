@@ -1,4 +1,3 @@
-import { preferenciaPaleta,guardarPaleta } from '../apariencia.js';
 import { $, aviso } from '../ui.js';
 import { icono } from '../iconos.js';
 import { preferenciaMovimiento, guardarMovimiento } from '../navegacion.js';
@@ -9,13 +8,12 @@ const PASOS=[
   ['libro','Guarda ideas para más adelante','En Biblioteca puedes conservar recomendaciones y reutilizarlas en diferentes viajes. En Ideas de cada viaje puedes organizar lo que aún no tiene fecha.','#/biblioteca','Ir a Biblioteca'],
   ['avion','Prepara la logística','En cada viaje, Logística permite consultar y añadir reservas, alojamiento, transporte, documentos y preparativos. En Costes puedes revisar el presupuesto.','#/viajes','Elegir un viaje'],
   ['documento','Planifica con ChatGPT','Al crear o editar un viaje, etapa o actividad, abre ChatGPT desde ese formulario. Exporta el contexto, trabaja con la IA y revisa la propuesta antes de aplicar cambios.','#/viajes','Elegir un viaje'],
-  ['globo','Recuerda y sigue descubriendo','En Recuerdos puedes consultar los países vinculados con viajes y recomendaciones. En Por descubrir conservas destinos para el futuro.','#/mapa','Ir a Recuerdos']
+  ['globo','Recuerda y sigue descubriendo','En Explorar puedes consultar los países vinculados con viajes y recomendaciones. En Por descubrir conservas destinos para el futuro.','#/mapa','Ir a Explorar']
 ];
 export function montar(root,_params,ctx) {
   $('#icoPerfil',root).innerHTML=icono('usuario');
   $('#perfilNombre',root).textContent=ctx.usuario?.displayName?.trim() || 'Perfil de viajes';
   $('#perfilEstado',root).textContent=ctx.usuario?.local?'Modo de prueba local':'Sesión de Google';
-  root.querySelectorAll('input[name=paleta]').forEach(r=>{r.checked=r.value===preferenciaPaleta();r.onchange=()=>{if(r.checked)$('#paletaEstado',root).textContent=guardarPaleta(r.value)?'Preferencia guardada en este dispositivo.':'Preferencia aplicada solo en esta sesión.';};});
   const selector=$('#movimiento',root); selector.value=preferenciaMovimiento();
   selector.onchange=()=>{ const ok=guardarMovimiento(selector.value); $('#movimientoEstado',root).textContent=ok?'Preferencia guardada.':'Preferencia aplicada solo en esta sesión.'; };
   const salir=$('#btnSalir',root); salir.innerHTML=icono('salir')+' Cerrar sesión';

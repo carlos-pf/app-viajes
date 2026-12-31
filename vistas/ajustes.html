@@ -3,14 +3,10 @@
   <section class="ajustes-panel" aria-labelledby="perfilTitulo">
     <h2 id="perfilTitulo">Tu perfil</h2>
     <div class="ajustes-perfil"><span id="icoPerfil" class="ajustes-avatar"></span><div><strong id="perfilNombre"></strong><p id="perfilEstado" class="suave"></p></div></div>
-    <button class="btn btn--fantasma" id="btnSalir" type="button">Cerrar sesión</button>
+    <button class="btn btn--fantasma accion-sesion" id="btnSalir" type="button">Cerrar sesión</button>
   </section>
   <section class="ajustes-panel"><h2>Apariencia</h2>
-    <fieldset class="paletas"><legend>Color de la aplicación</legend>
-      <label class="paleta"><input type="radio" name="paleta" value="A"><span class="muestras-paleta" aria-hidden="true"><i style="background:#165AD5"></i><i style="background:#007D82"></i></span><strong>Azul atlántico</strong></label>
-      <label class="paleta"><input type="radio" name="paleta" value="C"><span class="muestras-paleta" aria-hidden="true"><i style="background:#C53645"></i><i style="background:#165AD5"></i></span><strong>Rojo coral</strong></label>
-    </fieldset>
-    <p class="suave" id="paletaEstado" role="status">Se guarda solo en este dispositivo.</p>
+    <div class="paleta-real"><div><i style="background:var(--tinta)"></i><strong>Tinta</strong><small>#14243A</small></div><div><i style="background:var(--color-primario)"></i><strong>Azul petróleo</strong><small>#28617D</small></div><div><i style="background:var(--papel)"></i><strong>Fondo</strong><small>#FAF9F6</small></div></div>
     <label class="campo"><span>Animaciones</span><select id="movimiento"><option value="dispositivo">Según el dispositivo</option><option value="reducido">Reducir animaciones</option></select><small>Se guarda en este dispositivo. Siempre se respeta la preferencia de accesibilidad del sistema.</small></label>
     <p class="suave" id="movimientoEstado" role="status"></p>
   </section>

@@ -1,3 +1,4 @@
+import {COLORES_VISUALES} from './apariencia.js';
 
  function coordenadas(registro){
   const a=registro?.lat,b=registro && Object.prototype.hasOwnProperty.call(registro,'lng')?registro.lng:registro?.lon;
@@ -16,7 +17,7 @@
   if(e.entidad==='reserva'||e.reserva||['transporte','alojamiento','coche'].includes(e.tipo))return 'reservas';
   return 'plan';
  }
- const COLORES={plan:'#165AD5',ideas:'#526581',alternativas:'#718096',reservas:'#20334A',biblioteca:'#526581'};
+ const COLORES={plan:COLORES_VISUALES.acento,ideas:'#526581',alternativas:'#718096',reservas:COLORES_VISUALES.tinta,biblioteca:'#526581'};
  // Los enlaces con una consulta numérica explícita son utilizables sin geocodificar.
  // No usamos @lat,lng (centro de cámara), destinos de rutas, shortlinks ni enlaces ambiguos.
  function coordenadasEnlace(url){

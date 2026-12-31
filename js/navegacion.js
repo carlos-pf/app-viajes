@@ -1,6 +1,6 @@
 import { icono } from './iconos.js';
 
-const rutas = [['inicio','Inicio','casa'],['viajes','Viajes','maleta'],['biblioteca','Biblioteca','libro'],['mapa','Recuerdos','globo'],['ajustes','Ajustes','ajustes']];
+const rutas = [['inicio','Inicio','casa'],['viajes','Viajes','maleta'],['biblioteca','Biblioteca','libro'],['mapa','Explorar','globo'],['ajustes','Ajustes','ajustes']];
 const CLAVE_MOVIMIENTO = 'viajes-movimiento-v1';
 
 export function preferenciaMovimiento() {

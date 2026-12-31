@@ -1,4 +1,6 @@
 // Mapamundi 3D: países coloreados según vuestros viajes. Pulsar un país abre su ficha.
+import {COLORES_VISUALES} from '../apariencia.js';
+import {montarGloboExplorar} from '../globo-explorar.js';
 import { movimientoReducido } from '../navegacion.js';
 import { cargarGlobo,cargarPaises } from '../mapa-visual.js';
 import { $, esc, abrirHoja } from '../ui.js';
@@ -10,9 +12,9 @@ import { clasificarViaje, paisesDeViaje, rangoFechas, formatoFecha, nochesEntre,
 const ARREGLOS_ISO = { France: 'FR', Norway: 'NO' };
 
 const ESTADOS = {
-  viajado: { color: '#526581', texto: 'Pasados' },
-  actual: { color:'#165AD5', texto:'En curso' },
-  planeado: { color: '#2E526D', texto: 'Planeados' },
+  viajado: { color: COLORES_VISUALES.gris, texto: 'Pasados' },
+  actual: { color:COLORES_VISUALES.acento, texto:'En curso' },
+  planeado: { color: COLORES_VISUALES.tinta, texto: 'Planeados' },
   deseo: { color: '#A0AEC0', texto: 'Por descubrir' },
   recomendado: {color:'#D2DCE8',texto:'Recomendaciones sin viaje'},
 };
@@ -111,58 +113,13 @@ export async function montar(root, _params, ctx) {
   ).join('');
 
   const lista=$('#paisesLista',root);
-  lista.innerHTML=Object.entries(porPais).sort(([a],[b])=>(pais(a)?.nombre||a).localeCompare(pais(b)?.nombre||b,'es')).map(([codigo,info])=>`<button type="button" class="mini" data-pais="${esc(codigo)}"><span class="mini-ico">${icono('pin')}</span><span class="mini-texto"><strong>${esc(pais(codigo)?.nombre||codigo)}</strong><small>${esc(ESTADOS[info.estado].texto)} · ${info.viajes.length} ${info.viajes.length===1?'viaje':'viajes'}${codigo==='ES' && Object.keys(resumenPorRegion(info.viajes)).length ? ' · '+Object.keys(resumenPorRegion(info.viajes)).length+(Object.keys(resumenPorRegion(info.viajes)).length===1?' región':' regiones') : ''} · ${info.recomendaciones} ${info.recomendaciones===1?'recomendación':'recomendaciones'}</small></span></button>`).join('')||'<div class="estado-visual">'+icono('pin')+'<p>Aún no hay destinos. Añade un viaje o una recomendación.</p></div>';
+  lista.innerHTML=Object.entries(porPais).sort(([a],[b])=>(pais(a)?.nombre||a).localeCompare(pais(b)?.nombre||b,'es')).map(([codigo,info])=>`<button type="button" class="mini" data-pais="${esc(codigo)}"><span class="mini-ico">${icono('pin')}</span><span class="mini-texto"><strong>${esc(pais(codigo)?.nombre||codigo)}</strong><small>${esc(ESTADOS[info.estado].texto)} · ${info.viajes.length} ${info.viajes.length===1?'viaje':'viajes'}${codigo==='ES' && Object.keys(resumenPorRegion(info.viajes)).length ? ' · '+Object.keys(resumenPorRegion(info.viajes)).length+(Object.keys(resumenPorRegion(info.viajes)).length===1?' región':' regiones') : ''}${info.recomendaciones?' · '+info.recomendaciones+' '+(info.recomendaciones===1?'recomendación':'recomendaciones'):''}</small></span>${icono("adelante")}</button>`).join('')||'<div class="estado-visual">'+icono('pin')+'<p>Aún no hay destinos. Añade un viaje o una recomendación.</p></div>';
   lista.querySelectorAll('[data-pais]').forEach(b=>b.onclick=()=>fichaPais(b.dataset.pais,porPais[b.dataset.pais],ctx));
   const cont = $('#globo', root);
-  let globo = null;
-  const ajustar = () => globo?.width(cont.clientWidth).height(cont.clientHeight);
-
-  try {
-    const [, geo] = await Promise.all([cargarGlobo(), cargarPaises()]);
-    const iso = (f) => ARREGLOS_ISO[f.properties.ADMIN] || f.properties.ISO_A2;
-    const color = (f) => (porPais[iso(f)] ? ESTADOS[porPais[iso(f)].estado].color : '#F4F7FA');
-    cont.innerHTML = '';
-    globo = window
-      .Globe()(cont)
-      .backgroundColor('rgba(0,0,0,0)')
-      .showAtmosphere(false)
-      .atmosphereColor('#9cc3d5')
-      .atmosphereAltitude(0.18)
-      .globeImageUrl(null)
-      .polygonsData(geo.features.filter((f) => f.properties.ISO_A2 !== 'AQ'))
-      .polygonCapColor(color)
-      .polygonSideColor(() => 'rgba(31,42,55,0.08)')
-      .polygonStrokeColor(() => 'rgba(31,42,55,0.25)')
-      .polygonAltitude((f) => (porPais[iso(f)] ? 0.03 : 0.006))
-      .polygonLabel((f) => {
-        const p = pais(iso(f));
-        const info = porPais[iso(f)];
-        return `<div class="globo-etiqueta">${esc(p?.nombre || f.properties.ADMIN)}${info ? `<small>${ESTADOS[info.estado].texto}</small>` : ''}</div>`;
-      })
-      .onPolygonHover((f) => {
-        globo.polygonAltitude((g) => (g === f ? 0.06 : porPais[iso(g)] ? 0.03 : 0.006));
-        cont.style.cursor = f && porPais[iso(f)] ? 'pointer' : 'grab';
-      })
-      .onPolygonClick((f) => {
-        const info = porPais[iso(f)];
-        if (info) fichaPais(iso(f), info, ctx);
-      });
-
-    const mar = globo.globeMaterial();
-    mar.color?.set('#D9E5F0');
-    globo.controls().autoRotate = !movimientoReducido();
-    globo.controls().autoRotateSpeed = 0.6;
-    globo.pointOfView({ lat: 30, lng: -10, altitude: cont.clientWidth < 500 ? 1.65 : 2.0 });
-    ajustar();
-    window.addEventListener('resize', ajustar);
-  } catch (e) {
-    cont.innerHTML = `<div class="vacio">${icono('globo')}<p>El globo no está disponible. Puedes consultar los destinos abajo.</p><button type="button" class="btn" id="mapaReintentar">Reintentar</button></div>`;
-    $('#mapaReintentar',cont).onclick=()=>ctx.ir(location.hash);
-  }
-
-  return () => {
-    window.removeEventListener('resize', ajustar);
-    globo?.pauseAnimation?.();
-    globo?._destructor?.();
+  const abrir=m=>{
+    if(!m.viajes.length){abrirHoja(`<h2 class="hoja-titulo">${esc(m.nombre)}</h2><p>Casa · ubicación representativa.</p><button class="btn" data-cerrar>Cerrar</button>`);return;}
+    const c=abrirHoja(`<h2 class="hoja-titulo">${esc(m.nombre)}</h2>${m.aprox?'<p class="suave">Ubicación representativa del destino.</p>':''}<div class="menu-opciones">${m.viajes.map(v=>`<a class="opcion" href="#/viaje/${encodeURIComponent(v.id)}/resumen">${icono('maleta')}<span>${esc(v.nombre)}</span>${icono('adelante')}</a>`).join('')}</div><button class="btn btn--fantasma" data-cerrar>Cerrar</button>`);
+    c.querySelectorAll('a[href^="#/"]').forEach(a=>a.onclick=()=>document.getElementById('hoja').close());
   };
+  return montarGloboExplorar(cont,$('#girarGlobo',root),activos,abrir);
 }

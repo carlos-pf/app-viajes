@@ -6,10 +6,10 @@ import { icono } from '../iconos.js';
 import { pais } from '../paises.js';
 import { regionEtapa } from '../regiones-es.js';
 import { hojaViaje, NOTAS } from '../hojas.js';
-import { diasEntre, nochesEntre, formatoFecha, hoyIso, porReservar, paisesDeViaje } from '../calculos.js';
+import { diasEntre, nochesEntre, formatoFecha, hoyIso, porReservar, paisesDeViaje,diasPara,estimacionPartidas,textoEstimacion,formatoEuros } from '../calculos.js';
 import { estadoViaje, fechaIsoValida } from '../modelo.js';
 
-function ruta(viaje) {
+function ruta(viaje,elementos=[]) {
   const etapas=viaje.etapas||[];
   if(!etapas.length){
     const destinos=paisesDeViaje(viaje);
@@ -19,9 +19,10 @@ function ruta(viaje) {
     const p=pais(e.pais),region=regionEtapa(e);
     const noches=e.fechaInicio&&e.fechaFin?nochesEntre(e.fechaInicio,e.fechaFin):null;
     const fechas=[e.fechaInicio,e.fechaFin].filter(Boolean).map(f=>formatoFecha(f,{day:'numeric',month:'short'})).join(' – ');
-    const detalle=[region?.nombre,fechas,noches?`${noches} ${noches===1?'noche':'noches'}`:''].filter(Boolean).join(' · ');
+    const detalle=[region?.nombre,noches?`${noches} ${noches===1?'noche':'noches'}`:''].filter(Boolean).join(' · ');
     const color=/^#[0-9a-f]{6}$/i.test(e.color||'')?e.color:'var(--atlantico)';
-    return `<li class="ruta-etapa" style="--c:var(--atlantico)"><span class="ruta-punto"></span><div><strong>${esc(e.nombre)}</strong>${detalle?`<small>${esc(detalle)}</small>`:''}</div></li>`;
+    const transportes=elementos.filter(x=>x.tipo==='transporte'&&x.etapaId===e.id&&!['idea','alternativa','descartado','archivado'].includes(x.estado)&&x.contratacion!=='cancelada');
+    return `<li class="ruta-etapa" style="--c:var(--atlantico)"><span class="ruta-punto"></span><div><strong>${esc(e.nombre)}</strong>${detalle?`<small>${esc(detalle)}</small>`:''}${transportes.map(t=>`<small>${icono('avion')} ${esc(t.titulo)}${t.hora?' · '+esc(t.hora):''}</small>`).join('')}</div></li>`;
   }).join('')}</ol>`;
 }
 
@@ -30,7 +31,7 @@ export function indicadoresResumen(viaje,elementos=[],jornadas=[],hoy=hoyIso()){
   const exactos=diasEntre(viaje.fechaInicio,viaje.fechaFin).length;
   const estimados=Number.isInteger(viaje.duracionEstimada)&&viaje.duracionEstimada>0?viaje.duracionEstimada:null;
   const inicio=estadoViaje(viaje,hoy)==='proximo'&&fechaIsoValida(viaje.fechaInicio)&&viaje.fechaInicio>hoy
-    ?Math.round((Date.parse(viaje.fechaInicio)-Date.parse(hoy))/86400000):null;
+    ?diasPara(viaje.fechaInicio,hoy):null;
   const pendientes=porReservar(elementos).filter(e=>e.estado!=='archivado'&&e.contratacion!=='cancelada').length;
   let real=null,previsto=null,parcial=false,errorPresupuesto=false;
   try{
@@ -47,13 +48,13 @@ function dinero(n,moneda){
   catch{return n.toLocaleString('es-ES')+' '+String(moneda||'EUR');}
 }
 export function tarjetasResumen(viaje,elementos=[],jornadas=[],hoy=hoyIso()){
-  const x=indicadoresResumen(viaje,elementos,jornadas,hoy),id=encodeURIComponent(viaje.id);
+  const x=indicadoresResumen(viaje,elementos,jornadas,hoy),id=encodeURIComponent(viaje.id),est=estimacionPartidas(elementos,viaje);
   return `<div class="kpis resumen-kpis${x.inicio===null?' resumen-kpis--sin-cuenta':''}">
     ${x.inicio!==null?`<div class="kpi resumen-tiempo">${icono('reloj')}<strong>${x.inicio}</strong><span>${x.inicio===1?'día hasta el viaje':'días hasta el viaje'}</span></div>`:''}
     <div class="kpi resumen-tiempo">${icono('calendario')}<strong>${x.duracion??'—'}</strong><span>${x.duracion===null?'Duración por definir':x.estimada?'días estimados':x.duracion===1?'día de viaje':'días de viaje'}</span></div>
     <a class="kpi resumen-costes" href="#/viaje/${id}/costes">
       <div class="resumen-costes-titulo">${icono('cartera')}<span>Gastos totales</span></div>
-      <div class="resumen-costes-valores"><div><strong>${esc(dinero(x.real,viaje.moneda))}</strong><span>Real registrado</span></div></div><div class="progreso-presupuesto"><span style="width:${x.previsto>0&&x.real!==null&&(!x.parcial||x.previsto>x.real)?Math.min(100,100*x.real/x.previsto):0}%"></span></div><span>${x.previsto===null?'Sin previsión':x.previsto===x.real?(x.parcial?'Previsión parcial · falta estimar':'Sin gasto adicional previsto'):(x.parcial?'Previsión parcial ':'Previsión ')+esc(dinero(x.previsto,viaje.moneda))}</span>
+      <div class="resumen-costes-valores"><div><strong>${est?esc(formatoEuros(est.pp,viaje.moneda))+' pp':esc(dinero(x.real,viaje.moneda))}</strong><span>${est?'Estimación de partidas · '+esc(formatoEuros(est.total,viaje.moneda))+' total':'Real registrado'}</span>${est?`<span>Real registrado: ${x.real===null?'sin registrar':esc(dinero(x.real,viaje.moneda))}</span>`:''}</div></div><div class="progreso-presupuesto"><span style="width:${x.previsto>0&&x.real!==null&&(!x.parcial||x.previsto>x.real)?Math.min(100,100*x.real/x.previsto):0}%"></span></div><span>${x.previsto===null?(est?'Sin previsión de gasto restante':'Sin previsión'):x.previsto===x.real?(x.parcial?'Previsión parcial · falta estimar':'Sin gasto adicional previsto'):(x.parcial?'Previsión parcial ':'Previsión ')+esc(dinero(x.previsto,viaje.moneda))}</span>
       ${x.errorPresupuesto?'<small class="suave">Revisa el presupuesto en Costes.</small>':''}
     </a>
     ${x.pendientes?`<a class="kpi kpi--aviso resumen-reservas" href="#/viaje/${id}/logistica">${icono('alerta')}<strong>${x.pendientes}</strong><span>por reservar</span></a>`:''}
@@ -64,7 +65,7 @@ export function pintar(cont,ctx){
   const {viaje,elementos=[],jornadas=[]}=ctx,notas=viaje.notas||{};
   const hayNotas=NOTAS.some(([k])=>notas[k]);
   cont.innerHTML=`
-    <section class="bloque"><h2 class="bloque-titulo">${icono('ruta')}La ruta</h2>${ruta(viaje)}</section>
+    <section class="bloque"><h2 class="bloque-titulo">${icono('ruta')}La ruta</h2>${ruta(viaje,elementos)}</section>
     ${tarjetasResumen(viaje,elementos,jornadas)}
     <section class="bloque" id="tiempoResumen"></section>
     <section class="bloque resumen-notas">

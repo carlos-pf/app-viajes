@@ -93,7 +93,7 @@ export function pintar(cont, ctx) {
 
     <section class="bloque">
       <h2 class="bloque-titulo">${icono('calendario')}Por día <small class="suave">por persona</small></h2>
-      <div class="grafico-dias">${est.dias
+      <p class="pista-grafico">Desliza para ver todos los días ›</p><div class="grafico-dias" tabindex="0" aria-label="Gráfico desplazable de gastos diarios">${est.dias
         .map((d) => {
           const alto = (v) => `${Math.max(2, (v / maxDia) * 100)}%`;
           const cols =

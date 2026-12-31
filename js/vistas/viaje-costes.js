@@ -2,7 +2,7 @@ import {editarRegistro} from './editar-registro.js';
 import {$,$$,esc,abrirHoja,cerrarHoja,aviso} from '../ui.js';
 import {icono} from '../iconos.js';
 import {revisionDe} from '../modelo.js';
-import {categoriaGasto} from '../calculos.js';
+import {categoriaGasto,estimacionPartidas,formatoEuros} from '../calculos.js';
 import {fuentesCoste} from '../logistica.js';
 import {extraerJsonDeTexto} from '../importar.js';
 import {CATEGORIAS,calcularPresupuesto,normalizarPresupuesto,crearCierre,exportarPresupuesto,revisarPresupuestoIA} from '../presupuesto.js';
@@ -11,7 +11,7 @@ import {pintar as pintarLegado} from './viaje-costes-legado.js';
  const dinero=(v,m='EUR')=>{if(v===null||v===undefined)return 'Sin estimar';try{return new Intl.NumberFormat('es-ES',{style:'currency',currency:m||'EUR',minimumFractionDigits:0,maximumFractionDigits:2}).format(v);}catch{return Number(v).toFixed(2)+' '+String(m||'');}};
  const opts=(arr,s)=>arr.map(([k,n])=>`<option value="${esc(k)}" ${k===s?'selected':''}>${esc(n)}</option>`).join('');
  const conocida=e=>e.costeReal!=null&&e.costeReal!==''&&Number.isFinite(Number(e.costeReal))&&Number(e.costeReal)>=0;
- const resumen=(r,m)=>{const previsto=r.conocidos||r.porCategoria.some(c=>c.pendiente!==null)?r.total:null,porcentaje=previsto>0&&r.conocidos&&(!r.incompleto||previsto>r.real)?Math.min(100,100*r.real/previsto):0;return `<div class="totales"><div class="total total--real"><small>Coste real</small><strong>${r.conocidos?dinero(r.real,m):'Sin registrar'}</strong><span>${r.conocidos?dinero(r.realPP,m)+' por persona':'Sin coste conocido todavía'}</span><div class="progreso-presupuesto" aria-label="Progreso del presupuesto"><span style="width:${porcentaje}%"></span></div><span>${previsto===null?'Sin previsión':previsto===r.real&&r.conocidos?'Sin gasto adicional estimado aún':'Previsión '+dinero(previsto,m)}${r.incompleto?' · parcial':''}</span></div></div>`;};
+ const resumen=(r,m,est=null)=>{const previsto=r.conocidos||r.porCategoria.some(c=>c.pendiente!==null)?r.total:null,porcentaje=previsto>0&&r.conocidos&&(!r.incompleto||previsto>r.real)?Math.min(100,100*r.real/previsto):0;return `<div class="totales"><div class="total total--real"><small>${est?'Estimación de partidas':'Coste real'}</small><strong>${est?formatoEuros(est.pp,m)+' pp':r.conocidos?dinero(r.real,m):'Sin registrar'}</strong><span>${est?formatoEuros(est.total,m)+' total':r.conocidos?dinero(r.realPP,m)+' por persona':'Sin coste conocido todavía'}</span>${est?`<span>Coste real: ${r.conocidos?dinero(r.real,m):'sin registrar'}</span>`:''}<div class="progreso-presupuesto" aria-label="Progreso del presupuesto"><span style="width:${porcentaje}%"></span></div><span>${previsto===null?(est?'Sin previsión de gasto restante':'Sin previsión'):previsto===r.real&&r.conocidos?'Sin gasto adicional estimado aún':'Previsión '+dinero(previsto,m)}${r.incompleto?' · parcial':''}</span></div></div>`;};
  function hojaPresupuesto(ctx){
   const v=ctx.viaje,base=normalizarPresupuesto(v.presupuestoV1||{}),m=v.moneda||'EUR';
   const c=abrirHoja(`<h2 class="hoja-titulo">Calculadora de presupuesto</h2><p class="suave">Los costes reales conocidos se suman automáticamente. Indica únicamente lo que queda por gastar, no una estimación del gasto de toda la categoría.</p>
@@ -46,7 +46,7 @@ import {pintar as pintarLegado} from './viaje-costes-legado.js';
   const rows=fuentesCoste(elementos,'costeReal').filter(e=>!['idea','descartado','alternativa','archivado'].includes(e.estado));
   const con=rows.filter(conocida),sin=rows.filter(e=>!conocida(e));
   const lista=els=>els.map(e=>`<button type="button" class="mini" data-coste="${esc(e.id)}"><span class="mini-texto"><strong>${esc(e.titulo)}</strong><small>${esc(categoriaGasto(e))}${conocida(e)?e.unidadCoste==='pp'?' · por persona':' · grupo':''}</small></span><strong>${conocida(e)?esc(dinero(e.costeReal,m)):'—'}</strong>${icono('adelante')}</button>`).join('');
-  cont.innerHTML=`${resumen(r,m)}
+  cont.innerHTML=`${resumen(r,m,estimacionPartidas(elementos,viaje))}
    <section class="bloque"><h2 class="bloque-titulo">${icono('cartera')}Coste real</h2><p class="suave">${r.conocidos} registrados · ${r.desconocidos} sin importe. No se exige registrar todos los gastos.</p><details ${con.length&&con.length<6?'open':''}><summary>Importes registrados (${con.length})</summary>${lista(con)||'<p class="suave">Aún no hay costes registrados.</p>'}</details><details><summary>Sin importe indicado (${sin.length})</summary>${lista(sin)||'<p class="suave">Todos los registros activos tienen importe.</p>'}</details>
    ${r.realSinFecha>0?`<p class="suave">${esc(dinero(r.realSinFecha,m))} no repartidos por fechas concretas.</p>`:''}</section>
    <section class="bloque"><h2 class="bloque-titulo">${icono('moneda')}Calculadora de presupuesto</h2>

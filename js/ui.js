@@ -106,7 +106,7 @@ export function tarjetaElemento(el, viaje, { modo = 'plan' } = {}) {
        ${el.ubicacion&&el.ubicacion!==el.titulo?`<span class="act-meta">${icono('pin')}${esc(el.ubicacion)}</span>`:''}
       </span>${icono('adelante')}
     </button>
-    ${modo==='idea'?'<button type="button" class="btn btn--fantasma btn--sm act-anadir" data-accion="anadir">'+icono('mas')+'Añadir al viaje</button>':''}
+
   </article>`;
 }
 

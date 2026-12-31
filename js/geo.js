@@ -16,7 +16,7 @@
   if(e.entidad==='reserva'||e.reserva||['transporte','alojamiento','coche'].includes(e.tipo))return 'reservas';
   return 'plan';
  }
- const COLORES={plan:'#2e6f95',ideas:'#b67d22',alternativas:'#8b5c92',reservas:'#598061',biblioteca:'#b67d22'};
+ const COLORES={plan:'#165AD5',ideas:'#526581',alternativas:'#718096',reservas:'#20334A',biblioteca:'#526581'};
  // Los enlaces con una consulta numérica explícita son utilizables sin geocodificar.
  // No usamos @lat,lng (centro de cámara), destinos de rutas, shortlinks ni enlaces ambiguos.
  function coordenadasEnlace(url){

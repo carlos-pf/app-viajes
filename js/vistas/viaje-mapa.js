@@ -42,22 +42,21 @@ export function pintar(cont,ctx){
  }
  const {fechas,etapas}=opcionesActuales();
  cont.innerHTML=`<section class="bloque mapa-viaje"><div class="mapa-cabecera"><h2 class="bloque-titulo">${icono('mapa')}Mapa del viaje</h2><button class="btn btn--fantasma btn--sm" id="mapaAjustar" type="button" disabled>${icono('pin')} Ver todos</button></div>
- <div class="mapa-filtros">
+ <div class="mapa-lienzo-wrap"><div id="mapaLienzo" class="mapa-lienzo" aria-label="Mapa interactivo del viaje"></div><div id="mapaEstado" class="mapa-estado" role="status">Cargando cartografía…</div></div><details class="mapa-filtros-panel"><summary>Filtrar lugares</summary><div class="mapa-filtros">
  <label class="campo"><span>Día</span><select data-mapa-filtro="jornada">${opciones(fechas,filtros.jornada,'Todo el viaje')}</select></label>
  <label class="campo"><span>Etapa</span><select data-mapa-filtro="etapa">${opciones(etapas,filtros.etapa,'Todas')}</select></label>
  <label class="campo"><span>Tipo</span><select data-mapa-filtro="tipo">${opciones(TIPOS,filtros.tipo,'Todos')}</select></label>
  <label class="campo"><span>Planificación</span><select data-mapa-filtro="clase">${opciones(CLASES,filtros.clase,'Todo')}</select></label>
- </div>
- <div class="mapa-lienzo-wrap"><div id="mapaLienzo" class="mapa-lienzo" aria-label="Mapa interactivo del viaje"></div><div id="mapaEstado" class="mapa-estado" role="status">Cargando cartografía…</div></div>
+ </div></details>
  <p class="mapa-leyenda">${CLASES.map(([k,n])=>`<span class="mapa-leyenda-item mapa-leyenda-${k}"><i></i>${n}</span>`).join('')}</p>
  <button type="button" class="btn-texto" id="mapaConfig">Configurar Google Maps</button>
- <p class="suave">Iconos según actividad y colores según planificación. Puedes ubicar los lugares pendientes desde la lista.</p>
+
  <p id="mapaCuenta" class="suave" role="status"></p><div id="mapaSeleccion" hidden></div>
  <div id="mapaLista"></div><details class="mapa-pendientes"><summary id="mapaSinCuenta">Sin ubicación</summary><div id="mapaSinUbicacion"></div></details>
  </section>`;
  const lienzo=$('#mapaLienzo',cont),estado=$('#mapaEstado',cont),ajustar=$('#mapaAjustar',cont),seleccion=$('#mapaSeleccion',cont);
  const lista=($('#mapaLista',cont)),sin=$('#mapaSinUbicacion',cont);
- const fila=p=>`<article class="mapa-lugar"><span class="mapa-lugar-numero" style="--pin:${p.color}">${icono(iconoMapa(p.registro))}</span><div class="mapa-lugar-datos"><strong>${esc(p.nombre)}</strong><small>${esc([p.ubicacion,etiquetaClase(p.clase),p.origen==='enlace'?'Punto del enlace · revisar':null].filter(Boolean).join(' · '))}</small><div class="act-acciones"><button class="btn-texto" type="button" data-mapa-ver="${esc(p.id)}">Ver ficha</button>${p.coordenadas?`<button class="btn-texto" type="button" data-mapa-centrar="${esc(p.id)}">Ver en mapa</button>`:''}<button class="btn-texto" type="button" data-mapa-ubicacion="${esc(p.id)}">${p.coordenadas?'Ajustar ubicación':'Ubicar'}</button><a class="btn-texto" href="${esc(enlaceLugar(p.coordenadas||p.registro,ctx.viaje.etapas?.find(e=>e.id===p.registro.etapaId)?.nombre||''))}" target="_blank" rel="noopener noreferrer">Abrir Maps</a></div></div></article>`;
+ const fila=p=>`<article class="mapa-lugar"><span class="mapa-lugar-numero" style="--pin:${p.color}">${icono(iconoMapa(p.registro))}</span><div class="mapa-lugar-datos"><strong>${esc(p.nombre)}</strong><small>${esc([p.ubicacion,etiquetaClase(p.clase),p.origen==='enlace'?'Punto del enlace · revisar':null].filter(Boolean).join(' · '))}</small><div class="act-acciones"><button class="btn btn--fantasma btn--sm" type="button" data-mapa-ver="${esc(p.id)}">Ver ficha</button><details class="mapa-lugar-acciones"><summary>Más acciones</summary>${p.coordenadas?`<button class="btn-texto" type="button" data-mapa-centrar="${esc(p.id)}">Ver en mapa</button>`:''}<button class="btn-texto" type="button" data-mapa-ubicacion="${esc(p.id)}">${p.coordenadas?'Ajustar ubicación':'Ubicar'}</button><a class="btn-texto" href="${esc(enlaceLugar(p.coordenadas||p.registro,ctx.viaje.etapas?.find(e=>e.id===p.registro.etapaId)?.nombre||''))}" target="_blank" rel="noopener noreferrer">Abrir Maps</a></details></div></div></article>`;
  const buscar=id=>puntos.find(p=>p.id===id);
  const mostrarSeleccion=grupo=>{seleccion.hidden=false;seleccion.innerHTML=`<div class="mapa-seleccion"><div class="mapa-cabecera"><strong>${grupo.length>1?'Lugares en este punto':'Lugar seleccionado'}</strong><button class="btn-texto" type="button" id="mapaCerrarSeleccion">Cerrar</button></div>${grupo.map(fila).join('')}</div>`;$('#mapaCerrarSeleccion',seleccion).onclick=()=>{seleccion.hidden=true;};};
  let firma='';
@@ -98,7 +97,7 @@ export function pintar(cont,ctx){
  async function iniciar(){
   if(cargando||!vivo)return;ajustar.disabled=true;
   estado.hidden=false;
-  if(!config){estado.innerHTML='<p><strong>Google Maps pendiente de activar</strong></p><p>Los filtros, fichas y ubicaciones funcionan sin clave. Cuando se configure Google Maps, aparecerán aquí los marcadores.</p>';return;}
+  if(!config){estado.innerHTML=icono('mapa')+'<p><strong>Google Maps pendiente de activar</strong></p><p>Consulta los lugares de la lista o ábrelos en Maps.</p>';return;}
   cargando=true;estado.textContent='Cargando Google Maps…';
   try{
    mapa=await montarMapa(lienzo,{...config,activo:()=>vivo,onClick:mostrarSeleccion,puntos});

@@ -24,14 +24,14 @@ import {encuadre} from './geo.js';
   Promise.all([cargarGlobo(),cargarPaises()]).then(([,geo])=>{
    if(!activo||!cont.isConnected)return;
    cont.innerHTML='';
-   globo=window.Globe()(cont).backgroundColor('rgba(0,0,0,0)').globeImageUrl(null).showAtmosphere(true)
-    .polygonsData(geo.features).polygonCapColor(()=> 'rgba(255,253,249,.93)').polygonSideColor(()=> 'rgba(31,42,55,.05)').polygonStrokeColor(()=> 'rgba(31,42,55,.25)').polygonAltitude(.002)
+   globo=window.Globe()(cont).backgroundColor('rgba(0,0,0,0)').globeImageUrl(null).showAtmosphere(false)
+    .polygonsData(geo.features).polygonCapColor(()=> '#F4F7FA').polygonSideColor(()=> 'rgba(31,42,55,.05)').polygonStrokeColor(()=> 'rgba(31,42,55,.25)').polygonAltitude(.002)
     .pointsData(datos).pointLat(p=>p.coordenadas.lat).pointLng(p=>p.coordenadas.lng).pointColor(p=>p.color).pointRadius(Math.max(.005,Math.min(.22,encuadre(datos).altitude*.07))).pointAltitude(.025)
     .pointLabel(p=>`<div class="globo-etiqueta">${esc(p.orden)} · ${esc(p.nombre)}</div>`).onPointClick(onClick);
-   globo.globeMaterial().color?.set('#dcebf2');
+   globo.globeMaterial().color?.set('#D9E5F0');
    globo.controls().autoRotate=false;globo.pointOfView(encuadre(datos),0);
    ajustar();if(typeof ResizeObserver==='function'){observer=new ResizeObserver(ajustar);observer.observe(cont);}else window.addEventListener('resize',ajustar);
-  }).catch(e=>{if(activo)cont.innerHTML=`<div class="vacio"><p>${esc(e.message||'Mapa no disponible.')} Los enlaces del listado siguen disponibles.</p></div>`;});
+  }).catch(e=>{if(activo){cont.innerHTML=`<div class="vacio"><p>El mapa no está disponible. Los enlaces del listado siguen disponibles.</p><button class="btn btn--fantasma">Reintentar</button></div>`;cont.querySelector('button').onclick=()=>location.reload();}});
   return ()=>{activo=false;observer?.disconnect();window.removeEventListener('resize',ajustar);globo?.pauseAnimation?.();globo?._destructor?.();};
  }
 

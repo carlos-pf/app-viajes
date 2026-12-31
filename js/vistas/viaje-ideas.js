@@ -23,7 +23,7 @@ export function pintar(cont, ctx) {
         ? grupos
             .map(
               ({ et, lista }) => `<section class="bloque bloque--plano">
-          <h2 class="bloque-titulo" style="--c:${et.color || 'var(--tinta-suave)'}"><span class="punto-etapa"></span>${pais(et.pais)?.bandera || ''} ${esc(et.nombre)} <span class="contador">${lista.length}</span></h2>
+          <h2 class="bloque-titulo" style="--c:var(--atlantico)"><span class="punto-etapa"></span>${esc(et.nombre)} <span class="contador">${lista.length}</span></h2>
           <div class="lista-act">${lista.map((el) => tarjetaElemento(el, viaje, { modo: 'idea' })).join('')}</div>
         </section>`,
             )
@@ -42,7 +42,7 @@ export function pintar(cont, ctx) {
   };
   $$('.act', cont).forEach((card) => {
     const el = elementos.find((x) => x.id === card.dataset.id);
-    $('[data-accion="anadir"]', card).onclick = () => hojaAnadirAlViaje(ctx, el);
+
     $('[data-accion="ver"]', card).onclick = () => verRegistro(ctx, el);
   });
 }

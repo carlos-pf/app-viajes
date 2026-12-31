@@ -85,24 +85,23 @@ function dia(j,i,ctx,agenda) {
   const aloj=j.fecha?alojamientoDeNoche(elementos,j.fecha):null;
   const grupos=[...FRANJAS,'Sin horario'].map(f=>{
     const items=lista.filter(e=>!(e.tipo==='alojamiento'&&e.fechaFin)&&(franjaDesdeHora(e.hora)||normalizarFranja(e.franja)||'Sin horario')===f);
-    return `<div class="franja"><div class="franja-etiqueta">${icono(ICONO_FRANJA[f]||'calendario')}<span>${f}</span></div>
-      <div class="franja-items">${actividadHtml(items,viaje)}<button type="button" class="hueco" data-add="${esc(j.clave)}" data-franja="${esc(f==='Sin horario'?'':f)}">${icono('mas')}Añadir</button></div></div>`;
+    return items.length?`<div class="franja"><div class="franja-etiqueta"><span>${f}</span></div><div class="franja-items">${actividadHtml(items,viaje)}</div></div>`:"";
   }).join('');
   return `<article class="dia ${j.fecha===hoyIso()?'dia--hoy':''}" id="${idDia(j.clave)}" data-jornada="${esc(j.clave)}" tabindex="-1" aria-labelledby="${idDia(j.clave)}-titulo" style="--c:var(--atlantico)">
     <header class="dia-cabecera"><div class="dia-fecha"><span>Día</span><strong>${i+1}</strong></div><div class="dia-info">
       <p class="dia-semana">${esc(fechaTexto(j))}</p><h3 id="${idDia(j.clave)}-titulo">${esc(j.nombre||viaje.notasDia?.[j.fecha]||nombreJornada(j,i))}</h3>
       <p>${esc(etapas.map(e=>e.nombre).join(' → '))}</p>${aloj?`<span class="dist dist--aloj">${icono('cama')}${esc(aloj.titulo)}</span>`:''}
-      <div class="dia-acciones"><button class="btn btn--fantasma btn--sm" type="button" data-edit-j="${esc(j.clave)}">${j.explicita?'Editar día':'Personalizar día'}</button>
-      ${(j.explicita||j.fecha)?`<button type="button" class="btn btn--fantasma btn--sm" data-ia-j="${esc(j.clave)}">ChatGPT</button>`:''}</div>
+      <details class="dia-menu"><summary>Opciones del día</summary><div class="dia-acciones"><button class="btn btn--fantasma btn--sm" type="button" data-edit-j="${esc(j.clave)}">${j.explicita?'Editar día':'Personalizar día'}</button>
+      ${(j.explicita||j.fecha)?`<button type="button" class="btn btn--fantasma btn--sm" data-ia-j="${esc(j.clave)}">ChatGPT</button>`:''}</div></details>
     </div></header>
     ${conflictos.length?`<div class="bloque" role="status"><strong>Posibles solapamientos</strong><ul>${conflictos.map(([a,b])=>`<li>${esc(a.titulo)} · ${esc(b.titulo)}</li>`).join('')}</ul></div>`:''}
-    <div class="dia-cuerpo">${grupos}</div>
+    <div class="dia-cuerpo">${grupos||'<p class="fila-vacia">Sin actividades para este día.</p>'}<details class="acciones-registro"><summary>${icono("mas")} Añadir actividad al día</summary><div class="dia-acciones">${[...FRANJAS,"Sin horario"].map(f=>`<button type="button" class="hueco" data-add="${esc(j.clave)}" data-franja="${esc(f==="Sin horario"?"":f)}">${esc(f)}</button>`).join("")}</div></details></div>
     ${ctx.modo?.activo&&j.fecha===hoyIso()?'<details class="bloque" id="modoEnPlanDetalles"><summary>Durante el viaje · agenda y sin conexión</summary><div id="modoEnPlan"></div></details>':''}
     ${alternativas.length?`<section class="bloque"><h3>Alternativas (fuera del plan)</h3>${actividadHtml(alternativas,viaje)}</section>`:''}
   </article>`;
 }
 
-const colorSeguro=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#78958a';
+const colorSeguro=()=> 'var(--atlantico)';
 export function diasDelPlan(viaje,jornadas,agenda){
  const todas=jornadasPlan(jornadas,diasEntre(viaje.fechaInicio,viaje.fechaFin),agenda,f=>etapasEnDia(viaje,f));
  const fechadas=todas.filter(j=>j.fecha).sort((a,b)=>a.fecha.localeCompare(b.fecha));
@@ -114,18 +113,10 @@ export function diasDelPlan(viaje,jornadas,agenda){
  return [...fechadas,...relativas];
 }
 function calendario(lista,todas,ctx,agenda){
- const meses=new Map(),relativas=lista.filter(j=>!j.fecha);
- for(const j of lista.filter(j=>j.fecha)){const mes=j.fecha.slice(0,7);if(!meses.has(mes))meses.set(mes,[]);meses.get(mes).push(j);}
- const boton=(j,num)=>{
-  const colores=ctx.viaje.etapas.filter(e=>j.etapaIds?.includes(e.id)).map(e=>colorSeguro(e.color));
-  const fondo=colores.length>1?'linear-gradient(90deg,'+colores.map((c,i)=>c+' '+i*100/colores.length+'% '+(i+1)*100/colores.length+'%').join(',')+')':colores[0]||'#e4e9e2';
-  const n=actividadesJornada(agenda,j,ctx.jornadas).length;
-  return `<button type="button" class="cal-dia ${j.fecha===hoyIso()?'cal-hoy':''}" data-dia="${esc(j.clave)}" aria-controls="${idDia(j.clave)}" ${ctx.filtros.planDia===j.clave?'aria-current="true"':''} style="--etapa-color:${fondo};--etapa-base:${colores[0]||'#e4e9e2'}" aria-label="${esc(j.fecha?formatoFecha(j.fecha):nombreJornada(j,todas.indexOf(j)))} · ${n} actividades"><strong>${num}</strong>${n?`<small>${n} <span aria-hidden="true">·</span></small>`:''}<span class="cal-banda"></span></button>`;
- };
- return [...meses].map(([mes,js])=>{
-  const [y,m]=mes.split('-').map(Number),inicio=(new Date(y,m-1,1).getDay()+6)%7,total=new Date(y,m,0).getDate(),porDia=new Map(js.map(j=>[Number(j.fecha.slice(-2)),j]));
-  return `<section class="bloque cal-mes"><h3>${esc(formatoFecha(mes+'-01',{month:'long',year:'numeric'}))}</h3><div class="cal-grid">${['L','M','X','J','V','S','D'].map(d=>`<span class="cal-semana">${d}</span>`).join('')}${Array.from({length:inicio},()=>'<span></span>').join('')}${Array.from({length:total},(_,i)=>porDia.has(i+1)?boton(porDia.get(i+1),i+1):`<span class="cal-fuera">${i+1}</span>`).join('')}</div></section>`;
- }).join('')+(relativas.length?`<section class="bloque cal-mes"><h3>Días sin fecha</h3><div class="cal-grid">${relativas.map(j=>boton(j,todas.indexOf(j)+1)).join('')}</div></section>`:'');
+ return `<div class="tira-dias" aria-label="Días del viaje">${lista.map(j=>{
+ const n=actividadesJornada(agenda,j,ctx.jornadas).length;
+ return `<button type="button" class="cal-dia ${j.fecha===hoyIso()?'cal-hoy':''}" data-dia="${esc(j.clave)}" aria-controls="${idDia(j.clave)}" ${ctx.filtros.planDia===j.clave?'aria-current="true"':''}><small>${esc(j.fecha?formatoFecha(j.fecha,{weekday:'short',month:'short'}):'Día')}</small><strong>${j.fecha?Number(j.fecha.slice(-2)):todas.indexOf(j)+1}</strong><small>${n} act.</small></button>`;
+ }).join('')}</div>`;
 }
 /** Las fechas apuntan a elementos existentes, sin reconstruir el calendario ni el detalle. */
 export function irADia(cont,clave,behavior='smooth',enfocar=true){
@@ -152,7 +143,7 @@ export function pintar(cont,ctx) {
     <div class="chips-filtro plan-etapas" aria-label="Filtrar por etapa"><button type="button" class="chip-filtro ${!sel?'sel':''}" data-etapa="" aria-pressed="${!sel}">Todas</button>${viaje.etapas.map(e=>`<button type="button" class="chip-filtro ${sel===e.id?'sel':''}" data-etapa="${esc(e.id)}" aria-pressed="${sel===e.id}"><span class="punto-color" style="background:${colorSeguro(e.color)}"></span>${esc(e.nombre)}</button>`).join('')}</div>
     ${calendario(lista,todas,ctx,agenda)}
     ${!lista.length?'<p class="suave">No hay días en esta selección. Puedes añadir un día sin fecha.</p>':''}
-    <div class="plan-acciones"><button type="button" class="btn btn--fantasma btn--sm" id="nuevaJornada">${icono('mas')}Añadir día</button><button type="button" class="btn btn--fantasma btn--sm" id="moverActividades">${icono('ruta')}Mover actividades</button><button type="button" class="btn btn--fantasma btn--sm" id="irSinAsignar">Sin asignar (${pendientes.length})</button></div>
+    <details class="plan-menu"><summary>Organizar plan</summary><div class="plan-acciones"><button type="button" class="btn btn--fantasma btn--sm" id="nuevaJornada">${icono('mas')}Añadir día</button><button type="button" class="btn btn--fantasma btn--sm" id="moverActividades">${icono('ruta')}Mover actividades</button><button type="button" class="btn btn--fantasma btn--sm" id="irSinAsignar">Sin asignar (${pendientes.length})</button></div></details>
     ${lista.length?`<div class="dias plan-dias">${lista.map(j=>dia(j,todas.indexOf(j),ctx,agenda)).join('')}</div>`:''}
     <details class="bloque" id="sinAsignarPlan" ${!lista.length?'open':''}><summary>Actividades sin asignar (${pendientes.length})</summary>${actividadHtml(pendientes,viaje)||'<p class="suave">No hay actividades pendientes.</p>'}<button type="button" class="btn btn--fantasma btn--sm" id="crearSinAsignar">${icono('mas')}Añadir actividad</button>${otras.length?`<h3>Alternativas sin día</h3>${actividadHtml(otras,viaje)}`:''}</details>`;
   let obs=null,frame=0;

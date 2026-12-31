@@ -298,7 +298,7 @@ export function hojaViaje(viaje, { alGuardar, tipo, ctx } = {}) {
       <fieldset class="grupo-form"><legend>${icono('globo')} Países</legend>
         <div id="paisesElegidos" class="chips-filtro"></div>
         <label class="campo"><span>Buscar país</span><input type="search" id="buscarPais" placeholder="Escribe el nombre"></label>
-        <div class="pais-opciones" id="paisOpciones">${PAISES.map(p=>`<label class="check" data-pais="${p.codigo}"><input type="checkbox" value="${p.codigo}" ${seleccion.has(p.codigo)?'checked':''}>${p.bandera} ${esc(p.nombre)}</label>`).join('')}</div>
+        <div class="pais-opciones" id="paisOpciones">${PAISES.map(p=>`<label class="check" data-pais="${p.codigo}"><input type="checkbox" value="${p.codigo}" ${seleccion.has(p.codigo)?'checked':''}>${esc(p.nombre)}</label>`).join('')}</div>
         <p id="avisoPais" role="status" class="suave"></p><img id="fotoAuto" class="foto-auto" alt="Vista inspiracional del destino">
       </fieldset>
       <fieldset class="grupo-form"><legend>${icono('calendario')} Fechas</legend>
@@ -324,7 +324,7 @@ export function hojaViaje(viaje, { alGuardar, tipo, ctx } = {}) {
   const etapaBorrador=fila=>({pais:$('[name=et_pais]',fila).value,ccaa:$('[name=et_ccaa]',fila).value,fechaInicio:$('[name=et_ini]',fila).value});
   const actualizarFoto=()=>{$('#fotoAuto',c).src=imagenPortada({paises:[...seleccion],etapas:$$('.etapa-fila',cont).map(etapaBorrador)});};
   const actualizarPaises=()=>{
-    $('#paisesElegidos',c).innerHTML=[...seleccion].map(k=>`<button type="button" class="chip-filtro sel" data-quitar-pais="${esc(k)}">${esc(pais(k)?.bandera||'')} ${esc(pais(k)?.nombre||k)} ×</button>`).join('')||'<small class="suave">Selecciona al menos un país.</small>';
+    $('#paisesElegidos',c).innerHTML=[...seleccion].map(k=>`<button type="button" class="chip-filtro sel" data-quitar-pais="${esc(k)}">${esc(pais(k)?.nombre||k)} ×</button>`).join('')||'<small class="suave">Selecciona al menos un país.</small>';
     $$('[data-pais] input',c).forEach(b=>b.checked=seleccion.has(b.value));
     $$('[data-quitar-pais]',c).forEach(b=>b.onclick=()=>{const k=b.dataset.quitarPais;if($$('[name=et_pais]',cont).some(x=>x.value===k)){ $('#avisoPais',c).textContent='Este país está vinculado a una etapa.';return;}seleccion.delete(k);actualizarPaises();});
     actualizarFoto();

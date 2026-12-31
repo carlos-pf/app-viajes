@@ -13,7 +13,7 @@ function ruta(viaje) {
   const etapas=viaje.etapas||[];
   if(!etapas.length){
     const destinos=paisesDeViaje(viaje);
-    return destinos.length?`<div class="chips">${destinos.map(c=>`<span class="chip">${pais(c)?.bandera||''} ${esc(pais(c)?.nombre||c)}</span>`).join('')}</div>`:'<p class="suave">Sin etapas todavía.</p>';
+    return destinos.length?`<div class="chips">${destinos.map(c=>`<span class="chip">${esc(pais(c)?.nombre||c)}</span>`).join('')}</div>`:'<p class="suave">Sin etapas todavía.</p>';
   }
   return `<ol class="ruta">${etapas.map(e=>{
     const p=pais(e.pais),region=regionEtapa(e);
@@ -21,7 +21,7 @@ function ruta(viaje) {
     const fechas=[e.fechaInicio,e.fechaFin].filter(Boolean).map(f=>formatoFecha(f,{day:'numeric',month:'short'})).join(' – ');
     const detalle=[region?.nombre,fechas,noches?`${noches} ${noches===1?'noche':'noches'}`:''].filter(Boolean).join(' · ');
     const color=/^#[0-9a-f]{6}$/i.test(e.color||'')?e.color:'var(--atlantico)';
-    return `<li class="ruta-etapa" style="--c:${color}"><span class="ruta-punto"></span><div><strong>${p?.bandera||''} ${esc(e.nombre)}</strong>${detalle?`<small>${esc(detalle)}</small>`:''}</div></li>`;
+    return `<li class="ruta-etapa" style="--c:var(--atlantico)"><span class="ruta-punto"></span><div><strong>${esc(e.nombre)}</strong>${detalle?`<small>${esc(detalle)}</small>`:''}</div></li>`;
   }).join('')}</ol>`;
 }
 
@@ -53,7 +53,7 @@ export function tarjetasResumen(viaje,elementos=[],jornadas=[],hoy=hoyIso()){
     <div class="kpi resumen-tiempo">${icono('calendario')}<strong>${x.duracion??'—'}</strong><span>${x.duracion===null?'Duración por definir':x.estimada?'días estimados':x.duracion===1?'día de viaje':'días de viaje'}</span></div>
     <a class="kpi resumen-costes" href="#/viaje/${id}/costes">
       <div class="resumen-costes-titulo">${icono('cartera')}<span>Gastos totales</span></div>
-      <div class="resumen-costes-valores"><div><strong>${esc(dinero(x.real,viaje.moneda))}</strong><span>Real registrado</span></div><div><strong>${esc(dinero(x.previsto,viaje.moneda))}</strong><span>${x.parcial&&x.previsto!==null?'Previsión parcial':'Previsión'}</span></div></div>
+      <div class="resumen-costes-valores"><div><strong>${esc(dinero(x.real,viaje.moneda))}</strong><span>Real registrado</span></div></div><div class="progreso-presupuesto"><span style="width:${x.previsto>0&&x.real!==null&&(!x.parcial||x.previsto>x.real)?Math.min(100,100*x.real/x.previsto):0}%"></span></div><span>${x.previsto===null?'Sin previsión':x.previsto===x.real?(x.parcial?'Previsión parcial · falta estimar':'Sin gasto adicional previsto'):(x.parcial?'Previsión parcial ':'Previsión ')+esc(dinero(x.previsto,viaje.moneda))}</span>
       ${x.errorPresupuesto?'<small class="suave">Revisa el presupuesto en Costes.</small>':''}
     </a>
     ${x.pendientes?`<a class="kpi kpi--aviso resumen-reservas" href="#/viaje/${id}/logistica">${icono('alerta')}<strong>${x.pendientes}</strong><span>por reservar</span></a>`:''}

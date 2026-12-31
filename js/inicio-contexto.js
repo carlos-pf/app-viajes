@@ -72,7 +72,7 @@ function cuentaAtras(primera,ahora=new Date()){
  const ms=primera.instante-ahora.getTime();if(ms<0)return null;
  const minutos=Math.ceil(ms/60000);return {dias:Math.floor(minutos/1440),horas:Math.floor(minutos/60)%24,minutos:minutos%60};
 }
-function saludoInicio(nombre=''){const primero=String(nombre).trim().split(/\s+/)[0];return primero?'Hola, '+primero:'Hola';}
+function saludoInicio(nombre=''){const primero=String(nombre).trim().split(/\s+/)[0];return primero?'Hola, '+primero.charAt(0).toLocaleUpperCase('es-ES')+primero.slice(1):'Hola';}
 function contextoInicio(viajes,ahora=new Date()){
  const hoy=partes(ahora).fecha;
  const orden=(a,b)=>clavePlaneado(a).localeCompare(clavePlaneado(b));

@@ -10,11 +10,11 @@ import { clasificarViaje, paisesDeViaje, rangoFechas, formatoFecha, nochesEntre,
 const ARREGLOS_ISO = { France: 'FR', Norway: 'NO' };
 
 const ESTADOS = {
-  viajado: { color: '#7A9A5B', texto: 'Pasados' },
-  actual: { color:'#9A4C2F', texto:'En curso' },
-  planeado: { color: '#2E6F95', texto: 'Planeados' },
-  deseo: { color: '#F2B84B', texto: 'Por descubrir' },
-  recomendado: {color:'#8B5C92',texto:'Recomendaciones sin viaje'},
+  viajado: { color: '#526581', texto: 'Pasados' },
+  actual: { color:'#165AD5', texto:'En curso' },
+  planeado: { color: '#2E526D', texto: 'Planeados' },
+  deseo: { color: '#A0AEC0', texto: 'Por descubrir' },
+  recomendado: {color:'#D2DCE8',texto:'Recomendaciones sin viaje'},
 };
 const PRIORIDAD = ['actual','viajado','planeado','deseo','recomendado'];
 
@@ -57,7 +57,7 @@ export function resumenPorRegion(viajes) {
 function grupoEtapas(titulo, etapas, estado) {
   if (!etapas.length) return '';
   return `<p class="etiqueta region-etiqueta">${esc(titulo)}${estado ? ` <span class="dist" style="background:${ESTADOS[estado].color}22;color:${ESTADOS[estado].color}">${ESTADOS[estado].texto}</span>` : ''}</p>
-    <div class="minis">${etapas.map(e => `<a class="mini" href="#/viaje/${encodeURIComponent(e.viaje.id)}/resumen"><span class="mini-ico" style="color:${/^#[0-9a-f]{6}$/i.test(e.color||'')?e.color:'var(--atlantico)'}">${icono('pin')}</span>
+    <div class="minis">${etapas.map(e => `<a class="mini" href="#/viaje/${encodeURIComponent(e.viaje.id)}/resumen"><span class="mini-ico" style="color:var(--tinta)">${icono('pin')}</span>
     <span class="mini-texto"><strong>${esc(e.nombre)}</strong><small>${esc(e.viaje.nombre)}${e.fechaInicio ? ` · ${formatoFecha(e.fechaInicio,{day:'numeric',month:'short',year:'numeric'})} · ${nochesEntre(e.fechaInicio,e.fechaFin)} noches` : ''}</small></span></a>`).join('')}</div>`;
 }
 
@@ -75,12 +75,12 @@ function fichaPais(codigo, info, ctx) {
   );
   const c = abrirHoja(`
     <div class="ficha-pais">
-      <span class="ficha-pais-bandera">${p?.bandera||''}</span>
+      <span class="ficha-pais-bandera">${icono('globo')}</span>
       <h2 class="hoja-titulo">${esc(p?.nombre||codigo)}</h2>
       <span class="dist" style="background:${ESTADOS[info.estado].color}22;color:${ESTADOS[info.estado].color}">${ESTADOS[info.estado].texto}</span>
     </div>
     ${etapasPais(codigo, etapas, info.viajes)}
-    ${info.recomendaciones?`<p><a class="btn btn--fantasma btn--sm" href="#/biblioteca/${encodeURIComponent(codigo)}">Ver ${info.recomendaciones} recomendaciones</a></p>`:''}
+    ${info.recomendaciones?`<p><a class="btn btn--fantasma btn--sm" href="#/biblioteca/${encodeURIComponent(codigo)}">Ver ${info.recomendaciones} ${info.recomendaciones===1?'recomendación':'recomendaciones'}</a></p>`:''}
     <p class="etiqueta">Viajes</p>
     <div class="menu-opciones">${info.viajes
       .map(
@@ -99,11 +99,11 @@ export async function montar(root, _params, ctx) {
 
   const viajes = await ctx.datos.listViajes();
   let recomendaciones=[];
-  try{recomendaciones=await ctx.datos.listarBiblioteca();}catch{$('#paisesEstado',root).textContent='No se pudieron cargar las recomendaciones; se muestran los viajes.';}
+  try{recomendaciones=await ctx.datos.listarBiblioteca();}catch{const estado=$('#paisesEstado',root);estado.innerHTML='<span>No se pudieron cargar las recomendaciones; se muestran los viajes.</span> <button class="btn btn--fantasma btn--sm">Reintentar</button>';estado.querySelector('button').onclick=()=>ctx.ir(location.hash);}
   const activos=viajes.filter(v=>clasificarViaje(v)!=='cancelado');
   const vividos=activos.filter(v=>clasificarViaje(v)==='pasado');
   const visitados=new Set(vividos.flatMap(paisesDeViaje));
-  $('#mapamundiCifras', root).innerHTML = `<div class="cifra"><strong>${activos.length}</strong><span>viajes</span></div><div class="cifra"><strong>${visitados.size}</strong><span>países visitados</span></div><div class="cifra"><strong>${vividos.reduce((n,v)=>n+diasEntre(v.fechaInicio,v.fechaFin).length,0)}</strong><span>días viajados</span></div>`;
+  $('#mapamundiCifras', root).innerHTML = `<div class="cifra"><strong>${activos.length}</strong><span>${activos.length===1?'viaje':'viajes'}</span></div><div class="cifra"><strong>${visitados.size}</strong><span>${visitados.size===1?'país visitado':'países visitados'}</span></div><div class="cifra"><strong>${vividos.reduce((n,v)=>n+diasEntre(v.fechaInicio,v.fechaFin).length,0)}</strong><span>días viajados</span></div>`;
   const porPais = resumenPorPais(activos,recomendaciones);
   const cuenta = (est) => Object.values(porPais).filter((x) => x.estado === est).length;
   $('#leyenda', root).innerHTML = PRIORIDAD.filter(k=>k!=='recomendado'||cuenta(k)>0).map(
@@ -111,7 +111,7 @@ export async function montar(root, _params, ctx) {
   ).join('');
 
   const lista=$('#paisesLista',root);
-  lista.innerHTML=Object.entries(porPais).sort(([a],[b])=>(pais(a)?.nombre||a).localeCompare(pais(b)?.nombre||b,'es')).map(([codigo,info])=>`<button type="button" class="mini" data-pais="${esc(codigo)}"><span class="mini-ico">${pais(codigo)?.bandera||'🌐'}</span><span class="mini-texto"><strong>${esc(pais(codigo)?.nombre||codigo)}</strong><small>${esc(ESTADOS[info.estado].texto)} · ${info.viajes.length} viajes${codigo==='ES' && Object.keys(resumenPorRegion(info.viajes)).length ? ' · '+Object.keys(resumenPorRegion(info.viajes)).length+' regiones' : ''} · ${info.recomendaciones} recomendaciones</small></span></button>`).join('')||'<p class="suave">Aún no hay destinos.</p>';
+  lista.innerHTML=Object.entries(porPais).sort(([a],[b])=>(pais(a)?.nombre||a).localeCompare(pais(b)?.nombre||b,'es')).map(([codigo,info])=>`<button type="button" class="mini" data-pais="${esc(codigo)}"><span class="mini-ico">${icono('pin')}</span><span class="mini-texto"><strong>${esc(pais(codigo)?.nombre||codigo)}</strong><small>${esc(ESTADOS[info.estado].texto)} · ${info.viajes.length} ${info.viajes.length===1?'viaje':'viajes'}${codigo==='ES' && Object.keys(resumenPorRegion(info.viajes)).length ? ' · '+Object.keys(resumenPorRegion(info.viajes)).length+(Object.keys(resumenPorRegion(info.viajes)).length===1?' región':' regiones') : ''} · ${info.recomendaciones} ${info.recomendaciones===1?'recomendación':'recomendaciones'}</small></span></button>`).join('')||'<div class="estado-visual">'+icono('pin')+'<p>Aún no hay destinos. Añade un viaje o una recomendación.</p></div>';
   lista.querySelectorAll('[data-pais]').forEach(b=>b.onclick=()=>fichaPais(b.dataset.pais,porPais[b.dataset.pais],ctx));
   const cont = $('#globo', root);
   let globo = null;
@@ -120,12 +120,12 @@ export async function montar(root, _params, ctx) {
   try {
     const [, geo] = await Promise.all([cargarGlobo(), cargarPaises()]);
     const iso = (f) => ARREGLOS_ISO[f.properties.ADMIN] || f.properties.ISO_A2;
-    const color = (f) => (porPais[iso(f)] ? ESTADOS[porPais[iso(f)].estado].color : 'rgba(255,253,249,0.92)');
+    const color = (f) => (porPais[iso(f)] ? ESTADOS[porPais[iso(f)].estado].color : '#F4F7FA');
     cont.innerHTML = '';
     globo = window
       .Globe()(cont)
       .backgroundColor('rgba(0,0,0,0)')
-      .showAtmosphere(true)
+      .showAtmosphere(false)
       .atmosphereColor('#9cc3d5')
       .atmosphereAltitude(0.18)
       .globeImageUrl(null)
@@ -137,7 +137,7 @@ export async function montar(root, _params, ctx) {
       .polygonLabel((f) => {
         const p = pais(iso(f));
         const info = porPais[iso(f)];
-        return `<div class="globo-etiqueta">${p?.bandera || ''} ${esc(p?.nombre || f.properties.ADMIN)}${info ? `<small>${ESTADOS[info.estado].texto}</small>` : ''}</div>`;
+        return `<div class="globo-etiqueta">${esc(p?.nombre || f.properties.ADMIN)}${info ? `<small>${ESTADOS[info.estado].texto}</small>` : ''}</div>`;
       })
       .onPolygonHover((f) => {
         globo.polygonAltitude((g) => (g === f ? 0.06 : porPais[iso(g)] ? 0.03 : 0.006));
@@ -149,14 +149,15 @@ export async function montar(root, _params, ctx) {
       });
 
     const mar = globo.globeMaterial();
-    mar.color?.set('#dcebf2');
+    mar.color?.set('#D9E5F0');
     globo.controls().autoRotate = !movimientoReducido();
     globo.controls().autoRotateSpeed = 0.6;
-    globo.pointOfView({ lat: 30, lng: -10, altitude: cont.clientWidth < 500 ? 3.2 : 2.6 });
+    globo.pointOfView({ lat: 30, lng: -10, altitude: cont.clientWidth < 500 ? 1.65 : 2.0 });
     ajustar();
     window.addEventListener('resize', ajustar);
   } catch (e) {
-    cont.innerHTML = `<div class="vacio">${icono('globo')}<p>${esc(e.message)}</p></div>`;
+    cont.innerHTML = `<div class="vacio">${icono('globo')}<p>El globo no está disponible. Puedes consultar los destinos abajo.</p><button type="button" class="btn" id="mapaReintentar">Reintentar</button></div>`;
+    $('#mapaReintentar',cont).onclick=()=>ctx.ir(location.hash);
   }
 
   return () => {

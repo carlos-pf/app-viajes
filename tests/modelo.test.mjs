@@ -65,7 +65,7 @@ test('persistencia local de viaje sin fecha, jornadas, actividad sin asignar y r
 import {contextoInicio,saludoInicio} from '../js/inicio-contexto.js';
 const fakeRoot = () => {
   const nodos=new Map();
-  return {querySelectorAll(){return [];},querySelector(s){ if(!nodos.has(s)) nodos.set(s,{innerHTML:'',textContent:'',hidden:true,addEventListener(){}}); return nodos.get(s);},nodos};
+  return {querySelectorAll(){return [];},querySelector(s){ if(!nodos.has(s)) nodos.set(s,{innerHTML:'',textContent:'',hidden:true,addEventListener(){},querySelector(){return {onclick:null}}}); return nodos.get(s);},nodos};
 };
 const viajesVista=[
   {id:'curso',nombre:'Viaje activo',estadoManual:'actual',paises:[],etapas:[]},
@@ -94,7 +94,8 @@ test('Viajes distribuye todos los estados y mantiene cancelados en su sección',
 });
 test('Viajes muestra error si falla la lectura y modo vacío si no hay registros',async()=>{
   let root=fakeRoot(); await montarViajes(root,[],{...ctx,datos:{...ctx.datos,listViajes:async()=>{throw Error('offline')}}});
-  assert.match(root.querySelector('#estadoLista').textContent,/No se han podido/);
+  assert.match(root.querySelector('#estadoLista').innerHTML,/No se han podido/);
+  assert.match(root.querySelector('#estadoLista').innerHTML,/Reintentar/);
   root=fakeRoot(); await montarViajes(root,[],{...ctx,datos:{...ctx.datos,listViajes:async()=>[]}});
   assert.match(root.querySelector('#vacio').innerHTML,/primer viaje/);
 });
@@ -111,6 +112,7 @@ test('Por descubrir separa los destinos aspiracionales sin consultar sus element
 test('Inicio usa el nombre de cada cuenta y un saludo genérico sin nombre',()=>{
   assert.equal(saludoInicio('  Alex Prueba'),'Hola, Alex');
   assert.equal(saludoInicio('Mar Prueba'),'Hola, Mar');
+  assert.equal(saludoInicio('carlos'),'Hola, Carlos');
   assert.equal(saludoInicio(''),'Hola');
 });
 test('Ajustes personaliza el perfil y recorre la guía sin conexión',()=>{
@@ -124,7 +126,7 @@ test('Ajustes personaliza el perfil y recorre la guía sin conexión',()=>{
   assert.match(root.querySelector('#guiaProgreso').textContent,/Paso 1/);
 });
 
-test('La navegación queda oculta en acceso/portada y activa las cuatro secciones internas',()=>{
+test('La navegación queda oculta en acceso/portada y mantiene las cinco secciones internas sin cabecera redundante',()=>{
   const nav={hidden:true,innerHTML:''}, cabecera={hidden:true,innerHTML:''};
   const cuerpo={conNav:false};
   const original=globalThis.document;
@@ -134,7 +136,7 @@ test('La navegación queda oculta en acceso/portada y activa las cuatro seccione
       pintarNavegacion(ruta,sesion);assert.equal(nav.hidden,true);assert.equal(cabecera.hidden,true);assert.equal(cuerpo.conNav,false);
     }
     pintarNavegacion('viaje',true);
-    assert.equal(nav.hidden,false);assert.equal(cabecera.hidden,false);assert.equal(cuerpo.conNav,true);
+    assert.equal(nav.hidden,false);assert.equal(cabecera.hidden,true);assert.equal(cuerpo.conNav,true);
     assert.match(nav.innerHTML,/href="#\/viajes" aria-current="page"/);
     for(const nombre of ['Inicio','Viajes','Biblioteca','Recuerdos','Ajustes'])assert.ok(nav.innerHTML.includes(nombre));
     assert.match(cabecera.innerHTML,/href="#\/inicio"/);

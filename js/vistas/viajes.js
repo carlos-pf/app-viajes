@@ -1,10 +1,9 @@
-import { $, $$, esc, banderas, abrirHoja, cerrarHoja, aviso, estadoReserva } from '../ui.js';
+import { $, $$, esc, abrirHoja, cerrarHoja, aviso, estadoReserva } from '../ui.js';
 import { icono } from '../iconos.js';
 import { hojaViaje } from '../hojas.js';
-import { clasificarViaje,diasEntre,diasPara,rangoFechas,paisesDeViaje,totalesViaje,formatoEuros,formatoFecha } from '../calculos.js';
+import { clasificarViaje,diasEntre,diasPara,rangoFechas,totalesViaje,formatoEuros,formatoFecha } from '../calculos.js';
 
 import { imagenPortada } from '../destinos.js';
-import { regionesDeViaje } from '../regiones-es.js';
 import { clavePlaneado } from '../modelo.js';
 
 export function portadaEstilo(v) { return "background-image:url('"+imagenPortada(v)+"')"; }
@@ -36,22 +35,21 @@ function fechas(v) {
   return rango ? rango : [v.periodoAproximado,duracion].filter(Boolean).join(' · ') || (v.fechaInicio ? formatoFecha(v.fechaInicio,{day:'numeric',month:'long',year:'numeric'})+' · vuelta por definir' : 'Sin fechas');
 }
 function href(v){return '#/viaje/'+encodeURIComponent(v.id);}
-function portada(v, etiqueta='') {
-  return `<div class="${portadaClase(v)}" style="${portadaEstilo(v)}">${etiqueta?`<span class="pildora pildora--clara">${icono('reloj')}${esc(etiqueta)}</span>`:''}<span class="portada-banderas">${banderas(paisesDeViaje(v))}</span></div>`;
+function portada(v, etiqueta, stats='', mostrarImagen=true) {
+  return `<div class="viaje-foto" style="${mostrarImagen?portadaEstilo(v):''}"><span class="foto-insignia">${esc(etiqueta)}</span><div class="foto-texto"><h3>${esc(v.nombre)}</h3><p>${esc(fechas(v))}</p>${stats?'<p class="foto-estadisticas">'+esc(stats)+'</p>':''}</div></div>`;
 }
-const etiquetaRegion=v=>{const r=regionesDeViaje(v);return r.length?`<span class="region-viaje">${esc(r.map(x=>x.nombre).join(' · '))}</span>`:'';};
-function tarjetaProxima(v, els) {
-  const estado=clasificarViaje(v), d=diasPara(v.fechaInicio), dias=diasEntre(v.fechaInicio,v.fechaFin).length;
-  const cuenta=estado==='actual'?'En curso':d===1?'Mañana':d>1?`En ${d} días`:'Planeado';
-  const total=els ? totalesViaje(els,v).total : 0;
-  const pend=els?.filter(e=>estadoReserva(e)==='por-reservar'&&!['idea','descartado','alternativa'].includes(e.estado)).length||0;
-  const ruta=(v.etapas||[]).map(e=>esc(e.nombre)).join('<span class="ruta-sep">→</span>');
-  return `<a class="tarjeta-viaje" href="${href(v)}">${portada(v,cuenta)}<div class="tarjeta-cuerpo"><h3>${esc(v.nombre)}</h3>${etiquetaRegion(v)}<p class="tarjeta-fechas">${icono('calendario')}${esc(fechas(v))}</p>
-    ${ruta?`<p class="tarjeta-ruta">${ruta}</p>`:''}<div class="chips">${dias?`<span class="chip">${dias} días</span>`:''}${v.etapas?.length?`<span class="chip">${v.etapas.length} etapas</span>`:''}
-    ${total?`<span class="chip">${icono('cartera')}${esc(formatoEuros(total,v.moneda||'EUR'))} pp</span>`:''}${pend?`<span class="chip chip--aviso">${icono('alerta')}${pend} por reservar</span>`:''}</div></div></a>`;
+function tarjetaProxima(v, els, mostrarImagen=true) {
+ const estado=clasificarViaje(v),d=diasPara(v.fechaInicio),dias=diasEntre(v.fechaInicio,v.fechaFin).length;
+ const cuenta=estado==='actual'?'En curso':d===1?'Mañana':d>1?`En ${d} días`:'Planeado';
+ const total=els?totalesViaje(els,v).total:0;
+ const pend=els?.filter(e=>estadoReserva(e)==='por-reservar'&&!['idea','descartado','alternativa'].includes(e.estado)).length||0;
+ const stats=[dias?dias+(dias===1?' día':' días'):'',v.etapas?.length?v.etapas.length+(v.etapas.length===1?' etapa':' etapas'):'',total?formatoEuros(total,v.moneda||'EUR')+' pp':''].filter(Boolean).join(' · ');
+ const ruta=(v.etapas||[]).map(e=>esc(e.nombre)).join(' · ');
+ return `<a class="tarjeta-viaje" href="${href(v)}">${portada(v,cuenta,[stats,pend?pend+' por reservar':''].filter(Boolean).join(' · '),mostrarImagen)}</a>`;
 }
-function tarjetaCompacta(v) {
-  return `<a class="tarjeta-pasada" href="${href(v)}">${portada(v)}<div class="tarjeta-pasada-texto"><strong>${esc(v.nombre)}</strong>${etiquetaRegion(v)}<small>${esc(fechas(v))}</small></div></a>`;
+function tarjetaCompacta(v,mostrarImagen=true) {
+ const etiquetas={deseo:'Por descubrir',pasado:'Vivido',cancelado:'Cancelado'};
+ return `<a class="tarjeta-pasada" href="${href(v)}">${portada(v,etiquetas[clasificarViaje(v)]||'Viaje','',mostrarImagen)}</a>`;
 }
 export async function montar(root,params,ctx) {
   const descubrir=params[0]==='deseos';
@@ -67,7 +65,9 @@ export async function montar(root,params,ctx) {
     const grupos={actual:[],proximo:[],deseo:[],pasado:[],cancelado:[]};
     viajes.forEach(v=>grupos[clasificarViaje(v)].push(v));
     grupos.proximo.sort((a,b)=>clavePlaneado(a).localeCompare(clavePlaneado(b)));
-    const pintar=(id,grupo,fn)=>{ const bloque=$('#bloque'+id,root); bloque.hidden=!grupo.length; $('#'+id.toLowerCase(),root).innerHTML=grupo.map(fn).join(''); };
+    const imagenes=new Map(),usadas=new Set();
+    const mostrarImagen=v=>{if(imagenes.has(v.id))return imagenes.get(v.id);const imagen=imagenPortada(v),mostrar=!usadas.has(imagen);usadas.add(imagen);imagenes.set(v.id,mostrar);return mostrar;};
+    const pintar=(id,grupo,fn)=>{ const bloque=$('#bloque'+id,root); bloque.hidden=!grupo.length; $('#'+id.toLowerCase(),root).innerHTML=grupo.map(v=>fn(v,mostrarImagen(v))).join(''); };
     grupos.pasado.sort((a,b)=>String(b.fechaFin||b.fechaInicio||'').localeCompare(String(a.fechaFin||a.fechaInicio||'')));
     if(descubrir){
       pintar('Deseos',grupos.deseo,tarjetaCompacta);
@@ -77,19 +77,19 @@ export async function montar(root,params,ctx) {
     const portal=$('#portalDeseos',root);portal.hidden=false;
     $('#icoPortalDeseos',root).innerHTML=icono('brujula');
     $('#cuentaDeseos',root).textContent=grupos.deseo.length===1?'1 destino por descubrir':`${grupos.deseo.length} destinos por descubrir`;
-    pintar('Actuales',grupos.actual,v=>tarjetaProxima(v,null));
-    pintar('Proximos',grupos.proximo,v=>tarjetaProxima(v,null));
+    pintar('Actuales',grupos.actual,(v,mostrar)=>tarjetaProxima(v,null,mostrar));
+    pintar('Proximos',grupos.proximo,(v,mostrar)=>tarjetaProxima(v,null,mostrar));
     pintar('Pasados',grupos.pasado,tarjetaCompacta);
     pintar('Cancelados',grupos.cancelado,tarjetaCompacta);
     // El detalle económico y de reservas es complementario; si falla, conservar las tarjetas.
     const vivos=[...grupos.actual,...grupos.proximo];
     const datos=Object.fromEntries(await Promise.all(vivos.map(async v=>[v.id,await ctx.datos.getElementos(v.id).catch(()=>null)])));
-    pintar('Actuales',grupos.actual,v=>tarjetaProxima(v,datos[v.id]));
-    pintar('Proximos',grupos.proximo,v=>tarjetaProxima(v,datos[v.id]));
+    pintar('Actuales',grupos.actual,(v,mostrar)=>tarjetaProxima(v,datos[v.id],mostrar));
+    pintar('Proximos',grupos.proximo,(v,mostrar)=>tarjetaProxima(v,datos[v.id],mostrar));
     if (!viajes.length) {
       $('#vacio',root).innerHTML=`<div class="vacio vacio--grande">${icono('maleta')}<h2>Vuestro primer viaje os espera</h2><p>Creadlo desde cero o importad un boceto.</p><button class="btn" id="vNuevo">${icono('mas')} Nuevo viaje</button><button class="btn btn--fantasma" id="vEjemplo">Cargar viaje de ejemplo</button></div>`;
       $('#vNuevo',root).onclick=()=>menuMas(ctx);
       $('#vEjemplo',root)?.addEventListener('click',()=>cargarEjemplo(ctx));
     }
-  } catch (e) {estado.hidden=false;estado.textContent='No se han podido cargar los viajes. Vuelve a abrir la pantalla para intentarlo de nuevo.';}
+  } catch (e) {estado.hidden=false;estado.innerHTML='<div class="estado-visual" role="alert">'+icono('alerta')+'<p>No se han podido cargar los viajes. Revisa la conexión.</p><button class="btn">Reintentar</button></div>';estado.querySelector('button').onclick=()=>ctx.ir(location.hash);}
 }

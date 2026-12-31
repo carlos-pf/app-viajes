@@ -9,7 +9,9 @@
 //   #/mapa              → mapamundi 3D
 import { firebaseConfigurado } from './config.js';
 import * as datos from './datos.js';
-import { aviso, esc } from './ui.js';
+import { aviso } from './ui.js';
+import { icono } from './iconos.js';
+function errorPantalla(texto,reintentar){raiz.innerHTML='<div class="estado-visual" role="alert">'+icono('alerta')+'<p>'+texto+'</p><button class="btn">Reintentar</button></div>';raiz.querySelector('button').onclick=reintentar;}
 import { aplicarPaleta,preferenciaPaleta } from './apariencia.js';
 import { aplicarMovimiento, preferenciaMovimiento, pintarNavegacion } from './navegacion.js';
 
@@ -31,7 +33,7 @@ function leerRuta() {
 
 const plantillas = {};
 async function plantilla(nombre) {
-  if (!plantillas[nombre]) plantillas[nombre] = await fetch(`vistas/${nombre}.html`).then((r) => r.text());
+  if (!plantillas[nombre]) plantillas[nombre] = await fetch(`vistas/${nombre}.html`).then((r) => {if(!r.ok)throw Error('Pantalla no disponible');return r.text();});
   return plantillas[nombre];
 }
 
@@ -47,6 +49,7 @@ async function navegar() {
   try {
     desmontar?.();
     desmontar = null;
+    raiz.innerHTML='<div class="estado-visual estado-carga" role="status">Cargando pantalla…</div>';
     const [html, modulo] = await Promise.all([plantilla(nombre), import(`./vistas/${nombre}.js`)]);
     if(id!==navegacionId)return;
     const entrada = ctx.transicion || 'fundido';
@@ -60,7 +63,7 @@ async function navegar() {
   } catch (e) {
     if(id!==navegacionId)return;
     console.error(e);
-    raiz.innerHTML = `<div class="error-carga"><p>No se ha podido cargar la pantalla.</p><pre>${esc(e.message)}</pre></div>`;
+    errorPantalla('No se ha podido cargar la pantalla. Revisa la conexión.',navegar);
   }
 }
 
@@ -93,5 +96,5 @@ async function iniciar() {
 
 iniciar().catch((e) => {
   console.error(e);
-  raiz.innerHTML = `<div class="error-carga"><p>Error al iniciar.</p><pre>${esc(e.message)}</pre></div>`;
+  errorPantalla('No se ha podido iniciar la aplicación. Revisa la conexión y vuelve a intentarlo.',()=>location.reload());
 });

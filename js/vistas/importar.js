@@ -1,4 +1,4 @@
-import { $, $$, esc, aviso, banderas } from '../ui.js';
+import { $, $$, esc, aviso } from '../ui.js';
 import { icono } from '../iconos.js';
 import {opcionesPaises} from '../paises.js';
 import { rangoFechas } from '../calculos.js';
@@ -55,7 +55,7 @@ export async function montar(root, params, ctx) {
       const v = previa.viaje;
       $('#resultado', root).innerHTML = `<section class="bloque bloque--destacado">
         <h2 class="bloque-titulo">${icono('check')}Vista previa</h2>
-        <h3>${banderas(v.paises || [])} ${esc(v.nombre)}</h3>
+        <h3>${esc(v.nombre)}</h3>
         <p class="suave">${rangoFechas(v.fechaInicio, v.fechaFin)}</p>
         <div class="chips">
           <span class="chip">${icono('ruta')}${previa.resumen.etapas} etapas</span>

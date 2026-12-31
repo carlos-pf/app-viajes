@@ -4,8 +4,8 @@
   "description": "Nuestro mundo de viajes",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#F8F9F7",
-  "theme_color": "#F8F9F7",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
   "lang": "es",
   "icons": [
     {

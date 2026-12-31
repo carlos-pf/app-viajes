@@ -1,10 +1,10 @@
 // Ficha del viaje. Cada subpestaña vive en su propio archivo: js/vistas/viaje-<sub>.js
-import { $, $$, esc, banderas, abrirHoja, cerrarHoja, aviso } from '../ui.js';
+import { $, $$, esc, abrirHoja, cerrarHoja, aviso } from '../ui.js';
 import { icono } from '../iconos.js';
 import { hojaLogistica } from './logistica-form.js';
 import { hojaIntercambio } from './viaje-intercambio.js';
 import { hojaViaje, hojaElemento } from '../hojas.js';
-import { clasificarViaje, diasPara, rangoFechas, paisesDeViaje, diasEntre } from '../calculos.js';
+import { clasificarViaje, diasPara, rangoFechas, diasEntre } from '../calculos.js';
 import { exportarViajeJson, exportarCsv } from '../importar.js';
 import { portadaClase, portadaEstilo } from './viajes.js';
 import {leerModo,guardarModo} from '../modo-viaje.js';
@@ -43,10 +43,12 @@ export async function montar(root, params, app) {
     const hero = $('#hero', root);
     hero.className = `ficha-hero ${portadaClase(v)}`;
     hero.setAttribute('style', portadaEstilo(v));
-    $('#heroEstado', root).innerHTML = `${banderas(paisesDeViaje(v))} <span>${estadoTexto(v)}</span>`;
+    $('#heroEstado', root).innerHTML = `<span>${estadoTexto(v)}</span>`;
     $('#heroNombre', root).textContent = v.nombre;
     $('#heroEtapas',root).textContent=(v.etapas||[]).map(e=>e.nombre).filter(Boolean).join(' → ');
     $('#heroFechas',root).textContent=rangoFechas(v.fechaInicio,v.fechaFin)||v.periodoAproximado||'Sin fechas';
+    const dias=diasEntre(v.fechaInicio,v.fechaFin).length, etapas=(v.etapas||[]).length;
+    $('#heroEstadisticas',root).textContent=[dias?dias+(dias===1?' día':' días'):'',etapas?etapas+(etapas===1?' etapa':' etapas'):''].filter(Boolean).join(' · ');
   };
 
   ctx.pintar = async () => {
@@ -58,9 +60,11 @@ export async function montar(root, params, app) {
     $('#btnExportar',root).disabled=!ctx.estadoDatos.completo;
     const modoBtn=$('#modoViaje',root);modoBtn.textContent=ctx.modo.activo?'Desactivar modo viaje':'Activar modo viaje';modoBtn.setAttribute('aria-pressed',String(ctx.modo.activo));
     modoBtn.hidden=clasificarViaje(ctx.viaje)!=='actual';
-    const meta=ctx.estadoDatos;$('#estadoDatos',root).textContent=[meta.local?'Datos de demostración':meta.error?'Error de sincronización':!meta.completo?'Cargando información…':meta.fromCache?'Copia de caché · puede estar incompleta':'',meta.pendiente?'Cambios pendientes de sincronizar':'',meta.ultimaConfirmacion?'Última confirmación del servidor: '+new Date(meta.ultimaConfirmacion).toLocaleString('es-ES'):meta.fromCache?'Antigüedad desconocida':''].filter(Boolean).join(' · ');
+    const meta=ctx.estadoDatos;$('#estadoDatos',root).textContent=[meta.error?'Error de sincronización':!meta.completo?'Cargando información…':meta.fromCache?'Copia de caché · puede estar incompleta':'',meta.pendiente?'Cambios pendientes de sincronizar':''].filter(Boolean).join(' · ');
     $$('#subpestanas button', root).forEach((b) => b.classList.toggle('activa', b.dataset.sub === ctx.sub));
+    const tab=$('[data-sub='+ctx.sub+']',root),nav=$('#subpestanas',root);if(tab&&typeof nav.scrollTo==='function')nav.scrollTo({left:Math.max(0,tab.offsetLeft-nav.offsetLeft-tab.clientWidth),behavior:'instant'});
     const fab = $('#fab', root);
+    fab.innerHTML=icono('mas')+' '+({ideas:'Añadir idea',logistica:'Añadir reserva',plan:'Añadir actividad',resumen:'Añadir actividad'}[ctx.sub]||'Añadir');
     fab.hidden = ['costes','mapa'].includes(ctx.sub) || clasificarViaje(ctx.viaje)==='cancelado';
     fab.onclick = () => {
       if(ctx.sub==='plan'&&ctx.planSeleccion){const j=ctx.planSeleccion;return hojaElemento(ctx,{estado:'planificado',fecha:j.fecha||null,jornadaId:j.id||null,etapaId:j.etapaIds?.[0]||null});}
@@ -102,8 +106,8 @@ export async function montar(root, params, app) {
   const cancelar = await app.datos.subscribeViajeFirebase(id, (v, els, jornadas, logistica,meta={completo:true}) => {
     if(!activo)return;
     ctx.estadoDatos=meta;
-    if(meta.error){limpiarSub?.();limpiarSub=null;generacion++;ctx.viaje=null;$('#btnMenu',root).disabled=$('#btnExportar',root).disabled=true;ctx.elementos=[];ctx.jornadas=[];ctx.logistica=[];cerrarHoja();$('#hero',root).removeAttribute('style');for(const id of ['heroNombre','heroEstado','heroFechas','heroEtapas'])$('#'+id,root).textContent='';$('#estadoDatos',root).textContent='Error de sincronización';cont.innerHTML='<p class="suave" role="alert">No ha sido posible consultar el viaje. Revisa tu conexión y tus permisos.</p>';return;}
-    if (!v) {if(meta.completo)cont.innerHTML='<p class="suave">No encontramos el viaje o no está disponible en caché.</p>';return;}
+    if(meta.error){limpiarSub?.();limpiarSub=null;generacion++;ctx.viaje=null;$('#btnMenu',root).disabled=$('#btnExportar',root).disabled=true;ctx.elementos=[];ctx.jornadas=[];ctx.logistica=[];cerrarHoja();$('#hero',root).removeAttribute('style');for(const id of ['heroNombre','heroEstado','heroFechas','heroEtapas','heroEstadisticas'])$('#'+id,root).textContent='';$('#estadoDatos',root).textContent='Error de sincronización';cont.innerHTML='<div class="estado-visual" role="alert">'+icono('alerta')+'<p>No ha sido posible consultar el viaje. Revisa tu conexión y tus permisos.</p><button class="btn">Reintentar</button></div>';cont.querySelector('button').onclick=()=>app.ir(location.hash);$('#fab',root).hidden=true;return;}
+    if (!v) {if(meta.completo){cont.innerHTML='<div class="estado-visual">'+icono('maleta')+'<p>No encontramos el viaje o no está disponible sin conexión.</p><button class="btn">Reintentar</button></div>';cont.querySelector('button').onclick=()=>app.ir(location.hash);}return;}
     ctx.viaje = v;
     ctx.elementos = els || [];
     ctx.jornadas = jornadas || [];
@@ -112,7 +116,7 @@ export async function montar(root, params, app) {
   });
 
   setTimeout(() => {
-    if (activo&&!ctx.viaje&&!ctx.estadoDatos.error) cont.innerHTML = `<div class="vacio">${icono('alerta')}<p>No encontramos este viaje.</p></div>`;
+    if (activo&&!ctx.viaje&&!ctx.estadoDatos.error&&!ctx.estadoDatos.completo) {cont.innerHTML = `<div class="estado-visual" role="status">${icono('alerta')}<p>El viaje está tardando en cargarse. Revisa la conexión.</p><button class="btn">Reintentar</button></div>`;cont.querySelector('button').onclick=()=>app.ir(location.hash);}
   }, 4000);
 
   return () => {activo=false;generacion++;limpiarSub?.();cancelar?.();};

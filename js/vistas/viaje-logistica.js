@@ -20,27 +20,7 @@ function tarjeta(el, viaje) {
       : `${formatoFecha(el.fecha, { weekday: 'short', day: 'numeric', month: 'short' })}${el.hora ? ' · ' + esc(el.hora) : ''}${el.horaFin ? '–' + esc(el.horaFin) : ''}`;
   const coste = costeElementoPP(el, viaje, 'coste');
   const real = costeElementoPP(el, viaje, 'costeReal');
-  return `<article class="logi" data-id="${esc(el.id)}">
-    <span class="logi-punto">${icono(iconoElemento(el))}</span>
-    <div class="logi-cuerpo">
-      <div class="act-fila"><span class="logi-fecha">${rango}</span>${distintivoReserva(el)}</div>
-      <h4>${esc(el.titulo)}</h4>
-      ${
-        (el.origen || el.destino) && !el.titulo.includes(el.origen || '—')
-          ? `<p class="act-meta">${esc(el.origen || '')} → ${esc(el.destino || '')}</p>`
-          : el.ubicacion && el.ubicacion !== el.titulo
-            ? `<p class="act-meta">${icono('pin')}${esc(el.ubicacion)}</p>`
-            : ''
-      }
-      <div class="logi-datos">
-         ${false&&el.localizador ? `<span>${icono('documento')}Localizador <strong>${esc(el.localizador)}</strong></span>` : ''}
-         ${false&&coste ? `<span>${icono('cartera')}${formatoEuros(coste, viaje.moneda)} pp estimado</span>` : ''}
-        ${real ? `<span>${icono('moneda')}${formatoEuros(real, viaje.moneda)} pp real</span>` : ''}
-      </div>
-       ${false&&el.descripcion ? `<p class="act-desc">${esc(el.descripcion)}</p>` : ''}
-      <div class="act-acciones"><button type="button" class="btn btn--sm" data-accion="ver">Ver detalle</button><button type="button" class="btn-icono" data-accion="editar" aria-label="Editar">${icono('editar')}</button></div>
-    </div>
-  </article>`;
+  return `<article class="logi" data-id="${esc(el.id)}"><button class="registro-fila" type="button" data-accion="ver"><span class="fila-icono">${icono(iconoElemento(el))}</span><span class="registro-texto"><strong class="logi-fecha">${rango}</strong><strong>${esc(el.titulo)}</strong>${distintivoReserva(el)}</span><span class="registro-precio">${real?esc(formatoEuros(real,viaje.moneda))+' pp':''}</span>${icono('adelante')}</button></article>`;
 }
 
 export function pintar(cont, ctx) { pintarLogistica(cont,ctx,tarjeta); }

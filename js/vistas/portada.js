@@ -16,7 +16,7 @@ export function montar(root,_params,ctx){
  portada.addEventListener('touchend',ev=>{if(origen!==null&&origen-ev.changedTouches[0].clientY>55)abrir();origen=null;},{passive:true});
  cargarContexto(ctx).then(x=>{
   if(!activo||!root.isConnected)return;
-  const viaje=x.actual||x.proximo;if(!viaje)return;
+  $('#portadaEstado',root).hidden=true;const viaje=x.actual||x.proximo;if(!viaje)return;
   $('#portadaContador',root).hidden=false;$('#portadaDestino',root).textContent=viaje.nombre;
   const primera=x.plan?primeraActividad(viaje,x.plan.elementos,x.plan.jornadas):null;
   const pintar=()=>{
@@ -26,6 +26,6 @@ export function montar(root,_params,ctx){
    cont.hidden=!partes.length;
    nota.textContent=x.errorPlan?'No se pudo consultar la primera actividad':!primera?(x.actual?'Viaje en curso':'Primera actividad por definir'):!c?'Viaje en curso':c.horas===null?'Hasta la fecha de la primera actividad':'';
   };pintar();intervalo=setInterval(pintar,30000);
- }).catch(()=>{if(activo)$('#portadaEstado',root).textContent='No se pudo cargar el próximo viaje. Puedes entrar en Inicio.';});
+ }).catch(()=>{if(activo){$('#portadaEstado',root).classList.remove('estado-carga');$('#portadaEstado',root).textContent='No se pudo cargar el próximo viaje. Puedes entrar en Inicio.';}});
  return ()=>{activo=false;clearTimeout(timeout);clearInterval(intervalo);};
 }

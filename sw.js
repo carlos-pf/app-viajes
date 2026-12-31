@@ -1,12 +1,12 @@
 // Caché exclusiva de recursos estáticos. No almacena respuestas de Auth/Firestore,
 // datos de viaje, peticiones arbitrarias, ni archivos descargados.
-const CACHE='viajes-v13';
-const ASSETS=['./','./index.html','./css/estilos.css','./css/navegacion.css','./js/app.js','./manifest.webmanifest','./icons/icon.svg'];
+const CACHE='viajes-v14';
+const ASSETS=['./','./index.html','./css/estilos.css','./css/navegacion.css','./css/identidad.css','./js/apariencia.js','./js/inicio-contexto.js','./js/vistas/portada.js','./js/vistas/inicio.js','./vistas/portada.html','./vistas/inicio.html','./img/tierra-blue-marble.webp','./img/portada.jpeg','./js/app.js','./manifest.webmanifest','./icons/icon.svg'];
 const scope=new URL(self.registration.scope);
 const statico=url=>{
  if(url.origin===scope.origin&&url.pathname.startsWith(scope.pathname)&&!url.search){
   const p=url.pathname.slice(scope.pathname.length);
-  return p===''||p==='index.html'||p==='manifest.webmanifest'||/^(js\/[\w-]+(?:\/[\w-]+)*\.js|css\/[\w-]+\.css|vistas\/[\w-]+\.html|icons\/[\w-]+\.(?:png|svg)|img\/destino-[\w-]+\.webp|img\/portada\.jpeg)$/.test(p);
+  return p===''||p==='index.html'||p==='manifest.webmanifest'||/^(js\/[\w-]+(?:\/[\w-]+)*\.js|css\/[\w-]+\.css|vistas\/[\w-]+\.html|icons\/[\w-]+\.(?:png|svg)|img\/destino-[\w-]+\.webp|img\/portada\.jpeg|img\/tierra-blue-marble\.webp)$/.test(p);
  }
  // Solo código público estático del SDK fijado por datos.js; nunca endpoints de datos.
  return url.origin==='https://www.gstatic.com'&&!url.search&&/^\/firebasejs\/10\.14\.1\/firebase-[\w-]+\.js$/.test(url.pathname);

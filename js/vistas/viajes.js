@@ -18,7 +18,7 @@ export async function cargarEjemplo(ctx) {
     aviso('Viaje de ejemplo cargado'); ctx.ir('#/viaje/demo-gomera/resumen');
   } catch(e) { aviso(e.message); }
 }
-function menuMas(ctx) {
+export function menuMas(ctx) {
   const c=abrirHoja(`<h2 class="hoja-titulo">Añadir un viaje</h2><div class="menu-opciones">
     <button class="opcion" data-op="nuevo">${icono('mas')}<span><strong>Desde cero</strong><small>Con fechas o sin ellas</small></span></button>
     <button class="opcion" data-op="importar">${icono('subir')}<span><strong>Importar</strong><small>Boceto JSON o Excel</small></span></button>

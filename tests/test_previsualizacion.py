@@ -53,7 +53,7 @@ class PrevisualizacionTest(unittest.TestCase):
         self.assertNotIn('navigator.serviceWorker.register', html)
         self.assertIn("worker-src blob:", cabeceras['Content-Security-Policy'])
         self.assertEqual(cabeceras['Cache-Control'], 'no-store')
-        for ruta in ('vistas/acceso.html', 'vistas/inicio.html', 'vistas/viajes.html', 'vistas/viaje.html', 'vistas/ajustes.html', 'js/vistas/ajustes.js', 'js/app.js'):
+        for ruta in ('vistas/acceso.html', 'vistas/inicio.html', 'vistas/portada.html', 'css/identidad.css', 'js/inicio-contexto.js', 'vistas/viajes.html', 'vistas/viaje.html', 'vistas/ajustes.html', 'js/vistas/ajustes.js', 'js/app.js'):
             with self.subTest(ruta=ruta):
                 self.assertTrue(self.leer(ruta)[0])
 

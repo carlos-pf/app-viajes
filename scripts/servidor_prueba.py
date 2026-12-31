@@ -89,7 +89,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         self.send_header('Cache-Control', 'no-store')
         # Solo la petición de cartografía pública y los recursos locales.
         self.send_header('Content-Security-Policy',
-                         "connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://marine-api.open-meteo.com" + google + "; "
+                         "connect-src 'self' https://cdn.jsdelivr.net https://geocoding-api.open-meteo.com https://api.open-meteo.com https://marine-api.open-meteo.com" + google + "; "
                          "script-src 'self' 'unsafe-inline' https://cdn.sheetjs.com "
                          "https://cdn.jsdelivr.net" + google + "; worker-src blob:")
         super().end_headers()

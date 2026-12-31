@@ -6,7 +6,6 @@ import { diasEntre, diasPara, clasificarViaje } from '../js/calculos.js';
 import { montar as montarViajes } from '../js/vistas/viajes.js';
 import { pintarNavegacion, guardarMovimiento, preferenciaMovimiento, movimientoReducido } from '../js/navegacion.js';
 import { montar as montarAjustes } from '../js/vistas/ajustes.js';
-import { montar as montarInicio } from '../js/vistas/inicio.js';
 
 // No conectar a Firebase. El almacenamiento es exclusivamente sintético en memoria.
 const memory = new Map();
@@ -63,9 +62,10 @@ test('persistencia local de viaje sin fecha, jornadas, actividad sin asignar y r
   const cancelar=await datos.subscribeViajeFirebase('prueba',(v,els,j)=>resultado={v,els,j});
   assert.equal(resultado.j[0].id,'j'); cancelar();
 });
+import {contextoInicio,saludoInicio} from '../js/inicio-contexto.js';
 const fakeRoot = () => {
   const nodos=new Map();
-  return {querySelector(s){ if(!nodos.has(s)) nodos.set(s,{innerHTML:'',textContent:'',hidden:true,addEventListener(){}}); return nodos.get(s);},nodos};
+  return {querySelectorAll(){return [];},querySelector(s){ if(!nodos.has(s)) nodos.set(s,{innerHTML:'',textContent:'',hidden:true,addEventListener(){}}); return nodos.get(s);},nodos};
 };
 const viajesVista=[
   {id:'curso',nombre:'Viaje activo',estadoManual:'actual',paises:[],etapas:[]},
@@ -75,15 +75,12 @@ const viajesVista=[
   {id:'anulado',nombre:'Cancelado',estadoManual:'cancelado',paises:[],etapas:[]},
 ];
 const ctx = {usuario:{displayName:'Prueba'},datos:{listViajes:async()=>viajesVista,getElementos:async()=>[],getMode:()=> 'local'},ir(){}};
-test('Inicio muestra solo el viaje activo y saludo personalizado',async()=>{
-  const root=fakeRoot();await montarInicio(root,[],ctx);
-  assert.equal(root.querySelector('#viajeActivo').hidden,false);
-  assert.ok(root.querySelector('#viajeActivo').href.endsWith('/curso/plan/hoy'));
-  assert.match(root.querySelector('#viajeActivo').innerHTML,/Viaje activo/);
-  assert.match(root.querySelector('#saludo').textContent,/Prueba/);
-  const otro=fakeRoot();await montarInicio(otro,[],{...ctx,usuario:{displayName:'Ana'},datos:{...ctx.datos,listViajes:async()=>viajesVista.filter(v=>v.id!=='curso')}});
-  assert.match(otro.querySelector('#saludo').textContent,/Ana/);
-  assert.match(otro.querySelector('#viajeActivo').innerHTML,/Viaje próximo/);
+test('Inicio prioriza el viaje activo y después el próximo',()=>{
+ const actual=contextoInicio(viajesVista,new Date('2027-01-01T12:00:00Z'));
+ assert.equal(actual.destacado.id,'curso');
+ const otro=contextoInicio(viajesVista.filter(v=>v.id!=='curso'),new Date('2027-01-01T12:00:00Z'));
+ assert.equal(otro.destacado.id,'prox');
+ assert.equal(contextoInicio(viajesVista.filter(v=>['pasado','anulado','idea'].includes(v.id))).destacado,null);
 });
 test('Viajes distribuye todos los estados y mantiene cancelados en su sección',async()=>{
   const root=fakeRoot(); await montarViajes(root,[],ctx);
@@ -111,13 +108,10 @@ test('Por descubrir separa los destinos aspiracionales sin consultar sus element
   assert.equal(root.querySelector('#bloqueCancelados').hidden,true);
   assert.equal(root.querySelector('#volverViajes').hidden,false);
 });
-test('Inicio usa el nombre de cada cuenta y un saludo genérico sin nombre',async()=>{
-  for(const [displayName,nombre] of [['  Alex Prueba','Alex'],['Mar Prueba','Mar'],['','']]){
-    const root=fakeRoot();await montarInicio(root,[],{...ctx,usuario:{displayName}});
-    const saludo=root.querySelector('#saludo').textContent;
-    assert.equal(saludo.includes(','),!!nombre);
-    if(nombre)assert.ok(saludo.endsWith(nombre));
-  }
+test('Inicio usa el nombre de cada cuenta y un saludo genérico sin nombre',()=>{
+  assert.equal(saludoInicio('  Alex Prueba'),'Hola, Alex');
+  assert.equal(saludoInicio('Mar Prueba'),'Hola, Mar');
+  assert.equal(saludoInicio(''),'Hola');
 });
 test('Ajustes personaliza el perfil y recorre la guía sin conexión',()=>{
   const root=fakeRoot();montarAjustes(root,[],ctx);
@@ -134,17 +128,17 @@ test('La navegación queda oculta en acceso/portada y activa las cuatro seccione
   const nav={hidden:true,innerHTML:''}, cabecera={hidden:true,innerHTML:''};
   const cuerpo={conNav:false};
   const original=globalThis.document;
-  globalThis.document={getElementById:id=>id==='navegacionPrincipal'?nav:cabecera,body:{classList:{toggle:(clase,valor)=>{cuerpo.conNav=valor;}}}};
+  globalThis.document={getElementById:id=>id==='navegacionPrincipal'?nav:cabecera,body:{classList:{toggle:(clase,valor)=>{if(clase==='con-navegacion')cuerpo.conNav=valor;}}}};
   try {
-    for(const [ruta,sesion] of [['acceso',false],['inicio',true]]) {
+    for(const [ruta,sesion] of [['acceso',false],['portada',true]]) {
       pintarNavegacion(ruta,sesion);assert.equal(nav.hidden,true);assert.equal(cabecera.hidden,true);assert.equal(cuerpo.conNav,false);
     }
     pintarNavegacion('viaje',true);
     assert.equal(nav.hidden,false);assert.equal(cabecera.hidden,false);assert.equal(cuerpo.conNav,true);
     assert.match(nav.innerHTML,/href="#\/viajes" aria-current="page"/);
-    for(const nombre of ['Viajes','Biblioteca','Recuerdos','Ajustes'])assert.ok(nav.innerHTML.includes(nombre));
+    for(const nombre of ['Inicio','Viajes','Biblioteca','Recuerdos','Ajustes'])assert.ok(nav.innerHTML.includes(nombre));
     assert.match(cabecera.innerHTML,/href="#\/inicio"/);
-    pintarNavegacion('ajustes',true);assert.match(nav.innerHTML,/href="#\/ajustes" aria-current="page"/);
+    pintarNavegacion('inicio',true);assert.match(nav.innerHTML,/href="#\/inicio" aria-current="page"/);assert.equal(cabecera.hidden,true);
   } finally {globalThis.document=original;}
 });
 test('Preferencia de movimiento se guarda localmente y respeta el sistema',()=>{

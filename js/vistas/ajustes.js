@@ -1,3 +1,4 @@
+import { preferenciaPaleta,guardarPaleta } from '../apariencia.js';
 import { $, aviso } from '../ui.js';
 import { icono } from '../iconos.js';
 import { preferenciaMovimiento, guardarMovimiento } from '../navegacion.js';
@@ -14,6 +15,7 @@ export function montar(root,_params,ctx) {
   $('#icoPerfil',root).innerHTML=icono('usuario');
   $('#perfilNombre',root).textContent=ctx.usuario?.displayName?.trim() || 'Perfil de viajes';
   $('#perfilEstado',root).textContent=ctx.usuario?.local?'Modo de prueba local':'Sesión de Google';
+  root.querySelectorAll('input[name=paleta]').forEach(r=>{r.checked=r.value===preferenciaPaleta();r.onchange=()=>{if(r.checked)$('#paletaEstado',root).textContent=guardarPaleta(r.value)?'Preferencia guardada en este dispositivo.':'Preferencia aplicada solo en esta sesión.';};});
   const selector=$('#movimiento',root); selector.value=preferenciaMovimiento();
   selector.onchange=()=>{ const ok=guardarMovimiento(selector.value); $('#movimientoEstado',root).textContent=ok?'Preferencia guardada.':'Preferencia aplicada solo en esta sesión.'; };
   const salir=$('#btnSalir',root); salir.innerHTML=icono('salir')+' Cerrar sesión';

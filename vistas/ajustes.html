@@ -5,7 +5,12 @@
     <div class="ajustes-perfil"><span id="icoPerfil" class="ajustes-avatar"></span><div><strong id="perfilNombre"></strong><p id="perfilEstado" class="suave"></p></div></div>
     <button class="btn btn--fantasma" id="btnSalir" type="button">Cerrar sesión</button>
   </section>
-  <section class="ajustes-panel"><h2>Preferencias</h2>
+  <section class="ajustes-panel"><h2>Apariencia</h2>
+    <fieldset class="paletas"><legend>Color de la aplicación</legend>
+      <label class="paleta"><input type="radio" name="paleta" value="A"><span class="muestras-paleta" aria-hidden="true"><i style="background:#165AD5"></i><i style="background:#007D82"></i></span><strong>Azul atlántico</strong></label>
+      <label class="paleta"><input type="radio" name="paleta" value="C"><span class="muestras-paleta" aria-hidden="true"><i style="background:#C53645"></i><i style="background:#165AD5"></i></span><strong>Rojo coral</strong></label>
+    </fieldset>
+    <p class="suave" id="paletaEstado" role="status">Se guarda solo en este dispositivo.</p>
     <label class="campo"><span>Animaciones</span><select id="movimiento"><option value="dispositivo">Según el dispositivo</option><option value="reducido">Reducir animaciones</option></select><small>Se guarda en este dispositivo. Siempre se respeta la preferencia de accesibilidad del sistema.</small></label>
     <p class="suave" id="movimientoEstado" role="status"></p>
   </section>

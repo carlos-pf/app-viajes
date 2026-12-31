@@ -8,7 +8,7 @@ export function montar(root, _params, ctx) {
     btn.onclick = () => {
       sessionStorage.setItem('viajes-prueba', '1');
       ctx.usuario = { displayName: '', local: true };
-      ctx.ir('#/inicio');
+      ctx.ir('#/portada');
     };
     return;
   }

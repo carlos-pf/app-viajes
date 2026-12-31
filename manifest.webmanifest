@@ -1,11 +1,11 @@
 {
   "name": "Viajes",
   "short_name": "Viajes",
-  "description": "Nuestro cuaderno de viajes",
+  "description": "Nuestro mundo de viajes",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#FBF7F0",
-  "theme_color": "#FBF7F0",
+  "background_color": "#F8F9F7",
+  "theme_color": "#F8F9F7",
   "lang": "es",
   "icons": [
     {

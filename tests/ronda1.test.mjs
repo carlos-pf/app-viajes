@@ -25,8 +25,8 @@ test('estados aproximados y claves de orden sin inventar fecha real',()=>{
 test('12 portadas regionales locales y portada sin accesos adicionales',()=>{
  const imagenes=new Set(['ES','AT','NO','FR','MA','JP','TH','IN','US','BR','ZA','AU'].map(p=>imagenPortada({paises:[p]})));
  assert.equal(imagenes.size,12);for(const img of imagenes)assert.ok(existsSync(new URL(img,root)));
- const html=readFileSync(new URL('vistas/inicio.html',root),'utf8');assert.equal((html.match(/<a /g)||[]).length,2);assert.ok(!html.includes('#/ajustes'));assert.ok(!html.includes('umbral-hoja'));
- const css=readFileSync(new URL('css/navegacion.css',root),'utf8');assert.ok(!css.includes('umbral-hoja'));assert.match(css,/umbral-salida \.inicio-foto/);assert.match(css,/atravesar-umbral/);
+ const html=readFileSync(new URL('vistas/portada.html',root),'utf8');assert.equal((html.match(/<a /g)||[]).length,1);assert.ok(!html.includes('#/ajustes'));assert.ok(!html.includes('umbral-hoja'));
+ const css=readFileSync(new URL('css/identidad.css',root),'utf8');assert.ok(!css.includes('umbral-hoja'));assert.match(css,/portada-salida/);assert.match(css,/portada-subida/);
 });
 test('contexto de borradores y ámbito de intercambio no se pueden cruzar',()=>{
  const raw={tipo:'etapa',token:'a',datos:{nombre:'Kioto',pais:'JP',fechaInicio:'2028-04-01',fechaFin:'2028-04-02'}};

@@ -122,6 +122,9 @@ async function getRegistros(viajeId) {
 export async function getElementos(viajeId) {
   return separarElementos(await getRegistros(viajeId)).elementos;
 }
+export async function getPlanInicio(viajeId) {
+  return separarElementos(await getRegistros(viajeId));
+}
 export async function getJornadas(viajeId) {
   return separarElementos(await getRegistros(viajeId)).jornadas;
 }

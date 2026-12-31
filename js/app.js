@@ -1,7 +1,8 @@
 // Arranque y navegación entre vistas.
 // Cada vista = vistas/<nombre>.html (estructura) + js/vistas/<nombre>.js (comportamiento).
 //   #/acceso            → pantalla de inicio de sesión
-//   #/inicio            → portada con la foto
+//   #/portada           → portada con la foto
+//   #/inicio            → nuestro mundo
 //   #/viajes            → lista de viajes
 //   #/viaje/<id>/<sub>  → ficha del viaje (sub: resumen, plan, logistica, ideas, costes)
 //   #/importar          → importar boceto / Excel
@@ -9,12 +10,14 @@
 import { firebaseConfigurado } from './config.js';
 import * as datos from './datos.js';
 import { aviso, esc } from './ui.js';
+import { aplicarPaleta,preferenciaPaleta } from './apariencia.js';
 import { aplicarMovimiento, preferenciaMovimiento, pintarNavegacion } from './navegacion.js';
 
 const raiz = document.getElementById('app');
 const ctx = { usuario: null, auth: null, datos, ir };
 let desmontar = null;
 let vistaActual = null;
+let navegacionId=0;
 
 function ir(hash) {
   if (location.hash === hash) navegar();
@@ -22,7 +25,7 @@ function ir(hash) {
 }
 
 function leerRuta() {
-  const [nombre = 'inicio', ...params] = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  const [nombre = 'portada', ...params] = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   return { nombre, params };
 }
 
@@ -33,10 +36,11 @@ async function plantilla(nombre) {
 }
 
 async function navegar() {
+  const id=++navegacionId;
   let { nombre, params } = leerRuta();
   if (!ctx.usuario && nombre !== 'acceso') nombre = 'acceso';
-  if (ctx.usuario && nombre === 'acceso') nombre = 'inicio';
-  const permitidas = ['acceso', 'inicio', 'viajes', 'viaje', 'importar', 'mapa', 'biblioteca', 'ajustes'];
+  if (ctx.usuario && nombre === 'acceso') nombre = 'portada';
+  const permitidas = ['acceso', 'portada', 'inicio', 'viajes', 'viaje', 'importar', 'mapa', 'biblioteca', 'ajustes'];
   if (!permitidas.includes(nombre)) nombre = 'inicio';
 
   pintarNavegacion(nombre, !!ctx.usuario);
@@ -44,14 +48,17 @@ async function navegar() {
     desmontar?.();
     desmontar = null;
     const [html, modulo] = await Promise.all([plantilla(nombre), import(`./vistas/${nombre}.js`)]);
+    if(id!==navegacionId)return;
     const entrada = ctx.transicion || 'fundido';
     ctx.transicion = null;
     raiz.className = `app vista-${nombre}`;
     raiz.innerHTML = `<section class="vista entra-${entrada}">${html}</section>`;
     vistaActual = nombre;
     window.scrollTo(0, 0);
-    desmontar = (await modulo.montar(raiz.firstElementChild, params, ctx)) || null;
+    const limpiar=(await modulo.montar(raiz.firstElementChild, params, ctx))||null;
+    if(id===navegacionId)desmontar=limpiar;else limpiar?.();
   } catch (e) {
+    if(id!==navegacionId)return;
     console.error(e);
     raiz.innerHTML = `<div class="error-carga"><p>No se ha podido cargar la pantalla.</p><pre>${esc(e.message)}</pre></div>`;
   }
@@ -59,6 +66,7 @@ async function navegar() {
 
 async function iniciar() {
   aplicarMovimiento(preferenciaMovimiento());
+  aplicarPaleta(preferenciaPaleta());
   const fb = await datos.initDatos();
   window.addEventListener('hashchange', navegar);
 
@@ -75,7 +83,7 @@ async function iniciar() {
         if (user && navigator.onLine) await datos.migrateLocalToFirebase().catch(()=>aviso('No se pudo completar la migración local. Revisa la conexión.'));
       }
       if (!ctx.usuario) ir('#/acceso');
-      else if (vistaActual === 'acceso' || !vistaActual) ir(leerRuta().nombre === 'acceso' ? '#/inicio' : location.hash || '#/inicio');
+      else if (vistaActual === 'acceso' || !vistaActual) ir(leerRuta().nombre === 'acceso' ? '#/portada' : location.hash || '#/portada');
     });
   } else {
     if (sessionStorage.getItem('viajes-prueba')) ctx.usuario = { displayName: '', local: true };

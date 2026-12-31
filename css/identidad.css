@@ -1,0 +1,110 @@
+/* Identidad aprobada 31-12-2026: base compartida y primera entrega Portada + Inicio. */
+:root {
+ --color-primario:#165AD5;--color-secundario:#007D82;
+ --papel:#F8F9F7;--papel-2:#EFF2F3;--tarjeta:#FFFFFF;--tinta:#161C22;
+ --tinta-suave:#616971;--tinta-tenue:#616971;--linea:#DDE1E2;
+ --marca:var(--color-primario);--atlantico:var(--color-secundario);--acento:var(--color-secundario);
+ --atlantico-claro:#E7F1F4;--oliva:#367447;--oliva-claro:#E7F3E9;
+ --terracota:#A33231;--terracota-claro:#FCEBE8;--sol:#856116;--sol-claro:#FFF3D6;
+ --letra-titulo:var(--letra);--radio:14px;--radio-s:10px;--sombra:none;--sombra-alta:0 12px 40px #161c2224;
+}
+:root[data-paleta="C"] {--color-primario:#C53645;--color-secundario:#165AD5;}
+body{background:var(--papel);font-size:16px;}
+.btn:not(.btn--fantasma):not(.btn--peligro):not(.btn--sm){min-height:52px;}
+.btn:focus-visible,.panel-principal:focus-visible,.panel-accion:focus-visible{outline:3px solid var(--color-secundario);outline-offset:3px;}
+.nav-enlaces a[aria-current="page"]{background:transparent;color:var(--color-primario);}
+#cabeceraPortal{justify-content:space-between;}
+.ajustes-nav{display:inline-flex;align-items:center;gap:8px;min-height:44px;text-decoration:none;color:var(--tinta-suave);font-size:.85rem;}
+.ajustes-nav .ico{width:22px;height:22px;}
+.nav-secundaria{display:none;}
+@media(min-width:860px){.nav-secundaria{display:block;margin-top:auto;padding:0 12px;}}
+
+/* La portada usa el retrato existente como recurso provisional. */
+.app.vista-portada{max-width:none;min-height:100dvh;}
+.portada-entrada{position:relative;isolation:isolate;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;padding:max(15px,env(safe-area-inset-top)) 18px max(16px,env(safe-area-inset-bottom));background:#F3EEE3;color:#161C22;}
+.portada-entrada-foto{position:absolute;inset:0;z-index:-1;background:url('../img/portada.jpeg') center center /cover no-repeat;}
+.portada-contador{z-index:1;text-align:center;max-width:min(100%,480px);padding:4px 10px 8px;border-radius:12px;background:#F7F3E8D9;}
+.portada-contador h1{font-size:clamp(18px,5.1vw,30px);line-height:1.15;font-weight:800;}
+.portada-tiempo{display:flex;justify-content:center;gap:clamp(14px,6vw,32px);margin-top:5px;font-variant-numeric:tabular-nums;}
+.portada-tiempo span{display:grid;justify-items:center;gap:1px;}
+.portada-tiempo strong{font-size:clamp(27px,7vw,44px);line-height:1.1;}
+.portada-tiempo small{color:var(--color-primario);font-size:13px;font-weight:700;}
+.portada-nota{margin:4px 0 0;font-size:12px;}
+.portada-nota:empty{display:none;}
+.portada-entrar{margin-top:auto;display:grid;place-items:center;min-height:52px;min-width:145px;padding:4px 14px;text-decoration:none;text-align:center;background:#F8F5E9E8;border-radius:12px;font-size:13px;}
+.portada-entrar span{font-size:27px;font-weight:700;line-height:.75;}
+.portada-salida{animation:portada-subida .26s ease-in both;}
+@keyframes portada-subida{to{transform:translateY(-8%);opacity:0}}
+@media(min-width:650px){.portada-entrada-foto{background-size:contain;background-color:#eee7da;}.portada-entrada{padding-top:28px;}}
+
+/* Inicio: globo a cielo abierto, panel de acciones que se amplía de forma accesible. */
+.en-inicio #cabeceraPortal{display:none;}
+.en-inicio .app.vista-inicio{max-width:none;min-height:100dvh;}
+.en-inicio .vista{min-height:0;}
+.mundo{--noche:#091B29;min-height:calc(100dvh - var(--nav-alto) - env(safe-area-inset-bottom));display:flex;flex-direction:column;background:#091B29;color:#fff;position:relative;overflow:hidden;}
+.mundo-cabecera{display:flex;justify-content:space-between;align-items:center;padding:clamp(14px,3vw,24px) 20px 2px;gap:12px;min-height:60px;}
+.mundo-cabecera h1{font-size:25px;font-weight:800;}
+.mundo-ajustes{display:grid;place-items:center;width:44px;height:44px;border:1px solid #536b7d;border-radius:12px;text-decoration:none;color:#fff;}
+.mundo-ajustes .ico{width:24px;height:24px;}
+.mundo-globo{position:relative;flex:1;min-height:240px;height:clamp(240px,calc(100dvh - 420px),460px);max-height:650px;overflow:hidden;isolation:isolate;background-image:radial-gradient(circle at 12% 24%,#a7c7d455 0 1px,transparent 1.5px),radial-gradient(circle at 78% 12%,#a7c7d455 0 1px,transparent 1.5px),radial-gradient(circle at 20% 85%,#a7c7d455 0 1px,transparent 1.5px),radial-gradient(circle at 91% 78%,#a7c7d455 0 1px,transparent 1.5px);}
+.mundo-cargando{position:absolute;inset:0;display:grid;place-items:center;font-size:.85rem;color:#c5d6e0;}
+.mundo-globo-fallback{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;position:relative;padding:16px;text-align:center;isolation:isolate;}
+.mundo-globo-fallback::before{content:"";position:absolute;inset:5px auto auto;z-index:-1;width:min(64%,250px);aspect-ratio:1;border-radius:50%;background:url('../img/tierra-blue-marble.webp') 46% 50% / 205% 100%;box-shadow:inset -28px -12px 35px #06141cdd,0 0 22px #519ce94d;}
+.mundo-globo-fallback p,.mundo-globo-fallback a{background:#091B29E8;padding:2px 6px;margin:0;font-size:13px;}
+.mundo-globo :focus-visible,.mundo-ajustes:focus-visible{outline:3px solid #fff;outline-offset:3px;}
+.globo-marca{position:relative;display:grid;place-items:center;background:transparent;color:white;border:0;padding:5px;cursor:pointer;min-width:28px;min-height:28px;pointer-events:auto;}
+.globo-pin{display:block;width:8px;height:8px;border-radius:50%;background:#a6b8bf;border:1px solid #fff;}
+.globo-marca--proximo .globo-pin,.globo-marca--actual .globo-pin{width:13px;height:13px;background:var(--pin);border:2px solid white;box-shadow:0 0 0 2px #122836;transform:rotate(45deg);border-radius:3px;}
+.globo-marca--actual .globo-pin{border-radius:50%;box-shadow:0 0 0 3px #8ee0c9;}
+.globo-marca--casa .globo-pin{width:23px;height:23px;background:#091B29;border:1px solid #fff;display:grid;place-items:center;}
+.globo-pin .ico{width:16px;height:16px;}
+.globo-nombre{display:none;position:absolute;left:100%;top:0;padding:4px 7px;background:#091B29E8;border-radius:5px;font-size:12px;font-weight:700;white-space:nowrap;pointer-events:none;}
+.globo-nombre.permanente,.globo-marca:hover .globo-nombre,.globo-marca:focus-visible .globo-nombre{display:block;}
+.mundo-leyenda{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;font-size:12px;color:#c7d8e2;padding:0 12px 8px;}
+.mundo-leyenda span{display:flex;align-items:center;gap:5px;}
+.mundo-leyenda i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#a8bcc8;}
+.mundo-leyenda .marca-casa{background:transparent;border:2px solid #fff;}
+.mundo-leyenda .marca-proximo{border:2px solid white;background:var(--color-primario);border-radius:2px;transform:rotate(45deg);}
+.mundo-leyenda a{color:white;min-height:24px;display:inline-flex;align-items:center;}
+.mundo-lista{font-size:12px;color:#c7d8e2;padding:0 14px 8px;text-align:center;}
+.mundo-lista summary{cursor:pointer;min-height:25px;display:inline-block;text-decoration:underline;}
+.mundo-lista[open] #mundoDestinos{display:grid;max-height:130px;overflow:auto;gap:3px;text-align:left;}
+#mundoDestinos p{margin:0;padding:8px;}#mundoDestinos button{background:#143041;color:white;border:1px solid #617486;text-align:left;padding:8px;min-height:44px;border-radius:8px;}
+.mundo-panel{background:var(--papel);color:var(--tinta);border-radius:24px 24px 0 0;padding:0 20px 18px;margin-top:auto;position:relative;z-index:1;}
+.panel-asa{display:grid;place-items:center;background:transparent;border:0;min-height:29px;width:100%;cursor:pointer;}
+.panel-asa span{width:47px;height:5px;border-radius:8px;background:#9DAAAD;}
+.panel-saludo{font-size:14px;color:var(--tinta-suave);margin:0 0 9px;}
+.panel-viaje{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 0 13px;text-decoration:none;min-height:64px;}
+.panel-viaje div{display:grid;gap:3px;min-width:0;}
+.panel-viaje strong,.panel-titulo{font-size:clamp(20px,5.4vw,25px);line-height:1.16;font-weight:800;overflow-wrap:anywhere;letter-spacing:-.03em;}
+.panel-viaje > .ico{flex-shrink:0;width:18px;height:18px;color:var(--tinta-suave);}
+.panel-kicker{display:block;color:var(--color-primario);font-size:12px;font-weight:800;}
+.panel-detalle{color:var(--tinta-suave);font-size:13px;margin:0;}
+.panel-contexto{padding:0 0 14px;display:grid;gap:5px;}
+.panel-contexto h2{font-size:23px;font-weight:800;}
+.panel-titulo{text-decoration:none;}
+.panel-principal{width:100%;display:flex;align-items:center;justify-content:center;position:relative;min-height:52px;padding:10px 34px;border:0;border-radius:12px;background:var(--color-primario);color:white;text-decoration:none;font:700 15px var(--letra);text-align:center;cursor:pointer;}
+.panel-principal .ico{position:absolute;right:13px;width:20px;height:20px;}
+.panel-rapidas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px;}
+.panel-accion{display:flex;align-items:center;gap:9px;min-height:45px;padding:9px 10px;border:1px solid var(--linea);border-radius:10px;color:var(--tinta);background:transparent;text-decoration:none;font:700 13px var(--letra);text-align:left;cursor:pointer;}
+.panel-accion .ico{width:20px;height:20px;flex-shrink:0;}
+#panelMas{margin-top:14px;max-height:260px;overflow:auto;}
+#panelMas .panel-accion{width:100%;border:0;border-radius:0;border-bottom:1px solid var(--linea);padding:8px 0;font-size:14px;}
+#panelMas h3{font-size:15px;margin:13px 0 4px;font-weight:800;}
+.panel-estado{font-size:12px;color:var(--tinta-suave);margin:9px 0 0;}
+.mundo:has(.mundo-panel.ampliado) .mundo-globo{min-height:140px;height:clamp(140px,calc(100dvh - 620px),300px);flex:0;}
+@media(min-width:860px){
+ .en-inicio .app.vista-inicio{min-height:100dvh;}
+ .mundo{min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,390px);grid-template-rows:auto minmax(300px,1fr) auto auto;align-content:stretch;}
+ .mundo-cabecera{grid-column:1/-1;padding:20px 30px;}
+ .mundo-globo{grid-column:1;grid-row:2;height:min(70vh,600px);min-height:300px;align-self:center;}
+ .mundo-panel{grid-column:2;grid-row:2/5;margin:12px 24px 24px 0;align-self:center;border-radius:24px;padding-bottom:24px;}
+ .mundo-leyenda{grid-column:1;grid-row:3;}.mundo-lista{grid-column:1;grid-row:4;}
+ .mundo:has(.mundo-panel.ampliado) .mundo-globo{min-height:300px;height:min(70vh,600px);}
+}
+.paletas{border:0;padding:0;display:grid;gap:8px;margin:0;}
+.paletas legend{font-weight:700;font-size:14px;margin-bottom:8px;}
+.paleta{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--linea);border-radius:10px;cursor:pointer;min-height:52px;}
+.paleta:has(input:checked){border-color:var(--color-primario);background:var(--papel-2);}
+.paleta input{accent-color:var(--color-primario);}
+.muestras-paleta{display:flex;gap:4px;}.muestras-paleta i{height:20px;width:20px;border-radius:50%;}

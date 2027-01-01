@@ -1,4 +1,5 @@
-import {CAMPOS_CLASIFICACION,clasificacionValida,nombreActividad} from './clasificacion-actividad.js';
+import {datosCatalogo} from './catalogo.js';
+import {CAMPOS_CLASIFICACION,clasificacionValida,tituloAutomatico,descripcionUnificada} from './clasificacion-actividad.js';
 import {normalizarCoordenadas} from './geo.js';
 import {fechaIsoValida,ordenarEtapas} from './modelo.js';
 import {regionEtapa} from './regiones-es.js';
@@ -98,8 +99,9 @@ export function validarBoceto(raw) {
     const clasificacion=Object.fromEntries(CAMPOS_CLASIFICACION.filter(k=>Object.hasOwn(el,k)).map(k=>[k,el[k]]));
     const estructurada=!!el.claseActividad&&clasificacionValida(el);
     if(el.claseActividad&&!estructurada)avisos.push({tipo:'warn',msg:'Clasificación no válida: '+el.titulo+'. Se conserva el título original.'});
+    let catalogo={};try{catalogo=datosCatalogo(el);}catch{avisos.push({tipo:'warn',msg:'Datos de recomendación inválidos: '+el.titulo+'. Se omiten.'});}
     elementos.push({
-      ...posicion,...(estructurada?clasificacion:{}),
+      ...catalogo,...posicion,...(estructurada?clasificacion:{}),
       id: uuid(),
       tipo: el.tipo,
       estado,
@@ -109,11 +111,11 @@ export function validarBoceto(raw) {
       franja: franjaDesdeHora(el.hora) || (el.franja ? normalizarFranja(el.franja) : null),
       hora: el.hora || null,
       horaFin: el.horaFin || null,
-      titulo: estructurada?(nombreActividad(el)||el.titulo):el.titulo,
-      descripcion: el.descripcion || null,
+      titulo: estructurada?(tituloAutomatico({...el,estado})||el.titulo):el.titulo,
+      descripcion: descripcionUnificada(el) || null,
       ubicacion: el.ubicacion || null,
       categoria: el.categoria || null,
-      notas: el.notas || null,
+      notas: null,
       recomendadoPor: el.recomendadoPor || null,
       valoracion: el.valoracion || null,
       coste: el.coste ?? 0,

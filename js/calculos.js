@@ -1,3 +1,4 @@
+import {grupoLogistica} from './clasificacion-actividad.js';
 import { fuentesCoste } from './logistica.js';
 import { FRANJAS } from './config.js';
 import { fechaIsoValida, estadoViaje } from './modelo.js';
@@ -229,7 +230,7 @@ export function alojamientoDeNoche(elementos, fecha) {
 }
 
 export function porReservar(elementos) {
-  return elementos.filter((e) => e.reserva === 'por-reservar' && !['idea','descartado','alternativa'].includes(e.estado));
+  return elementos.filter((e) => e.reserva === 'por-reservar' && !['idea','descartado','alternativa'].includes(e.estado)&&!!grupoLogistica(e));
 }
 
 export function formatoEuros(n, moneda = 'EUR') {

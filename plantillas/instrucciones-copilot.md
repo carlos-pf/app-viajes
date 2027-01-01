@@ -47,7 +47,9 @@ En etapas españolas, `ccaa` es opcional: usa el código ISO 3166-2 de la comuni
 | `fecha` | `AAAA-MM-DD` si está planificado |
 | `franja` | `mañana`, `mediodía`, `tarde`, `noche` |
 | `titulo` | obligatorio |
-| `descripcion`, `notas`, `recomendadoPor`, `ubicacion`, `categoria` | opcionales |
+| `descripcion`, `recomendadoPor`, `ubicacion`, `categoria` | opcionales; un único texto de descripción |
+| `claseActividad`, `subtipoActividad`, `modalidadActividad`, `nombreLugar`, `origen`, `destino`, `localidad` | clasificación según opciones de la app; transporte y comida con título natural automático |
+| `zona`, `region`, `fuentes`, `cocina`, `precioOrientativo`, `horarios`, `reservaRecomendada` | opcionales, solo datos documentados; fuentes con tipo personal/lista/ia/otra y nombre |
 | `lat`, `lng` | coordenadas numéricas opcionales; deben incluirse juntas y comprobar el punto exacto |
 | `pais` | código de país de 2 letras (ISO): `ES`, `PT`, `MX`, `JP`... Si falta, se usa el de la etapa |
 | `fechaFin` | solo para `alojamiento` (día de salida) y `coche` (día de devolución) |

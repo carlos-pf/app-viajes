@@ -54,6 +54,7 @@ export function estadoReserva(el) {
 export function distintivoReserva(el) {
   const r = estadoReserva(el);
   if (r === 'reservado') return `<span class="dist dist--ok">${icono('check')}Reservado</span>`;
+  if(el.tipo==='comida'&&el.modalidadActividad==='restaurante'&&!el.nombreLugar&&el.estado!=='idea')return '<span class="dist dist--pend">'+icono('reloj')+'Por elegir restaurante</span>';
   if (r === 'por-reservar') return `<span class="dist dist--pend">${icono('reloj')}Por reservar</span>`;
   return '';
 }

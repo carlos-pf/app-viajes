@@ -1,3 +1,4 @@
+import {fichaIdea,fichaBiblioteca,combinarCatalogo,ideaDesdeActividad,referenciaCatalogo,coincideNombreLugar,claveReferencia} from './catalogo.js';
 import {normalizarCoordenadas} from './geo.js';
 import {prepararMovimiento,firmaPlan,validarCambioJornada} from './planificador.js';
 import {validarValoracion} from './modo-viaje.js';
@@ -562,6 +563,37 @@ export async function aplicarImportacionIA(viajeId,revision,indices){
 // Biblioteca compartida en ruta privada existente.
 
  export async function listarBiblioteca(){return (await getRegistros(BIBLIOTECA_ID)).filter(e=>['recomendacion','captura'].includes(e.entidad));}
+ // Lecturas acotadas mediante el índice simple estado; no se leen documentos de reserva.
+ export async function listarCatalogo(viajeActual=null,pais=null,{incluirBiblioteca=true}={}){
+  const viajes=(await listViajes()).filter(v=>!pais||v.id===viajeActual||!(v.paises||[]).length||v.paises.includes(pais)||v.etapas?.some(e=>e.pais===pais));
+  const fichas=[],visitados=[],errores=[];
+  if(incluirBiblioteca)try{fichas.push(...(await listarBiblioteca()).filter(e=>e.entidad==='recomendacion'&&e.estado!=='archivado').map(fichaBiblioteca));}catch{errores.push('No se pudo consultar la biblioteca.');}
+  // Solo cargar las ideas y las visitas confirmadas; no leer ni exportar reservas.
+  for(let i=0;i<viajes.length;i+=8)await Promise.all(viajes.slice(i,i+8).map(async v=>{
+   try{
+    let rows;
+    if(!firebaseReady)rows=localGetElementos(v.id).filter(r=>['idea','hecho'].includes(r.estado));
+    else{const {collection,getDocs,query,where}=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+     const snap=await getDocs(query(collection(db,'viajes',v.id,'elementos'),where('estado','in',['idea','hecho'])));rows=snap.docs.map(d=>({...d.data(),id:d.id}));}
+    fichas.push(...rows.filter(r=>r.estado==='idea'&&(!r.entidad||r.entidad==='actividad')).map(r=>fichaIdea(r,v)));
+    visitados.push(...rows.filter(r=>r.estado==='hecho'&&(!r.entidad||r.entidad==='actividad')));
+   }catch{errores.push('No se pudieron consultar todas las ideas de viajes.');}
+  }));
+  return {fichas:combinarCatalogo(fichas,visitados),ideas:fichas.filter(r=>r.viajeOrigenId),visitados,errores:[...new Set(errores)]};
+ }
+ // Guardar una actividad concreta como idea reutilizable; no copiar datos contractuales.
+ export async function guardarComoIdea(viajeId,actividad){
+  const viaje=await getViaje(viajeId);if(!viaje)throw Error('Viaje no disponible.');
+  const actuales=await getElementos(viajeId),original=actuales.find(e=>e.id===actividad.id);
+  if(!original||original.estado==='idea')throw Error('Actividad no disponible.');
+  if(claveReferencia(original))return {existente:true};
+  const idea=ideaDesdeActividad(original,viaje,uuid());
+  const coincidencia=actuales.find(e=>e.estado==='idea'&&coincideNombreLugar(fichaIdea(e,viaje),fichaIdea(idea,viaje)));
+  const destino=coincidencia||idea;
+  const patch={id:original.id,...referenciaCatalogo(fichaIdea(destino,viaje))};
+  // El lote es atómico para la nueva idea y la referencia; no sobrescribe otras propiedades.
+  await saveElementosBatch(viajeId,[...(coincidencia?[]:[idea]),patch]);return {existente:!!coincidencia};
+ }
  export async function guardarBiblioteca(raw,revision=null){
   const id=raw.id||uuid();
   const row=raw.entidad==='captura'?prepararCaptura(raw):prepararRecomendacion(raw);
@@ -614,23 +646,33 @@ export async function aplicarImportacionIA(viajeId,revision,indices){
   });
   notify(BIBLIOTECA_ID);return resultado;
  }
- export async function incorporarRecomendacion(recId,viajeId,modo,jornadaId=null){
+ export async function incorporarRecomendacion(recId,viajeId,modo,jornadaId=null,momento=null){
   if(viajeId===BIBLIOTECA_ID)throw Error('Selecciona un viaje.');
   const id=uuid();
   if(!firebaseReady){
    const rec=localGetElementos(BIBLIOTECA_ID).find(r=>r.id===recId),viaje=await getViaje(viajeId),jornada=(await getJornadas(viajeId)).find(j=>j.id===jornadaId);
    if(!viaje||!rec)throw Error('Viaje o recomendación no disponible.');
-   return saveElemento(viajeId,copiarRecomendacion(rec,viaje,jornada,modo,id));
+   return saveElemento(viajeId,copiarRecomendacion(rec,viaje,jornada,modo,id,momento));
   }
   const {doc,runTransaction}=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
   await runTransaction(db,async tx=>{
    const refV=doc(db,'viajes',viajeId),refR=doc(db,'viajes',BIBLIOTECA_ID,'elementos',recId),refE=i=>doc(db,'viajes',viajeId,'elementos',i);
    const [v,r,j]=await Promise.all([tx.get(refV),tx.get(refR),...(modo==='jornada'&&jornadaId?[tx.get(refE(jornadaId))]:[])]);
    if(!v.exists()||!r.exists()||v.data().entidad==='biblioteca')throw Error('Viaje o recomendación no disponible.');
-   const row=copiarRecomendacion({...r.data(),id:r.id},adaptarViaje({...v.data(),id:v.id}),j?.exists()?{...j.data(),id:j.id}:null,modo,id);
+   const row=copiarRecomendacion({...r.data(),id:r.id},adaptarViaje({...v.data(),id:v.id}),j?.exists()?{...j.data(),id:j.id}:null,modo,id,momento);
    tx.set(refE(id),{...row,versionContenido:1,actualizado:new Date().toISOString()});
   });
   notify(viajeId);return id;
+ }
+ export async function incorporarIdeaCatalogo(rec,viajeId,modo,jornadaId=null,momento=null){
+  if(!rec?.viajeOrigenId||!rec?.ideaOrigenId)throw Error('Idea no disponible.');
+  const origen=await getViaje(rec.viajeOrigenId),actual=(await getElementos(rec.viajeOrigenId)).find(e=>e.id===rec.ideaOrigenId&&e.estado==='idea');
+  const destino=await getViaje(viajeId);
+  if(!origen||!actual||!destino)throw Error('La idea o el viaje ya no están disponibles.');
+  const ficha=fichaIdea(actual,origen),jornada=(await getJornadas(viajeId)).find(j=>j.id===jornadaId);
+  const fila={...copiarRecomendacion(ficha,destino,jornada,modo,uuid(),momento),...referenciaCatalogo(ficha)};
+  if(modo==='idea'&&origen.id===destino.id)throw Error('Esta idea ya pertenece al viaje.');
+  return saveElemento(viajeId,fila);
  }
  export async function subscribeBiblioteca(cb){
   if(!firebaseReady){cb(await listarBiblioteca());return subscribeViaje(BIBLIOTECA_ID,async()=>cb(await listarBiblioteca()));}

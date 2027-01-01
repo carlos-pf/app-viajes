@@ -71,7 +71,7 @@ import {COLORES_VISUALES} from './apariencia.js';
  }
  function enlaceLugar(r,contexto=''){
   const p=coordenadas(r);
-  const q=p?p.lat+','+p.lng:[r.ubicacion||r.nombre||r.titulo||'',contexto].filter(Boolean).join(', ');
+  const q=p?p.lat+','+p.lng:[r.ubicacion||r.localidad||r.nombre||r.titulo||'',contexto].filter(Boolean).join(', ');
   return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
  }
 

@@ -1,3 +1,5 @@
+import {TIPOS_ACTIVIDAD} from '../clasificacion-actividad.js';
+import {categoriaCatalogo,normalCatalogo,textoFuentes} from '../catalogo.js';
 import {tipoActividad,tituloVisible} from '../clasificacion-actividad.js';
 // Subpestaña Ideas: banco de ideas por etapa (cada idea guarda país + etapa).
 import { $, $$, esc, tarjetaElemento, vacio } from '../ui.js';
@@ -13,9 +15,9 @@ function agruparIdeas(lista,viaje){
 }
 export function pintar(cont, ctx) {
   const { viaje, elementos } = ctx;
-  const busca = (ctx.filtros.ideasBusca || '').toLowerCase();
+  const busca = normalCatalogo(ctx.filtros.ideasBusca || ''),cat=ctx.filtros.ideasCategoria||'',zona=ctx.filtros.ideasZona||'';
   const ideas = elementos.filter(
-    (e) => e.estado === 'idea' && (!busca || `${tituloVisible(e)} ${e.descripcion || ''} ${e.ubicacion || ''}`.toLowerCase().includes(busca)),
+    (e) => e.estado === 'idea' && (!cat||categoriaCatalogo(e)===cat)&&(!zona||e.etapaId===zona)&&(!busca || normalCatalogo([tituloVisible(e),e.descripcion,e.ubicacion,e.localidad,e.zona,textoFuentes(e)].join(' ')).includes(busca)),
   );
 
   const grupos = [...(viaje.etapas || []), { id: null, nombre: 'Sin etapa' }]
@@ -24,6 +26,8 @@ export function pintar(cont, ctx) {
 
   cont.innerHTML = `
     <div class="buscador">${icono('brujula')}<input id="busca" type="search" placeholder="Buscar ideas..." value="${esc(ctx.filtros.ideasBusca || '')}"></div>
+    <div class="catalogo-filtros" aria-label="Filtros de ideas"><div class="catalogo-chips">${[['','Todas'],['restaurante','Restaurantes'],...TIPOS_ACTIVIDAD.filter(x=>x.id!=='comida').map(x=>[x.id,x.nombre])].map(([id,n])=>`<button class="chip ${cat===id?'sel':''}" type="button" data-idea-cat="${esc(id)}" aria-pressed="${cat===id}">${esc(n)}</button>`).join('')}</div>
+    <div class="catalogo-chips">${[['','Todas las etapas'],...viaje.etapas.map(e=>[e.id,e.nombre])].map(([id,n])=>`<button class="chip ${zona===id?'sel':''}" type="button" data-idea-zona="${esc(id)}" aria-pressed="${zona===id}">${esc(n)}</button>`).join('')}</div></div>
     ${
       grupos.length
         ? grupos
@@ -34,9 +38,11 @@ export function pintar(cont, ctx) {
         </section>`,
             )
             .join('')
-        : vacio(busca ? 'Ninguna idea coincide con la búsqueda.' : 'Guardad aquí recomendaciones y sitios que os apetezcan. Luego, con un botón, pasan al plan.', 'idea')
+        : vacio(busca||cat||zona ? 'Ninguna idea coincide con la búsqueda.' : 'Guardad aquí recomendaciones y sitios que os apetezcan. Luego, con un botón, pasan al plan.', 'idea')
     }`;
 
+  $$('[data-idea-cat]',cont).forEach(b=>b.onclick=()=>{ctx.filtros.ideasCategoria=b.dataset.ideaCat;pintar(cont,ctx);});
+  $$('[data-idea-zona]',cont).forEach(b=>b.onclick=()=>{ctx.filtros.ideasZona=b.dataset.ideaZona;pintar(cont,ctx);});
   const input = $('#busca', cont);
   input.oninput = () => {
     ctx.filtros.ideasBusca = input.value;

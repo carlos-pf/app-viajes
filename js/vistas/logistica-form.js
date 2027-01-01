@@ -46,11 +46,11 @@ import {hojaElemento,vincularRango} from '../hojas.js';
     a.hidden=tipo.value!=='alojamiento';m.hidden=tipo.value!=='transporte';comida.hidden=tipo.value!=='comida';
     const automatico=['transporte','comida'].includes(tipo.value);nombre.hidden=automatico;f.titulo.required=!automatico;
     f.origen.required=f.destino.required=tipo.value==='transporte';lugar.hidden=f.modalidadActividad.value==='casa';
-    if(automatico)f.titulo.value=tituloAutomatico({tipo:tipo.value,origen:f.origen.value,destino:f.destino.value,subtipoActividad:f.subtipoActividad.value,modalidadActividad:f.modalidadActividad.value,nombreLugar:f.nombreLugar.value});
+    if(automatico)f.titulo.value=tituloAutomatico({tipo:tipo.value,medio:f.medio.value,origen:f.origen.value,destino:f.destino.value,subtipoActividad:f.subtipoActividad.value,modalidadActividad:f.modalidadActividad.value,nombreLugar:f.nombreLugar.value});
    };
    tipo.onchange=()=>{f.titulo.value='';actualizar();};actualizar();
    for(const campo of ['origen','destino','nombreLugar'])f[campo].oninput=actualizar;
-   for(const [panel,campo] of [[a,'tipoAlojamiento'],[m,'medio']])$$('[data-op]',panel).forEach(b=>b.onclick=()=>{f[campo].value=b.dataset.op;$$('[data-op]',panel).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
+   for(const [panel,campo] of [[a,'tipoAlojamiento'],[m,'medio']])$$('[data-op]',panel).forEach(b=>b.onclick=()=>{f[campo].value=b.dataset.op;$$('[data-op]',panel).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));actualizar();});
    for(const [i,campo] of ['subtipoActividad','modalidadActividad'].entries()){const panel=comida.querySelectorAll('fieldset')[i];$$('[data-op]',panel).forEach(b=>b.onclick=()=>{f[campo].value=b.dataset.op;$$('[data-op]',panel).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));actualizar();});}
 
   }

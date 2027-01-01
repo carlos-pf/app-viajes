@@ -14,7 +14,7 @@ test('todos los selectores comparten definiciones e iconos; tour único',()=>{
 });
 test('título e icono según clasificación, sin inventar destinos',()=>{
  const t={tipo:'transporte',claseActividad:'transporte',subtipoActividad:'ferry',origen:'Tenerife',destino:'La Gomera'};
- assert.equal(nombreActividad(t),'Traslado de Tenerife a La Gomera');
+ assert.equal(nombreActividad(t),'Ferry de Tenerife a La Gomera');
  assert.equal(iconoElemento(t),'barco');
  assert.equal(nombreActividad({...t,destino:''}),'');
  assert.equal(nombreActividad({tipo:'comida',claseActividad:'comida',subtipoActividad:'cena',modalidadActividad:'restaurante',nombreLugar:'Restaurante de ejemplo'}),'Cena en Restaurante de ejemplo');
@@ -54,17 +54,17 @@ test('borrador IA compatible con legado y rechaza combinación incoherente',()=>
 
 test('transportes y comidas guardan títulos automáticos y descripción única',()=>{
  const t={tipo:'transporte',claseActividad:'transporte',subtipoActividad:'avion',origen:'Madrid',destino:'Fuerteventura',titulo:'Título anterior'};
- assert.equal(tituloAutomatico(t),'Traslado de Madrid a Fuerteventura');
- assert.equal(tituloVisible(t),'Traslado de Madrid a Fuerteventura');
+ assert.equal(tituloAutomatico(t),'Vuelo de Madrid a Fuerteventura');
+ assert.equal(tituloVisible(t),'Vuelo de Madrid a Fuerteventura');
  assert.equal(tituloVisible({tipo:'transporte',medio:'avion',titulo:'T'}),'Avión');
  assert.equal(tituloAutomatico({tipo:'comida',subtipoActividad:'cena',modalidadActividad:'casa'}),'Cena en casa');
  assert.equal(tituloAutomatico({tipo:'comida',subtipoActividad:'cena',modalidadActividad:'restaurante'}),'Cena en restaurante');
- assert.equal(tituloAutomatico({tipo:'comida',subtipoActividad:'comida',modalidadActividad:'picnic'}),'Comida de picnic');
+ assert.equal(tituloAutomatico({tipo:'comida',subtipoActividad:'comida',modalidadActividad:'picnic'}),'Comida de pícnic');
  assert.equal(tituloAutomatico({tipo:'comida',subtipoActividad:'cena'}),'');
  assert.equal(descripcionUnificada({descripcion:'Texto',notas:'Más detalle'}),'Texto\n\nMás detalle');
  assert.equal(descripcionUnificada({descripcion:'Texto\n\nMás detalle',notas:'Más detalle'}),'Texto\n\nMás detalle');
  const r=prepararLogistica({...t,entidad:'reserva',descripcion:'Texto',notas:'Más detalle'});
- assert.equal(r.titulo,'Traslado de Madrid a Fuerteventura');assert.equal(r.notas,null);assert.equal(r.descripcion,'Texto\n\nMás detalle');
+ assert.equal(r.titulo,'Vuelo de Madrid a Fuerteventura');assert.equal(r.notas,null);assert.equal(r.descripcion,'Texto\n\nMás detalle');
 });
 test('ficha visual agrupa datos y no repite notas ni imprime valores vacíos',()=>{
  const e={id:'a',tipo:'transporte',medio:'avion',titulo:'T',fecha:'2027-01-07',hora:'11:35',ubicacion:'Madrid',reserva:'reservado',descripcion:'Detalle <seguro>',notas:'Más información',costeReal:null};
@@ -80,7 +80,7 @@ test('intercambio reclasifica reserva sin cambiar contratación ni enlaces, y ge
  assert.equal(documento.contexto.actividades[0].medio,'avion');assert.ok(!JSON.stringify(documento).includes('PRIVADO'));
  const raw={formato:FORMATO,intercambioId:'prueba',viajeId:v.id,operaciones:[{idOperacion:'op',accion:'editar',tipo:'actividad',id:r.id,campos:{claseActividad:'transporte',subtipoActividad:'avion',origen:'Madrid',destino:'Fuerteventura',descripcion:'Texto\n\nNota',notas:null}}]};
  const [c]=prepararPropuesta(ticket,raw,v,[r]);
- assert.equal(c.despues.titulo,'Traslado de Madrid a Fuerteventura');assert.equal(c.despues.notas,null);assert.equal(c.reserva,true);
+ assert.equal(c.despues.titulo,'Vuelo de Madrid a Fuerteventura');assert.equal(c.despues.notas,null);assert.equal(c.reserva,true);
  assert.ok(!Object.hasOwn(c.despues,'contratacion'));assert.ok(!Object.hasOwn(c.despues,'localizador'));
  raw.operaciones[0].campos.tipo='comida';assert.throws(()=>prepararPropuesta(ticket,raw,v,[r]),/contratación/);
 });

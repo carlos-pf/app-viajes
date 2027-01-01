@@ -1,3 +1,4 @@
+import {ideaDesdeActividad,fichaIdea,referenciaCatalogo,coincideNombreLugar,fuentesCatalogo,textoFuentes} from './catalogo.js';
 // Formularios que se abren desde abajo (editar actividad, añadir al plan, viaje...).
 import { FRANJAS } from './config.js';
 import { esFijo } from './planificador.js';
@@ -48,7 +49,7 @@ const opcionesEtapas = (viaje, sel) =>
     .join('');
 
 /** Crear o editar una actividad, idea, vuelo, alojamiento... */
-export function hojaElemento(ctx, parcial = {}) {
+export function hojaElemento(ctx, parcial = {}, {abrirCatalogo=false}={}) {
   if(parcial.entidad==='reserva'||parcial.entidad==='evento-reserva'){
     const r=parcial.entidad==='evento-reserva'?ctx.elementos.find(e=>e.id===parcial.reservaOrigenId):parcial;
     if(r)import('./vistas/logistica-form.js').then(m=>m.hojaLogistica(ctx,r));return;
@@ -68,6 +69,7 @@ export function hojaElemento(ctx, parcial = {}) {
     enlaces: [],
     pais: etapaDef?.pais || viaje.paises?.[0] || '',
     ...parcial,
+    id:parcial.id||uuid(),
   };
   if (el.estado === 'reservado') el.estado = 'planificado';
   const esIdea = el.estado === 'idea';
@@ -93,11 +95,18 @@ export function hojaElemento(ctx, parcial = {}) {
       <label class="campo" id="franjaManual"><span>Momento del día (sin hora exacta)</span><select name="franja"><option value="">Sin horario</option>${FRANJAS.map(f=>`<option ${f===el.franja?'selected':''}>${f}</option>`).join('')}</select></label><small id="franjaAuto" role="status"></small></fieldset>
       <details class="form-detalles"><summary>${icono('documento')} Descripción y enlaces</summary><label class="campo"><span>Descripción</span><textarea name="descripcion" rows="4">${esc(descripcionUnificada(el))}</textarea></label>${editorEnlacesHtml(el.enlaces)}</details>
       <details class="form-detalles"><summary>${icono('cartera')} Reserva y coste (opcional)</summary>
-      <div class="fila2"><label class="campo"><span>Reserva</span><select name="reserva">${opciones(RESERVAS, estadoReserva(el)||'')}</select></label>
-      <label class="campo"><span>Localizador</span><input name="localizador" value="${esc(el.localizador||'')}"></label></div>
+      <fieldset><legend>Reserva</legend>${selectorVisual(RESERVAS.map(([id,nombre],i)=>({id,nombre,icono:['check','reloj','maleta'][i]})),estadoReserva(el)||'','Reserva')}<input type="hidden" name="reserva" value="${esc(estadoReserva(el)||'')}"></fieldset>
+      <label class="campo" id="actividadLocalizador"><span>Localizador</span><input name="localizador" value="${esc(el.localizador||'')}"></label>
       <div class="fila2"><label class="campo"><span>Coste real</span><input type="number" min="0" step="0.01" name="costeReal" value="${esc(el.costeReal??'')}"></label>
       <label class="campo"><span>Por</span><select name="unidadCoste">${opciones([['pp','persona'],['total','total']],el.unidadCoste)}</select></label></div>
       <label class="campo"><span>Recomendado por</span><input name="recomendadoPor" value="${esc(el.recomendadoPor||'')}"></label></details>
+      ${esIdea?`<details class="form-detalles"><summary>${icono('pin')} Información de la recomendación</summary>
+      <label class="campo"><span>Zona / isla</span><input name="zona" maxlength="200" value="${esc(el.zona||'')}"></label>
+      <label class="campo"><span>Procedencia</span><select name="fuenteTipo">${opciones([['','Sin indicar'],['personal','Recomendación personal'],['lista','Lista guardada'],['ia','Sugerencia IA'],['otra','Otra']],fuentesCatalogo(el)[0]?.tipo||'')}</select></label>
+      <label class="campo"><span>Nombre de la fuente</span><input name="fuenteNombre" value="${esc(fuentesCatalogo(el)[0]?.nombre||'')}"></label>
+      <label class="campo"><span>Tipo de cocina (si procede)</span><input name="cocina" value="${esc(el.cocina||'')}"></label>
+      <label class="campo"><span>Precio orientativo por persona (si consta)</span><input name="precioOrientativo" value="${esc(el.precioOrientativo||'')}"></label>
+      <label class="campo"><span>Horarios conocidos</span><input name="horarios" value="${esc(el.horarios||'')}"></label></details>`:''}
       ${existe?'':'<div id="iaActividad"></div>'}
       </div>
       <div class="hoja-botones">
@@ -108,8 +117,12 @@ export function hojaElemento(ctx, parcial = {}) {
     </form>`);
 
   const form = $('#fEl', c);
-  const clasificacion=montarClasificacion(form,el,{legado,existente:existe||!!parcial.titulo});
+  const clasificacion=montarClasificacion(form,el,{legado,existente:existe||!!parcial.titulo,ctx,abrirCatalogo});
   $$('#tipoAlojamientoLegacy [data-op]',form).forEach(b=>b.onclick=()=>{form.elements.tipoAlojamiento.value=b.dataset.op;$$('#tipoAlojamientoLegacy [data-op]',form).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
+  const reservaPanel=form.elements.reserva.closest('fieldset');
+  if(reservaPanel){const pintarReserva=()=>{reservaPanel.querySelectorAll('[data-op]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.op===form.elements.reserva.value)));$('#actividadLocalizador',form).hidden=form.elements.reserva.value!=='reservado'&&!el.localizador;};
+   reservaPanel.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{form.elements.reserva.value=b.dataset.op;pintarReserva();});pintarReserva();
+   form.addEventListener('click',()=>pintarReserva());}
   const editorEnlaces = montarEditorEnlaces(form);
   vincularRango(form.fecha,form.fechaFin);
   const ajustarFranja=()=>{const f=franjaDesdeHora(form.hora.value);$('#franjaManual',c).hidden=!!f;$('#franjaAuto',c).textContent=f?'Momento del día: '+f:'';};
@@ -132,7 +145,7 @@ export function hojaElemento(ctx, parcial = {}) {
     const jornadaId=el.jornadaId&&((j?.fecha||null)===fecha)?el.jornadaId:null;
     let estado=el.estado;
     const metadata=clasificacion.datos(),auto=!legado&&usaTituloAutomatico(metadata);
-    const titulo=auto?tituloAutomatico(metadata):f.get('titulo').trim();
+    const titulo=auto?tituloAutomatico({...metadata,estado:el.estado}):f.get('titulo').trim();
     if (!titulo) return aviso(auto?'Completa el origen y el destino o el tipo de comida.':'Escribe un nombre.');
     if (titulo.length>200) return aviso('El nombre generado es demasiado largo. Acorta los nombres de los lugares.');
     if (estado === 'planificado' && !fecha && !jornadaId) estado = 'sin-asignar';
@@ -155,7 +168,7 @@ export function hojaElemento(ctx, parcial = {}) {
       fechaFin: f.get('fechaFin') || null,
       franja: franjaDesdeHora(f.get('hora')) || (f.get('franja') ? normalizarFranja(f.get('franja')) : null),
       hora: f.get('hora') || null,
-      ubicacion: f.get('ubicacion').trim() || null,
+      ubicacion: f.get('ubicacion').trim() || (metadata.claseActividad==='comida'&&metadata.modalidadActividad==='restaurante'&&!metadata.nombreLugar?metadata.localidad:null) || null,
       descripcion: f.get('descripcion').trim() || null,
       notas: null,
       reserva: f.get('reserva') || null,
@@ -163,14 +176,34 @@ export function hojaElemento(ctx, parcial = {}) {
       costeReal: costeReal === '' ? null : Number(costeReal),
       unidadCoste: f.get('unidadCoste'),
       enlaces,
-      recomendadoPor: f.get('recomendadoPor').trim() || null,
+      recomendadoPor: metadata.recomendadoPor??(f.get('recomendadoPor').trim() || null),
     };
+    if(esIdea&&f.has('zona')){
+      row.zona=f.get('zona').trim()||null;for(const k of ['cocina','precioOrientativo','horarios'])row[k]=f.get(k).trim()||null;
+      const tipo=f.get('fuenteTipo'),nombre=f.get('fuenteNombre').trim(),prev=fuentesCatalogo(el);
+      row.fuentes=nombre&&tipo?[{tipo,nombre},...prev.slice(1)]:prev;
+      // Una idea de restaurante no necesita momento, fecha ni reserva.
+      if(row.claseActividad==='comida'&&row.modalidadActividad==='restaurante'&&!row.subtipoActividad)row.reserva=null;
+    }
+    const opcionRest=clasificacion.restaurante?.();
+    if(opcionRest?.seleccion){
+      const links=opcionRest.seleccion.enlaces||[];
+      row.enlaces=[...row.enlaces,...links.filter(l=>l.clase!=='reserva'&&!row.enlaces.some(x=>x.url===l.url))];
+      row.fuentes=fuentesCatalogo(opcionRest.seleccion);
+    }
+    if(row.tipo==='comida'&&row.modalidadActividad==='restaurante'&&!row.nombreLugar&&row.reserva==='reservado'&&!el.reserva)return aviso('Elige el restaurante antes de confirmar la reserva.');
     if (row.hora && row.horaFin && row.horaFin<=row.hora && !(row.fechaFin>row.fecha)) return aviso('La hora final debe ser posterior a la inicial.');
     if (existe && (esFijo(original)||ctx.elementos.some(r=>r.entidad==='reserva'&&r.actividadIds?.includes(original.id)&&esFijo(r))) &&
         !confirm('Vas a modificar un compromiso fijo. Este cambio no modifica la contratación con el proveedor. ¿Continuar?')) return;
     const boton=form.querySelector('[type=submit]');boton.disabled=true;
     try {
-      await datos.saveElemento(viaje.id, row);
+      if(opcionRest?.nuevo){
+        const idea=ideaDesdeActividad(row,viaje,uuid()),ficha=fichaIdea(idea,viaje);
+        const existente=(await datos.getElementos(viaje.id)).find(e=>e.estado==='idea'&&coincideNombreLugar(fichaIdea(e,viaje),ficha));
+        const elegida=existente||idea;
+        Object.assign(row,referenciaCatalogo(fichaIdea(elegida,viaje)));
+        await datos.saveElementosBatch(viaje.id,[...(existente?[]:[idea]),row]);
+      }else await datos.saveElemento(viaje.id, row);
       cerrarHoja(); aviso('Guardado');
     } catch (e) { aviso(e.message || 'No se ha podido guardar.'); } finally {boton.disabled=false;}
   };
@@ -187,6 +220,11 @@ export function hojaElemento(ctx, parcial = {}) {
 /** Pasar una idea al plan: elegir día y franja (o una hora exacta). */
 export function hojaAnadirAlViaje(ctx, el) {
   const { viaje } = ctx;
+  if(el.estado==='idea'){
+   const original=el;
+   // New instance, never consume the catalogue card. Restaurant ideas need a meal moment.
+   el={...el,id:undefined,...referenciaCatalogo(fichaIdea(original,viaje)),...(el.claseActividad==='comida'&&!el.subtipoActividad?{titulo:el.nombreLugar||el.titulo}:{}),reserva:null,localizador:null,costeReal:null,fecha:null,fechaFin:null};
+  }
   const dias = diasEntre(viaje.fechaInicio, viaje.fechaFin);
   const etapa = (viaje.etapas || []).find((e) => e.id === el.etapaId);
   const enEtapa = (d) => !etapa?.fechaInicio || (d >= etapa.fechaInicio && d <= etapa.fechaFin);
@@ -231,6 +269,7 @@ export function hojaAnadirAlViaje(ctx, el) {
   $('#confAdd', c).onclick = async () => {
     const exacta = $('#chkHora', c).checked;
     const hora = exacta ? $('#horaVal', c).value : el.hora || null;
+    if(el.claseActividad==='comida'&&!el.subtipoActividad)return hojaElemento(ctx,{...el,estado:'planificado',fecha:dia,franja:franjaDesdeHora(hora)||franja,hora,etapaId:el.etapaId||inferirEtapaId(viaje,dia)});
     await datos.saveElemento(viaje.id, {
       ...el,
       estado: 'planificado',
@@ -264,7 +303,9 @@ export function hojaHueco(ctx, fecha, franja) {
   $$('[data-iid]', c).forEach((b) =>
     b.addEventListener('click', async () => {
       const el = ctx.elementos.find((x) => x.id === b.dataset.iid);
-      await datos.saveElemento(ctx.viaje.id, { ...el, estado: 'planificado', fecha, franja:franjaDesdeHora(el.hora)||franja, etapaId: el.etapaId || etapaId });
+      const copia={...el,id:undefined,...referenciaCatalogo(fichaIdea(el,ctx.viaje)),reserva:null,localizador:null,costeReal:null,estado:'planificado',fecha,franja:franjaDesdeHora(el.hora)||franja,etapaId:el.etapaId||etapaId};
+      if(el.claseActividad==='comida'&&!el.subtipoActividad)return hojaElemento(ctx,copia);
+      await datos.saveElemento(ctx.viaje.id,copia);
       cerrarHoja();
       aviso('Añadido al plan');
     }),

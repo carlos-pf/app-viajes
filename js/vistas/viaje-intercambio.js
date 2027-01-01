@@ -8,7 +8,7 @@ function descargar(nombre,obj){
   const u=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));
   const a=document.createElement('a');a.href=u;a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
 }
-const nombresCampos={descripcion:'Descripción',ubicacion:'Ubicación',lat:'Latitud',lng:'Longitud',notas:'Notas',recomendadoPor:'Recomendado por',enlaces:'Enlaces',titulo:'Título',fecha:'Fecha',fechaFin:'Fecha final',hora:'Hora',horaFin:'Hora final'};
+const nombresCampos={claseActividad:'Categoría',subtipoActividad:'Subtipo',modalidadActividad:'Modalidad',nombreLugar:'Nombre del lugar',localidad:'Localidad',zona:'Zona',region:'Región',fuentes:'Fuentes',cocina:'Tipo de cocina',precioOrientativo:'Precio orientativo',reservaRecomendada:'Reserva recomendada',reserva:'Reserva',descripcion:'Descripción',ubicacion:'Ubicación',lat:'Latitud',lng:'Longitud',notas:'Notas',recomendadoPor:'Recomendado por',enlaces:'Enlaces',titulo:'Título',fecha:'Fecha',fechaFin:'Fecha final',hora:'Hora',horaFin:'Hora final'};
 function valorPrevia(valor,k){
  if(k==='enlaces'&&Array.isArray(valor))return valor.length?'<ul>'+valor.map(l=>`<li><strong>${esc(l?.etiqueta||'Enlace')}</strong> ${esc(CATEGORIAS_ENLACE.find(([id])=>id===l?.categoria)?.[1]||'')}<small class="ia-url">${esc(l?.url)}</small></li>`).join('')+'</ul>':'Sin enlaces';
  return '<span class="ia-texto">'+esc(valor==null||valor===''?'—':typeof valor==='object'?JSON.stringify(valor):valor)+'</span>';
@@ -162,11 +162,14 @@ export function hojaIntercambio(ctx,ambitoInicial={tipo:'viaje',id:ctx.viaje.id}
       if(n!==generacion)return;
       if(revision.repetido){previa.textContent='Esta propuesta ya está aplicada. No se repetirán los cambios.';return;}
       propuesta=revision;cambios=revision.cambios;
-      previa.innerHTML=`<h4>Vista previa</h4><p>Estos cambios se comparan con los datos actuales del viaje. Revisa todos los registros, aunque sean de otros días. Se guardarán juntos al confirmar.</p>
+      previa.innerHTML=`<h4>Vista previa · ${cambios.length} cambios</h4><p>Estos cambios se comparan con los datos actuales del viaje. Revisa todos los registros, aunque sean de otros días. Se guardarán juntos al confirmar.</p>
         ${revision.exportacionAnterior?'<p class="suave">La propuesta procede de una exportación anterior. Revisa los valores actuales, especialmente los enlaces que puedan sustituirse.</p>':''}
-        ${cambios.map((x,i)=>`<details class="bloque" open><summary>${esc(x.alta?'Añadir · '+(x.titulo||x.id):x.titulo||x.tipo+' · '+x.id)}</summary><label class="check"><input type="checkbox" data-ia-op="${i}" checked> Aplicar cambio</label>
-        ${Object.keys(x.despues).map(k=>`<div class="ia-cambio"><strong>${esc(nombresCampos[k]||k)}</strong><small>Antes</small>${valorPrevia(x.antes[k],k)}<small>Propuesta</small>${valorPrevia(x.despues[k],k)}</div>`).join('')}${(x.avisos||[]).map(a=>`<p role="status">${esc(a)}</p>`).join('')}</details>`).join('')}
+        <div class="hoja-botones"><button type="button" class="btn btn--fantasma btn--sm" id="iaTodos">Seleccionar todos</button><button type="button" class="btn btn--fantasma btn--sm" id="iaNinguno">Quitar selección</button></div>
+        ${cambios.map((x,i)=>`<div class="bloque ia-fila"><label class="check"><input type="checkbox" data-ia-op="${i}" checked><strong>${esc(x.alta?'Añadir · '+(x.titulo||x.id):x.despues.titulo||x.titulo||x.tipo+' · '+x.id)}</strong></label><details ${cambios.length<=5?'open':''}><summary>Ver ${Object.keys(x.despues).length} campos${x.reserva?' · reserva confirmada':''}</summary>
+        ${Object.keys(x.despues).map(k=>`<div class="ia-cambio"><strong>${esc(nombresCampos[k]||k)}</strong><small>Antes</small>${valorPrevia(x.antes[k],k)}<small>Propuesta</small>${valorPrevia(x.despues[k],k)}</div>`).join('')}${(x.avisos||[]).map(a=>`<p role="status">${esc(a)}</p>`).join('')}</details></div>`).join('')}
         <button type="button" class="btn" id="aplicarIA">Confirmar selección</button>`;
+      $('#iaTodos',previa).onclick=()=>$$('[data-ia-op]',previa).forEach(b=>b.checked=true);
+      $('#iaNinguno',previa).onclick=()=>$$('[data-ia-op]',previa).forEach(b=>b.checked=false);
       $('#aplicarIA',previa).onclick=async()=>{
         if(guardando||n!==generacion||!propuesta||!cambios)return;
         const seleccion=$$('[data-ia-op]:checked',previa).map(x=>Number(x.dataset.iaOp));

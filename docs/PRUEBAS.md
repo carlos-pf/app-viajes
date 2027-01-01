@@ -122,3 +122,9 @@ Suite de desarrollo: 74 pruebas unitarias superadas y 4 pruebas HTTP de previsua
 ## Detalle de actividad y títulos automáticos (01-01-2027)
 - 110 pruebas Node, 4 comprobaciones HTTP de previsualización, sintaxis JS y diferencias. Casos nuevos: título automático/legado, descripción unificada, ficha visual sin campos vacíos, intercambio parcial de una reserva sin cambiar contratación y exportación de 200 actividades.
 - Revisión interactiva en móvil simulado (390 × 844 CSS px, viaje ficticio aislado): ficha de vuelo, edición de transporte con título automático, alta de cena sin título manual y comprobación de guardado y ficha. El navegador no se conectó a Firebase. Sin migración, reglas, configuración, dependencias o datos reales modificados. Pendientes Android físico y pruebas de sincronización de cuentas.
+
+### Revisión 2027-01-01: actividades y catálogo
+- `npm --prefix tests test`: 114 pruebas superadas (110 existentes, cuatro nuevas de catálogo, nombres, normalización masiva y recuperación). Pruebas sobre memoria/local, no sobre Firestore real.
+- Revisadas visualmente las 12 pantallas principales y del viaje a 390 × 844 con datos ficticios. Probado añadir una idea de restaurante, seleccionarla desde una cena y guardar; la sugerencia permanece disponible. No se modificó la portada de Lisboa.
+- Propuesta de normalización privada del viaje: 176 operaciones validadas, aplicada y recuperada en memoria con comprobación de fechas, horas, importes, localizadores y reservas confirmadas. El archivo y los datos reales no forman parte del repositorio.
+- No se ejecutó el navegador automatizado de Python al faltar el binario Chromium; se sustituyó por revisión interactiva. No se ejecutó el emulador Firestore por falta de dependencias instaladas ni se tocaron reglas, autenticación o datos remotos. Se requiere comprobación de sincronización por los propietarios tras publicar.

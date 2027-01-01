@@ -1,3 +1,4 @@
+import {fichaIdea,referenciaCatalogo} from '../catalogo.js';
 import {verRegistro} from './editar-registro.js';
 // Calendario y jornadas detalladas en una única página continua.
 import { elementosAgenda } from '../logistica.js';
@@ -197,7 +198,7 @@ export function pintar(cont,ctx) {
     const candidatas=elementos.filter(e=>e.entidad!=='reserva'&&(e.estado==='idea'||pendientes.includes(e)));
     const c=abrirHoja(`<h2 class="hoja-titulo">Añadir al día</h2><button type="button" class="btn btn--bloque" id="nuevaAct">Nueva actividad</button>${candidatas.map(e=>`<button type="button" class="mini" data-add-existente="${esc(e.id)}"><span class="mini-texto"><strong>${esc(e.titulo)}</strong><small>${e.estado==='idea'?'Idea':'Sin asignar'}</small></span></button>`).join('')}`);
     $('#nuevaAct',c).onclick=()=>{cerrarHoja();hojaElemento(ctx,base);};
-    $$('[data-add-existente]',c).forEach(x=>x.onclick=()=>{const e=elementos.find(y=>y.id===x.dataset.addExistente);cerrarHoja();hojaElemento(ctx,{...e,...base,etapaId:e.etapaId||base.etapaId});});
+    $$('[data-add-existente]',c).forEach(x=>x.onclick=()=>{const e=elementos.find(y=>y.id===x.dataset.addExistente);cerrarHoja();hojaElemento(ctx,{...e,...(e.estado==='idea'?{id:undefined,...referenciaCatalogo(fichaIdea(e,ctx.viaje)),reserva:null,localizador:null,costeReal:null}:{}),...base,etapaId:e.etapaId||base.etapaId});});
   });
   $$('.act',cont).forEach(card=>{const b=$('[data-accion="ver"]',card);if(b)b.onclick=()=>verRegistro(ctx,agenda.find(x=>x.id===card.dataset.id)||elementos.find(x=>x.id===card.dataset.id));});
   const modo=$('#modoEnPlan',cont);if(modo){if(modoAbierto)$('#modoEnPlanDetalles',cont).open=true;pintarModo(modo,ctx);}

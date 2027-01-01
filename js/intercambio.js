@@ -1,3 +1,4 @@
+import {CAMPOS_CATALOGO,validarFuentes,datosCatalogo} from './catalogo.js';
 import {clasificacionValida,nombreActividad,instruccionesClasificacion,tituloAutomatico,usaTituloAutomatico} from './clasificacion-actividad.js';
 import {coordenadas,normalizarCoordenadas} from './geo.js';
 import {regionEtapa} from './regiones-es.js';
@@ -8,6 +9,11 @@ import {categoriaEnlaceValida} from './categorias-enlaces.js';
 import {esFijo,perteneceJornada} from './planificador.js';
 export const FORMATO='viajes-cambios-v1';
 export const MAX_OPS=30;
+export const MAX_OPS_NORMALIZACION=220;
+// Importación ampliada solo para normalización de registros existentes y nuevas ideas sin fecha.
+const CAMPOS_NORMALIZACION=new Set(['titulo','tipo','claseActividad','subtipoActividad','modalidadActividad','nombreLugar','localidad','origen','destino','descripcion','notas','recomendadoPor','ubicacion','lat','lng','enlaces','reserva',...CAMPOS_CATALOGO]);
+const CAMPOS_IDEA=new Set([...CAMPOS_NORMALIZACION,'estado','fecha','jornadaId','etapaId','pais']);
+
 // Firestore puede devolver las mismas claves en otro orden. Los arrays conservan
 // su orden (por ejemplo enlaces, operaciones y agenda); los mapas no.
 export function jsonCanonico(valor){
@@ -49,8 +55,8 @@ const opcionesDetalle=d=>d===true?{descripcion:true,ubicacion:true}:d&&typeof d=
 const campos=(tipo,detalle)=>{
  if(tipo!=='actividad')return CAMPOS[tipo];
  const d=opcionesDetalle(detalle);
- return {...CAMPOS.actividad,...(d.descripcion?{descripcion:opcional(4000)}:{}),...(d.ubicacion?{ubicacion:opcional(300),nombreLugar:opcional(200),origen:opcional(200),destino:opcional(200),lat:v=>v===null||(typeof v==='number'&&Number.isFinite(v)&&v>=-90&&v<=90),lng:v=>v===null||(typeof v==='number'&&Number.isFinite(v)&&v>=-180&&v<=180)}:{}),
-  ...(d.notas?{notas:opcional(4000),recomendadoPor:opcional(1000)}:{}),
+ return {...CAMPOS.actividad,...(d.descripcion?{descripcion:opcional(4000)}:{}),...(d.ubicacion?{ubicacion:opcional(300),localidad:opcional(200),pais:v=>v===null||typeof v==='string'&&/^[A-Z]{2}$/.test(v),nombreLugar:opcional(200),origen:opcional(200),destino:opcional(200),lat:v=>v===null||(typeof v==='number'&&Number.isFinite(v)&&v>=-90&&v<=90),lng:v=>v===null||(typeof v==='number'&&Number.isFinite(v)&&v>=-180&&v<=180)}:{}),
+  ...(d.notas?{notas:opcional(4000),recomendadoPor:opcional(1000),zona:opcional(200),region:opcional(200),cocina:opcional(200),precioOrientativo:opcional(200),horarios:opcional(500),fuentes:v=>v===null||validarFuentes(v),reservaRecomendada:v=>v===null||['si','no','desconocido'].includes(v)}:{}),
   ...(d.enlaces?{enlaces:v=>Array.isArray(v)&&v.length<=30&&v.every(enlaceValido)}:{})};
 };
 const deduplicarEnlaces=links=>{const vistos=new Set();return links.filter(l=>{const key=urlSegura(l.url);if(vistos.has(key))return false;vistos.add(key);return true;});};
@@ -96,7 +102,7 @@ export function construirIntercambio(viaje,elementos,jornadas,ambito,id,detalle=
       'Para enlaces devuelve la lista completa, conservando los existentes, sin duplicados. Cada enlace: etiqueta, url HTTP(S), clase opcional web/mapa/reserva y categoria opcional como-llegar/ruta-andando/informacion/otros. Usa solo enlaces reales comprobados. Los campos que omitas no cambian.',
       'Conserva las reservas y horarios existentes salvo que el usuario solicite expresamente cambiarlos. En cada alta indica explícitamente fecha, jornadaId y etapaId según corresponda (null si no hay); para un día de calendario sin jornada, utiliza fecha igual al id del ámbito y jornadaId null.',
       'Usa la clasificación de actividades facilitada para actividades nuevas y reclasificación. En transporte y comida estructurados la app genera el título; omítelo si se proporcionan los campos completos. No adivines origen, destino ni modalidad. Si se fusionan notas con descripción, conserva todo el texto útil y devuelve notas: null.',
-      'Máximo 30 operaciones independientes por propuesta. Si hay más, devuelve varios archivos con identificadores de intercambio distintos. Cada idOperacion debe ser único (letras, números, guiones). Agrupa cambios de un mismo registro en una operación.',
+      'Máximo 30 operaciones independientes por propuesta ordinaria. Para normalización exclusivamente de textos, clasificación, ubicación y fuentes de registros existentes y nuevas ideas sin fecha, usa normalizacion:true (hasta 220 operaciones), copia revision de cada registro editado y no modifiques reservas, importes ni horarios. En altas de ideas indica estado:idea, fecha:null, jornadaId:null y etapaId explícita o null. Incluye datos del catálogo solo si proceden de una fuente fiable: localidad, zona, region, fuentes [{tipo:personal/lista/ia/otra,nombre}], cocina, precioOrientativo, horarios, reservaRecomendada. No inventes datos. Cada idOperacion es único. Si supera el límite de tamaño, divide la propuesta.',
       'No inventes fechas, reservas ni referencias. En un ámbito de actividad no puedes añadir otras. No se admiten cambios de fecha de jornadas/etapas ni cambios de costes en este protocolo.'
     ],clasificacionActividades:instruccionesClasificacion(),restricciones:{camposPermitidos:Object.fromEntries(Object.keys(CAMPOS).map(k=>[k,Object.keys(campos(k,detalle))])),fechaInicio:viaje.fechaInicio??null,fechaFin:viaje.fechaFin??null,paises:viaje.paises||[]},
     contexto:{viaje:v,etapas,jornadas:dias,actividades:acts},
@@ -106,12 +112,13 @@ export function construirIntercambio(viaje,elementos,jornadas,ambito,id,detalle=
   return {ticket,documento};
 }
 export function validarPropuesta(raw) {
-  keys(raw,['formato','intercambioId','viajeId','operaciones']);
-  if(raw.formato!==FORMATO||!idValido(raw.intercambioId)||!idValido(raw.viajeId)||!Array.isArray(raw.operaciones)||!raw.operaciones.length||raw.operaciones.length>MAX_OPS)
+  keys(raw,['formato','intercambioId','viajeId','operaciones','normalizacion']);
+  if(raw.normalizacion!==undefined&&raw.normalizacion!==true)throw Error('Modo de normalización no válido.');
+  if(raw.formato!==FORMATO||!idValido(raw.intercambioId)||!idValido(raw.viajeId)||!Array.isArray(raw.operaciones)||!raw.operaciones.length||raw.operaciones.length>(raw.normalizacion?MAX_OPS_NORMALIZACION:MAX_OPS))
     throw Error('Propuesta no válida: formato, identificadores o número de operaciones.');
   const opIds=new Set(), targets=new Set();
   for(const op of raw.operaciones){
-    keys(op,['idOperacion','accion','tipo','id','campos']);
+    keys(op,['idOperacion','accion','tipo','id','campos','revision']);
     if(!idValido(op.idOperacion)||opIds.has(op.idOperacion)||!['editar','mover','retirar','añadir'].includes(op.accion)||!Object.hasOwn(CAMPOS,op.tipo))throw Error('Operación no válida o repetida.');
     opIds.add(op.idOperacion);
     if(op.accion==='añadir'){
@@ -120,7 +127,17 @@ export function validarPropuesta(raw) {
       if(!idValido(op.id)||targets.has(op.tipo+':'+op.id))throw Error('Referencia inválida o registro repetido.');
       targets.add(op.tipo+':'+op.id);
     }
-    if(!OBJ(op.campos)||Object.keys(op.campos).length>20)throw Error('Campos incorrectos.');
+    if(op.revision!==undefined){
+      keys(op.revision,['version','actualizado']);
+      if(op.accion!=='editar'||!Number.isInteger(op.revision.version)||op.revision.version<0||!(op.revision.actualizado===null||TEXTO(op.revision.actualizado,100)))throw Error('Revisión de origen no válida.');
+    }
+    if(!OBJ(op.campos)||Object.keys(op.campos).length>25)throw Error('Campos incorrectos.');
+    if(raw.normalizacion){
+      if(op.tipo!=='actividad'||!['editar','añadir'].includes(op.accion))throw Error('La normalización solo admite editar actividades o añadir ideas.');
+      if(op.accion==='editar'&&(!op.revision||Object.keys(op.campos).some(k=>!CAMPOS_NORMALIZACION.has(k))))throw Error('La normalización exige la revisión original y no permite modificar horarios, reservas confirmadas ni costes.');
+      if(op.accion==='añadir'&&(op.campos.estado!=='idea'||op.campos.fecha!==null||op.campos.jornadaId!==null||Object.keys(op.campos).some(k=>!CAMPOS_IDEA.has(k))||op.campos.reserva!=null))throw Error('Solo se pueden añadir ideas sin fecha ni reserva en una normalización.');
+      if(Object.hasOwn(op.campos,'reserva')&&op.campos.reserva!==null)throw Error('No puedes confirmar una reserva por normalización.');
+    }
     if(op.accion==='retirar'&&(op.tipo!=='actividad'||Object.keys(op.campos).length))throw Error('Retirar solo admite actividad y campos vacíos.');
     if(op.accion==='mover'&&(op.tipo!=='actividad'||Object.keys(op.campos).some(k=>!['fecha','jornadaId','etapaId','franja','hora','horaFin','orden'].includes(k))))throw Error('Movimiento no permitido.');
   }
@@ -224,7 +241,7 @@ export function prepararPropuesta(ticket,raw,viaje,registros){
   const jornadas=registros.filter(r=>r.entidad==='jornada');
   const contexto=registros.filter(r=>ticket.contextoIds?.includes(r.id)&&registroActividad(r));
   for(const op of raw.operaciones){
-    const val=campos(op.tipo,ticket.detalle); keys(op.campos,Object.keys(val));
+    const val={...campos(op.tipo,ticket.detalle),...(raw.normalizacion&&op.tipo==='actividad'?{reserva:v=>v===null,descripcion:opcional(8000)}:{})}; keys(op.campos,Object.keys(val));
     for(const [k,v] of Object.entries(op.campos))if(!val[k](v))throw Error('Valor no válido en '+k+'.');
     let original, id=op.id, patch={...op.campos};
     if(patch.enlaces)patch.enlaces=deduplicarEnlaces(patch.enlaces);
@@ -241,7 +258,7 @@ export function prepararPropuesta(ticket,raw,viaje,registros){
       if(patch.claseActividad&&clasificacionValida(patch)){
         const auto=tituloAutomatico(patch);
         if(usaTituloAutomatico(patch)&&!auto)throw Error('Completa los datos para generar el título de transporte o comida.');
-        patch.titulo=auto||nombreActividad(patch)||patch.titulo;
+        patch.titulo=auto||patch.titulo||nombreActividad(patch);
       }
       if(!patch.titulo)throw Error('La alta necesita título.');
       validarActividad(patch,viaje,jornadas,ticket);
@@ -251,18 +268,23 @@ export function prepararPropuesta(ticket,raw,viaje,registros){
     if(!t)throw Error('Registro fuera del ámbito exportado.');
     original=op.tipo==='viaje'?viaje:op.tipo==='etapa'?viaje.etapas.find(e=>e.id===id):porId.get(id);
     if(!original||!mismaRevision(op.tipo==='etapa'?viaje:original,t.revision))throw Error(ticket.origenAmbito?'Conflicto: el registro cambió desde la revisión. Pulsa Revisar cambios de nuevo.':'Conflicto: el registro ha cambiado desde la exportación. Exporta de nuevo.');
+    if(op.revision&&!mismaRevision(op.tipo==='etapa'?viaje:original,op.revision))throw Error('Conflicto: '+(original.titulo||'registro')+' cambió desde la exportación. Exporta de nuevo antes de aplicar la normalización.');
     if(op.tipo==='actividad'){
+      if(raw.normalizacion){
+       if(patch.tipo&&patch.tipo!==original.tipo&&reservaVinculada(original,registros))throw Error('No puedes reclasificar el tipo de una reserva confirmada.');
+       if(Object.hasOwn(patch,'reserva')&&(original.reserva!=='por-reservar'||original.entidad==='reserva'||reservaVinculada(original,registros)||!['casa','picnic'].includes(patch.modalidadActividad||original.modalidadActividad)))throw Error('Solo se puede retirar una reserva pendiente de una comida en casa o pícnic.');
+      }
       if(!registroActividad(original)||(!ticket.avisosReservas&&esFijo(original))||!permitido(original,ticket.ambito,jornadas))throw Error('Actividad fuera del ámbito.');
       if(original.entidad==='reserva'){
-        const clasificacion=['transporte','comida'].includes(original.tipo)&&(!Object.hasOwn(patch,'claseActividad')||patch.claseActividad===original.tipo)?['claseActividad','subtipoActividad','modalidadActividad','nombreLugar',...(original.tipo==='transporte'?['origen','destino']:[])]:[];
+        const clasificacion=['transporte','comida'].includes(original.tipo)&&(!Object.hasOwn(patch,'claseActividad')||patch.claseActividad===original.tipo)?['claseActividad','subtipoActividad','modalidadActividad','nombreLugar',...(original.tipo==='transporte'?['origen','destino']:['localidad'])]:[];
         if(op.accion==='retirar'||Object.keys(patch).some(k=>!['titulo','fecha','fechaFin','hora','horaFin','descripcion','notas','ubicacion','lat','lng','enlaces',...clasificacion].includes(k)))throw Error('Los datos de contratación y vínculos de esta reserva se editan en su ficha.');
       }
-      const afectaTitulo=['claseActividad','subtipoActividad','modalidadActividad','nombreLugar','origen','destino','tipo','titulo'].some(k=>Object.hasOwn(patch,k));
+      const afectaTitulo=['claseActividad','subtipoActividad','modalidadActividad','nombreLugar','localidad','origen','destino','tipo','titulo'].some(k=>Object.hasOwn(patch,k));
       const combinado={...original,...patch};
       if(op.accion==='editar'&&afectaTitulo&&usaTituloAutomatico(combinado)){
         const auto=tituloAutomatico(combinado);
         if(auto){patch.titulo=auto;}
-        else if(['claseActividad','subtipoActividad','modalidadActividad','nombreLugar','origen','destino'].some(k=>Object.hasOwn(patch,k)))throw Error('Completa los datos para generar el título de transporte o comida.');
+        else if(['claseActividad','subtipoActividad','modalidadActividad','nombreLugar','localidad','origen','destino'].some(k=>Object.hasOwn(patch,k)))throw Error('Completa los datos para generar el título de transporte o comida.');
       }
       if(op.accion==='retirar')patch={estado:'descartado'};
       validarActividad({...original,...patch},viaje,jornadas,ticket);

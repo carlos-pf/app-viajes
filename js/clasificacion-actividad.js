@@ -48,8 +48,16 @@ export function nombreActividad(d={}){
  const c=tipoActividad(d.claseActividad),s=c?.sub.find(s=>s.id===d.subtipoActividad);
  const nombre=String(d.nombreLugar||'').trim(),origen=String(d.origen||'').trim(),destino=String(d.destino||'').trim();
  if(!c)return '';
- if(c.id==='transporte')return origen&&destino?'Traslado de '+origen+' a '+destino:'';
- if(c.id==='comida')return s?s.nombre+(d.modalidadActividad==='casa'?' en casa':nombre?' en '+nombre:d.modalidadActividad==='picnic'?' de picnic':d.modalidadActividad==='restaurante'?' en restaurante':''):'';
+ if(c.id==='transporte'){
+  const prefijo={avion:'Vuelo',ferry:'Ferry',tren:'Tren',bus:'Autobús',taxi:'Taxi',coche:'En coche'}[medioTransporte(d)]||'Traslado';
+  return origen&&destino?prefijo+' de '+origen+' a '+destino:'';
+ }
+ if(c.id==='comida'){
+  if(d.estado==='idea'&&d.modalidadActividad==='restaurante'&&!s)return nombre;
+  if(!s)return '';
+  const localidad=String(d.localidad||'').trim();
+  return s.nombre+(d.modalidadActividad==='casa'?' en casa':d.modalidadActividad==='picnic'?' de pícnic'+(nombre?' en '+nombre:''):nombre?' en '+nombre:d.modalidadActividad==='restaurante'?' en '+(localidad||'restaurante'):localidad?' en '+localidad:'');
+ }
  if(c.id==='visita')return nombre?(d.modalidadActividad==='guiado'?'Tour guiado por ':'Visita a ')+nombre:'';
  if(c.id==='deporte')return s?(s.id==='senderismo'?'Ruta de senderismo':d.modalidadActividad==='organizado'?'Actividad de '+s.nombre.toLowerCase():s.nombre)+(nombre?' · '+nombre:''):'';
  if(c.id==='compras')return nombre?'Compra en '+nombre:s?'Compra en '+s.nombre.toLowerCase():'';
@@ -57,10 +65,11 @@ export function nombreActividad(d={}){
  return nombre;
 }
 // El título de los transportes y comidas estructurados deriva de sus campos, no se edita.
-export const usaTituloAutomatico=e=>['transporte','comida'].includes(e?.claseActividad||e?.tipo);
+export const usaTituloAutomatico=e=>['transporte','comida','compras'].includes(e?.claseActividad||e?.tipo);
 export function tituloAutomatico(e={}){
  const clase=e.claseActividad||e.tipo;
  if(!usaTituloAutomatico(e))return '';
+ if(clase==='comida'&&e.estado==='idea'&&e.modalidadActividad==='restaurante'&&!e.subtipoActividad)return String(e.nombreLugar||'').trim();
  if(clase==='comida'&&(!tipoActividad('comida').sub.some(s=>s.id===e.subtipoActividad)||!tipoActividad('comida').mod.some(m=>m.id===e.modalidadActividad)))return '';
  return nombreActividad({...e,claseActividad:clase});
 }
@@ -76,12 +85,12 @@ export function descripcionUnificada(e={}){
  if(!n||d===n||d.split(/\n\s*\n/).some(parte=>parte.trim()===n))return d;
  return [d,n].filter(Boolean).join('\n\n');
 }
-export const CAMPOS_CLASIFICACION=['claseActividad','subtipoActividad','modalidadActividad','nombreLugar','origen','destino'];
+export const CAMPOS_CLASIFICACION=['claseActividad','subtipoActividad','modalidadActividad','nombreLugar','origen','destino','localidad'];
 export function clasificacionValida(e={}){
  const c=tipoActividad(e.claseActividad);
  if(!e.claseActividad)return !e.subtipoActividad&&!e.modalidadActividad;
  if(!c||e.tipo&&e.tipo!==c.tipo)return false;
- return (!e.subtipoActividad||c.sub.some(s=>s.id===e.subtipoActividad))&&(!e.modalidadActividad||c.mod?.some(s=>s.id===e.modalidadActividad))&&['nombreLugar','origen','destino'].every(k=>e[k]==null||typeof e[k]==='string'&&e[k].length<=200);
+ return (!e.subtipoActividad||c.sub.some(s=>s.id===e.subtipoActividad))&&(!e.modalidadActividad||c.mod?.some(s=>s.id===e.modalidadActividad))&&['nombreLugar','origen','destino','localidad'].every(k=>e[k]==null||typeof e[k]==='string'&&e[k].length<=200);
 }
 export function requiereReserva(e){return e.entidad==='reserva'||['reservado','por-reservar'].includes(e.reserva)||['pendiente','contratada'].includes(e.contratacion)||e.estado==='reservado';}
 // Los traslados históricos ambiguos no se reclasifican ni se escriben; las reservas explícitas se mantienen.
@@ -96,7 +105,7 @@ export function grupoLogistica(e){
   // No asumir que un traslado sin medio es un vuelo; preservar conexiones ambiguas que no son claramente locales.
   return /\b(traslado|transporte|desplazamiento|hasta|trayecto)\b/.test(norm(e.titulo))?null:'transporte';
  }
- if(e.tipo==='comida')return requiereReserva(e)?'comida':null;
+ if(e.tipo==='comida')return requiereReserva(e)&&(!e.modalidadActividad||e.modalidadActividad==='restaurante'||e.entidad==='reserva'||e.reserva==='reservado')?'comida':null;
  if(e.tipo==='entrada'||(e.tipo==='actividad'&&requiereReserva(e)))return requiereReserva(e)?'entrada':null;
  return requiereReserva(e)?(e.entidad==='reserva'?'otro':'entrada'):null;
 }

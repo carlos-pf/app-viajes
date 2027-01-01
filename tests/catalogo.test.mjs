@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fichaIdea,fichaBiblioteca,combinarCatalogo,filtrarCatalogo,referenciaCatalogo,ideaDesdeActividad,datosCatalogo} from '../js/catalogo.js';
+import {FORMATO,validarPropuesta,prepararImportacionLibre} from '../js/intercambio.js';
+import {tituloAutomatico} from '../js/clasificacion-actividad.js';
+import {revisionDe} from '../js/modelo.js';
+import * as datos from '../js/datos.js';
+const v={id:'v-qa',nombre:'Viaje de prueba',fechaInicio:'2027-01-07',fechaFin:'2027-01-17',paises:['ES'],etapas:[{id:'a',nombre:'Zona Norte',pais:'ES'}]};
+const r={id:'idea-qa',titulo:'Restaurante del ejemplo',estado:'idea',tipo:'comida',claseActividad:'comida',modalidadActividad:'restaurante',nombreLugar:'Restaurante del ejemplo',localidad:'Pueblo ficticio',pais:'ES',etapaId:'a',fuentes:[{tipo:'personal',nombre:'Amiga'}]};
+test('catálogo: deduplica fichas por nombre, país y localidad, fusionando fuentes sin adivinar localidades',()=>{
+ const a=fichaIdea(r,v),b=fichaBiblioteca({id:'b',nombre:r.titulo,tipo:'comida',estado:'activo',pais:'ES',localidad:r.localidad,fuentes:[{tipo:'lista',nombre:'Lista'}]});
+ const c=combinarCatalogo([a,b]);
+ assert.equal(c.length,1);assert.equal(c[0].fuentes.length,2);
+ assert.equal(combinarCatalogo([a,{...b,localidad:'Otra localidad'}]).length,2);
+ assert.equal(filtrarCatalogo(c,{categoria:'restaurante',zona:'pueblo ficticio'}).length,1);
+ assert.equal(filtrarCatalogo([fichaIdea({...r,modalidadActividad:null,nombreLugar:null,titulo:'Idea genérica'},v)],{categoria:'restaurante'}).length,0);
+ assert.equal(filtrarCatalogo(c,{categoria:'restaurante',busqueda:'Amiga'}).length,1);
+});
+test('referencia y título de comida no convierten una recomendación en reserva',()=>{
+ assert.equal(tituloAutomatico(r),r.nombreLugar);
+ assert.equal(tituloAutomatico({...r,estado:'planificado',subtipoActividad:'cena',nombreLugar:null}),'Cena en Pueblo ficticio');
+ assert.equal(tituloAutomatico({...r,estado:'planificado',subtipoActividad:'cena'}),'Cena en Restaurante del ejemplo');
+ const ficha=ideaDesdeActividad({...r,estado:'planificado',subtipoActividad:'cena',reserva:'reservado',costeReal:42,localizador:'secreto',hora:'21:00',enlaces:[{clase:'reserva',url:'https://example.test/booking'}]},v,'i');
+ assert.equal(ficha.estado,'idea');assert.equal(ficha.hora,null);assert.equal(ficha.subtipoActividad,null);assert.equal(ficha.localizador,undefined);assert.equal(ficha.costeReal,undefined);assert.deepEqual(ficha.enlaces,[]);
+ assert.equal(referenciaCatalogo(fichaIdea(r,v)).origenIdeaId,r.id);
+ assert.deepEqual(datosCatalogo({fuentes:null}),{fuentes:[]});
+ assert.throws(()=>datosCatalogo({fuentes:[{tipo:'inventado',nombre:'X'}]}),/Fuentes/);
+});
+test('normalización masiva verifica revisión original, límites y campos seguros',async()=>{
+ const rows=Array.from({length:122},(_,i)=>({id:'r-'+i,entidad:'actividad',tipo:'actividad',titulo:'Actividad '+i,estado:'idea',versionContenido:2,actualizado:'2027-01-01T10:00:00Z'}));
+ const ops=rows.map((r,i)=>({idOperacion:'op-'+i,accion:'editar',tipo:'actividad',id:r.id,revision:revisionDe(r),campos:{descripcion:'Un único texto',notas:null}}));
+ const raw={formato:FORMATO,normalizacion:true,intercambioId:'qa',viajeId:v.id,operaciones:ops};
+ assert.throws(()=>validarPropuesta({...raw,normalizacion:undefined}),/número de operaciones/);
+ assert.equal(prepararImportacionLibre(v,rows,raw,'qa').cambios.length,122);
+ assert.throws(()=>prepararImportacionLibre(v,[{...rows[0],versionContenido:3},...rows.slice(1)],raw,'qa'),/cambió/);
+ assert.throws(()=>validarPropuesta({...raw,operaciones:[{...ops[0],campos:{hora:'15:00'}}]}),/no permite/);
+ assert.throws(()=>validarPropuesta({...raw,operaciones:[{...ops[0],revision:undefined}]}),/revisión original/);
+ const alta={idOperacion:'alta',accion:'añadir',tipo:'actividad',campos:{titulo:'Restaurante de prueba',tipo:'comida',claseActividad:'comida',modalidadActividad:'restaurante',nombreLugar:'Restaurante de prueba',estado:'idea',fecha:null,jornadaId:null,etapaId:null}};
+ assert.equal(prepararImportacionLibre(v,rows,{...raw,operaciones:[alta]},'qa').cambios[0].despues.estado,'idea');
+ assert.throws(()=>validarPropuesta({...raw,operaciones:[{...alta,campos:{...alta.campos,fecha:'2027-01-08'}}]}),/sin fecha/);
+});
+test('lote: preserva una reserva fija, aplica selección, impide repetir y permite recuperación',async()=>{
+ const mem=new Map();globalThis.localStorage={getItem:k=>mem.get(k)??null,setItem:(k,x)=>mem.set(k,String(x)),removeItem:k=>mem.delete(k)};
+ const a={id:'a1',tipo:'comida',entidad:'actividad',titulo:'Cena vieja',estado:'planificado',fecha:'2027-01-07',hora:'21:00',reserva:'reservado',localizador:'privado',costeReal:60,versionContenido:3,actualizado:'2027-01-01T10:00:00Z'};
+ await datos.crearViajeCompleto(v,[a,r]);
+ const rows=await datos.getElementos(v.id),orig=rows.find(x=>x.id===a.id);
+ const op={idOperacion:'op1',accion:'editar',tipo:'actividad',id:a.id,revision:revisionDe(orig),campos:{claseActividad:'comida',subtipoActividad:'cena',modalidadActividad:'restaurante',nombreLugar:'Restaurante elegido',localidad:'Pueblo ficticio'}};
+ const raw={formato:FORMATO,normalizacion:true,intercambioId:'qa-seleccion',viajeId:v.id,operaciones:[op]};
+ const revision=await datos.revisarImportacionIA(v.id,raw);
+ assert.equal(revision.cambios[0].reserva,true);
+ assert.throws(()=>prepararImportacionLibre(v,rows,{...raw,operaciones:[{...op,campos:{tipo:'transporte'}}]},'qa'),/reserva confirmada/);
+ await datos.aplicarImportacionIA(v.id,revision,[0]);
+ const final=(await datos.getElementos(v.id)).find(x=>x.id===a.id);
+ assert.equal(final.titulo,'Cena en Restaurante elegido');assert.equal(final.hora,a.hora);assert.equal(final.reserva,a.reserva);assert.equal(final.costeReal,a.costeReal);assert.equal(final.localizador,a.localizador);
+ assert.equal((await datos.revisarImportacionIA(v.id,raw)).repetido,true);
+ await datos.recuperarIntercambio(v.id,revision.ticket.intercambioId);
+ assert.equal((await datos.getElementos(v.id)).find(x=>x.id===a.id).titulo,a.titulo);
+});

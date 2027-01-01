@@ -45,7 +45,7 @@ export function jornadasPlan(jornadas, fechas, elementos, etapasEnFecha=()=>[]) 
 
 export const MAX_MOVIMIENTO=40;
 export function sePuedeMover(e,elementos){
- return !!e&&(!e.entidad||e.entidad==='actividad')&&esActivo(e)&&e.estado!=='hecho'&&
+ return !!e&&(!e.entidad||e.entidad==='actividad')&&e.tipo!=='alojamiento'&&esActivo(e)&&e.estado!=='hecho'&&
   (!e.fechaFin||e.fechaFin===e.fecha);
 }
 export function firmaPlan(viaje,registros){

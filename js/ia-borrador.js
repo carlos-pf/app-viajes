@@ -1,3 +1,4 @@
+import {CAMPOS_CLASIFICACION,clasificacionValida,instruccionesClasificacion} from './clasificacion-actividad.js';
 import {esc,$} from './ui.js';
 import {fechaIsoValida,TEMPORADAS} from './modelo.js';
 import {PAISES} from './paises.js';
@@ -7,7 +8,7 @@ import {extraerJsonDeTexto} from './importar.js';
 const campos={
  viaje:['nombre','paises','fechaInicio','fechaFin','anio','temporada','duracionEstimada','etapas'],
  etapa:['nombre','pais','ccaa','fechaInicio','fechaFin'],
- actividad:['titulo','tipo','pais','fecha','fechaFin','hora','horaFin','franja','ubicacion','descripcion']
+ actividad:['titulo','tipo','pais','fecha','fechaFin','hora','horaFin','franja','ubicacion','descripcion',...CAMPOS_CLASIFICACION]
 };
 const codigos=new Set(PAISES.map(p=>p.codigo));
 export function validarBorrador(raw,tipo,token){
@@ -28,6 +29,7 @@ export function validarBorrador(raw,tipo,token){
    else if(k==='franja'){if(!['mañana','mediodía','tarde','noche'].includes(v))throw Error('Franja no válida.');}
    else if(typeof v!=='string'||!v.trim()||v.length>3000)throw Error('Texto no válido.');
   }
+  if(t==='actividad'&&!clasificacionValida(d))throw Error('Tipo, subtipo o modalidad de actividad no válidos.');
   const inicio=d.fechaInicio||d.fecha;
   if(inicio&&d.fechaFin&&d.fechaFin<inicio)throw Error('Fechas invertidas.');
   if(t==='viaje'&&((!!d.fechaInicio!==!!d.fechaFin)||(!!d.anio!==!!d.temporada)))throw Error('Completa ambos extremos del periodo.');
@@ -38,7 +40,7 @@ export function validarBorrador(raw,tipo,token){
 }
 export function montarBorradorIA(cont,tipo,contexto,aplicar){
  if(!cont)return;
- const token=uuid(),doc={tipo,token,contexto,camposPermitidos:campos[tipo],...(tipo!=='actividad'?{comunidadesEspana:REGIONES_ES.map(({codigo,nombre})=>({codigo,nombre}))}:{}),instrucciones:'Devuelve únicamente JSON con tipo, token y datos. Usa solo los campos permitidos. Fechas AAAA-MM-DD, horas HH:mm, países ISO alfa-2. Las etapas españolas pueden incluir ccaa (código de comunidadesEspana); nunca en otros países. En etapas de un viaje usa los mismos campos que en un borrador de etapa. No inventes datos privados.'};
+ const token=uuid(),doc={tipo,token,contexto,camposPermitidos:campos[tipo],...(tipo==='actividad'?{clasificacion:instruccionesClasificacion()}:{}),...(tipo!=='actividad'?{comunidadesEspana:REGIONES_ES.map(({codigo,nombre})=>({codigo,nombre}))}:{}),instrucciones:'Devuelve únicamente JSON con tipo, token y datos. Usa solo los campos permitidos. Fechas AAAA-MM-DD, horas HH:mm, países ISO alfa-2. Las etapas españolas pueden incluir ccaa (código de comunidadesEspana); nunca en otros países. En etapas de un viaje usa los mismos campos que en un borrador de etapa. Para actividades usa la clasificación facilitada; en transporte indica origen y destino, y en los demás casos nombreLugar cuando se conozca. No inventes datos privados.'};
  cont.innerHTML=`<details class="form-detalles"><summary>ChatGPT · preparar ${tipo}</summary><p class="suave">Exporta este contexto, revisa la respuesta y aplícala al borrador. Nada se guarda hasta pulsar Guardar.</p><textarea readonly rows="4" data-contexto>${esc(JSON.stringify(doc,null,2))}</textarea><button type="button" class="btn btn--fantasma btn--sm" data-descarga>Descargar contexto</button><label class="campo"><span>Importar archivo JSON</span><input type="file" data-archivo accept=".json,.txt,application/json,text/plain"></label><label class="campo"><span>O pega la propuesta</span><textarea rows="4" data-respuesta></textarea></label><button type="button" class="btn btn--fantasma btn--sm" data-revisar>Revisar</button><pre class="ia-previa" data-previa hidden></pre><p role="status" data-error></p><button type="button" class="btn btn--sm" data-aplicar disabled>Aplicar al borrador</button></details>`;
  const respuesta=$('[data-respuesta]',cont),vista=$('[data-previa]',cont),error=$('[data-error]',cont),boton=$('[data-aplicar]',cont);
  let propuesta=null;const limpiar=()=>{propuesta=null;vista.hidden=true;boton.disabled=true;error.textContent='';};

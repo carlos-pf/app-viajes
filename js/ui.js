@@ -29,6 +29,7 @@ export function abrirHoja(html) {
   const cont = $('#hojaContenido');
   cont.innerHTML = `<div class="hoja-asa"></div>${html}`;
   if (!hoja.open) hoja.showModal();
+  hoja.scrollTop=0;cont.scrollTop=0;
   $$('[data-cerrar]', cont).forEach((b) => b.addEventListener('click', cerrarHoja));
   hoja.onclick = (ev) => {
     if (ev.target === hoja) cerrarHoja();

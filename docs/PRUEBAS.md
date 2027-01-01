@@ -113,3 +113,8 @@ Suite de desarrollo: 74 pruebas unitarias superadas y 4 pruebas HTTP de previsua
 - 101 pruebas Node (incluidos calendario civil, estimación por persona/grupo y proyección del globo); 4 pruebas HTTP de previsualización.
 - Revisión visual en ancho móvil de 390 × 844 CSS px de las doce pantallas, con datos ficticios aislados: portada, Inicio, Viajes, Biblioteca, Explorar, Ajustes, Resumen, Plan, Mapa, Ideas, Logística y Costes. Revisados también tiempo por etapa y filas del día mediante desplazamiento.
 - El navegador remoto no admite WebGL: se verificó la proyección 2D con textura real, etiquetas y controles, no la variante WebGL. Google Maps permanece desactivado en la copia. No se probaron datos o permisos reales de Firebase.
+
+## Clasificación de actividades y logística (01-01-2027)
+- 106 pruebas Node y 4 pruebas HTTP aisladas; sintaxis JS y comprobación de diferencias. Incluye nombres, iconos, clasificación histórica, reservas, alojamiento por etapa y compatibilidad IA.
+- Revisión interactiva móvil (390 × 844 CSS px): alta ficticia de ferry y cena con reserva, aparición en Logística, alta de alojamiento desde Resumen, selector de visita guiada y generación de título. Se comprobó el formulario compacto de selecciones. Los datos se guardaron únicamente en la copia de prueba aislada.
+- Sin cambios de reglas, configuración, dependencias ni datos reales. Pendiente comprobar dos cuentas reales, Android físico y las pruebas automatizadas de navegador (binario local no disponible).

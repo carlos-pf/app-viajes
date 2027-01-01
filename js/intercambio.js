@@ -1,3 +1,4 @@
+import {clasificacionValida,nombreActividad,instruccionesClasificacion} from './clasificacion-actividad.js';
 import {coordenadas,normalizarCoordenadas} from './geo.js';
 import {regionEtapa} from './regiones-es.js';
 // Protocolo de propuestas: datos externos no son órdenes ni documentos completos.
@@ -34,6 +35,7 @@ const CAMPOS={
   etapa:{nombre:v=>TEXTO(v)},
   jornada:{nombre:v=>v===null||TEXTO(v)},
   actividad:{
+    claseActividad:v=>v===null||TEXTO(v,40),subtipoActividad:v=>v===null||TEXTO(v,40),modalidadActividad:v=>v===null||TEXTO(v,40),
     titulo:v=>TEXTO(v),tipo:ENUM('actividad','comida','transporte','alojamiento','coche','otro'),
     estado:ENUM('idea','planificado','sin-asignar','alternativa','hecho','descartado'),
     fecha:v=>v===null||fechaIsoValida(v),fechaFin:v=>v===null||fechaIsoValida(v),jornadaId:v=>v===null||idValido(v),
@@ -47,7 +49,7 @@ const opcionesDetalle=d=>d===true?{descripcion:true,ubicacion:true}:d&&typeof d=
 const campos=(tipo,detalle)=>{
  if(tipo!=='actividad')return CAMPOS[tipo];
  const d=opcionesDetalle(detalle);
- return {...CAMPOS.actividad,...(d.descripcion?{descripcion:opcional(4000)}:{}),...(d.ubicacion?{ubicacion:opcional(300),lat:v=>v===null||(typeof v==='number'&&Number.isFinite(v)&&v>=-90&&v<=90),lng:v=>v===null||(typeof v==='number'&&Number.isFinite(v)&&v>=-180&&v<=180)}:{}),
+ return {...CAMPOS.actividad,...(d.descripcion?{descripcion:opcional(4000)}:{}),...(d.ubicacion?{ubicacion:opcional(300),nombreLugar:opcional(200),origen:opcional(200),destino:opcional(200),lat:v=>v===null||(typeof v==='number'&&Number.isFinite(v)&&v>=-90&&v<=90),lng:v=>v===null||(typeof v==='number'&&Number.isFinite(v)&&v>=-180&&v<=180)}:{}),
   ...(d.notas?{notas:opcional(4000),recomendadoPor:opcional(1000)}:{}),
   ...(d.enlaces?{enlaces:v=>Array.isArray(v)&&v.length<=30&&v.every(enlaceValido)}:{})};
 };
@@ -93,9 +95,10 @@ export function construirIntercambio(viaje,elementos,jornadas,ambito,id,detalle=
       'Si lat y lng aparecen entre los campos permitidos, devuelve ambas coordenadas numéricas juntas, solo para un punto exacto comprobado en una fuente. No inventes coordenadas ni uses el centro de un mapa o de un municipio como ubicación de una actividad. Si no puedes comprobarlas, omítelas. Dos valores null retiran el marcador.',
       'Para enlaces devuelve la lista completa, conservando los existentes, sin duplicados. Cada enlace: etiqueta, url HTTP(S), clase opcional web/mapa/reserva y categoria opcional como-llegar/ruta-andando/informacion/otros. Usa solo enlaces reales comprobados. Los campos que omitas no cambian.',
       'Conserva las reservas y horarios existentes salvo que el usuario solicite expresamente cambiarlos. En cada alta indica explícitamente fecha, jornadaId y etapaId según corresponda (null si no hay); para un día de calendario sin jornada, utiliza fecha igual al id del ámbito y jornadaId null.',
+      'Usa la clasificación de actividades facilitada para nuevas actividades. Mantén el tipo compatible y no adivines origen, destino ni modalidad.',
       'Máximo 30 operaciones independientes. Cada idOperacion debe ser único (letras, números, guiones). Agrupa cambios de un mismo registro en una operación.',
       'No inventes fechas, reservas ni referencias. En un ámbito de actividad no puedes añadir otras. No se admiten cambios de fecha de jornadas/etapas ni cambios de costes en este protocolo.'
-    ],restricciones:{camposPermitidos:Object.fromEntries(Object.keys(CAMPOS).map(k=>[k,Object.keys(campos(k,detalle))])),fechaInicio:viaje.fechaInicio??null,fechaFin:viaje.fechaFin??null,paises:viaje.paises||[]},
+    ],clasificacionActividades:instruccionesClasificacion(),restricciones:{camposPermitidos:Object.fromEntries(Object.keys(CAMPOS).map(k=>[k,Object.keys(campos(k,detalle))])),fechaInicio:viaje.fechaInicio??null,fechaFin:viaje.fechaFin??null,paises:viaje.paises||[]},
     contexto:{viaje:v,etapas,jornadas:dias,actividades:acts},
     respuesta:{formato:FORMATO,intercambioId:id,viajeId:viaje.id,operaciones:[]},
     ejemplo:{idOperacion:'op1',accion:'editar',tipo:'actividad',id:acts.find(e=>e.editable)?.id??'ID_ACTIVIDAD',campos:{titulo:'Título revisado'}}
@@ -181,6 +184,7 @@ export function prepararImportacionLibre(viaje,registros,raw,id,origen={tipo:'vi
 }
 
 function validarActividad(row,viaje,jornadas,ticket){
+  if(row.claseActividad&&!clasificacionValida(row))throw Error('Clasificación de actividad no válida.');
   if(!TEXTO(row.titulo)||!(CAMPOS.actividad.tipo(row.tipo)||row.entidad==='reserva'&&row.tipo==='entrada'))throw Error('La actividad debe tener título y tipo válidos.');
   if(row.etapaId&&(!ticket.etapaIds.includes(row.etapaId)||!viaje.etapas.some(e=>e.id===row.etapaId)))throw Error('Etapa no disponible.');
   if(row.jornadaId){
@@ -234,6 +238,7 @@ export function prepararPropuesta(ticket,raw,viaje,registros){
       if(porId.has(id))throw Error('El identificador de alta ya existe.');
       const dia=ticket.ambito.tipo==='dia'?ticket.ambito.id:ticket.ambito.tipo==='jornada'?jornadas.find(j=>j.id===ticket.ambito.id)?.fecha:null;
       patch={tipo:'actividad',estado:dia||ticket.ambito.tipo==='jornada'?'planificado':'sin-asignar',fecha:dia||null,jornadaId:ticket.ambito.tipo==='jornada'?ticket.ambito.id:null,etapaId:ticket.ambito.tipo==='etapa'?ticket.ambito.id:null,...patch};
+      if(patch.claseActividad&&clasificacionValida(patch))patch.titulo=nombreActividad(patch)||patch.titulo;
       if(!patch.titulo)throw Error('La alta necesita título.');
       validarActividad(patch,viaje,jornadas,ticket);
       cambios.push({op:op.idOperacion,tipo:'actividad',id,alta:true,antes:{},despues:patch,titulo:patch.titulo,avisos:[...avisosActividad(patch,id,contexto),...(Object.hasOwn(patch,'lat')?['Revisa que las coordenadas sitúen el lugar exacto.']:[])]});continue;

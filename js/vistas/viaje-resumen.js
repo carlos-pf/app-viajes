@@ -1,11 +1,13 @@
+import {hojaLogistica} from './logistica-form.js';
+import {grupoLogistica} from '../clasificacion-actividad.js';
 import {pintarTiempo} from './tiempo-resumen.js';
 // Resumen de un vistazo: ruta, duración, presupuesto, reservas pendientes y notas.
 import { calcularPresupuesto } from '../presupuesto.js';
-import { $, esc } from '../ui.js';
+import { $, $$, esc, distintivoReserva } from '../ui.js';
 import { icono } from '../iconos.js';
 import { pais } from '../paises.js';
 import { regionEtapa } from '../regiones-es.js';
-import { hojaViaje, NOTAS } from '../hojas.js';
+import { hojaViaje, hojaElemento, NOTAS } from '../hojas.js';
 import { diasEntre, nochesEntre, formatoFecha, hoyIso, porReservar, paisesDeViaje,diasPara,estimacionPartidas,textoEstimacion,formatoEuros } from '../calculos.js';
 import { estadoViaje, fechaIsoValida } from '../modelo.js';
 
@@ -21,11 +23,26 @@ function ruta(viaje,elementos=[]) {
     const fechas=[e.fechaInicio,e.fechaFin].filter(Boolean).map(f=>formatoFecha(f,{day:'numeric',month:'short'})).join(' – ');
     const detalle=[region?.nombre,noches?`${noches} ${noches===1?'noche':'noches'}`:''].filter(Boolean).join(' · ');
     const color=/^#[0-9a-f]{6}$/i.test(e.color||'')?e.color:'var(--atlantico)';
-    const transportes=elementos.filter(x=>x.tipo==='transporte'&&x.etapaId===e.id&&!['idea','alternativa','descartado','archivado'].includes(x.estado)&&x.contratacion!=='cancelada');
+    const transportes=elementos.filter(x=>x.tipo==='transporte'&&grupoLogistica(x)==='transporte'&&x.etapaId===e.id&&!['idea','alternativa','descartado','archivado'].includes(x.estado)&&x.contratacion!=='cancelada');
     return `<li class="ruta-etapa" style="--c:var(--atlantico)"><span class="ruta-punto"></span><div><strong>${esc(e.nombre)}</strong>${detalle?`<small>${esc(detalle)}</small>`:''}${transportes.map(t=>`<small>${icono('avion')} ${esc(t.titulo)}${t.hora?' · '+esc(t.hora):''}</small>`).join('')}</div></li>`;
   }).join('')}</ol>`;
 }
 
+// Alojamiento y etapa son independientes; vínculo explícito primero, fechas solo como sugerencia visual inequívoca.
+export function alojamientosPorEtapa(viaje,elementos=[]){
+ const etapas=viaje.etapas||[],grupos=etapas.map(e=>({etapa:e,alojamientos:[]}));
+ const sin={etapa:null,alojamientos:[]};
+ for(const a of elementos.filter(e=>grupoLogistica(e)==='alojamiento')){
+  const explicitas=grupos.filter(g=>a.etapaId===g.etapa.id||a.etapaIds?.includes(g.etapa.id));
+  const porFecha=grupos.filter(({etapa:e})=>a.fecha&&a.fechaFin&&e.fechaInicio&&e.fechaFin&&a.fecha>=e.fechaInicio&&a.fechaFin<=e.fechaFin);
+  const destino=explicitas.length===1?explicitas[0]:!explicitas.length&&porFecha.length===1?porFecha[0]:sin;
+  destino.alojamientos.push(a);
+ }
+ return [...grupos,...(sin.alojamientos.length||!grupos.length?[sin]:[])];
+}
+function alojamientosHtml(viaje,elementos){
+ return '<section class="bloque"><h2 class="bloque-titulo">'+icono('cama')+'Alojamientos</h2>'+alojamientosPorEtapa(viaje,elementos).map(({etapa,alojamientos})=>'<div class="alojamientos-etapa"><div class="alojamientos-cabecera"><strong>'+esc(etapa?.nombre||'Sin etapa asignada')+'</strong><button class="btn-texto" data-add-aloj="'+esc(etapa?.id||'')+'" type="button">Añadir</button></div>'+(alojamientos.length?alojamientos.slice().sort((a,b)=>(a.fecha||'9999').localeCompare(b.fecha||'9999')).map(a=>'<button class="registro-fila" type="button" data-edit-aloj="'+esc(a.id)+'"><span class="fila-icono">'+icono('cama')+'</span><span class="registro-texto"><strong>'+esc(a.titulo)+'</strong><small>'+esc(a.fecha&&a.fechaFin?formatoFecha(a.fecha,{day:'numeric',month:'short'})+' – '+formatoFecha(a.fechaFin,{day:'numeric',month:'short'})+' · '+nochesEntre(a.fecha,a.fechaFin)+' '+(nochesEntre(a.fecha,a.fechaFin)===1?'noche':'noches'):'Fechas por definir')+'</small>'+distintivoReserva(a)+'</span>'+icono('adelante')+'</button>').join(''):'<p class="fila-vacia">Sin alojamiento registrado.</p>')+'</div>').join('')+'</section>';
+}
 /** No inventar fechas ante períodos aproximados ni confundir 0 con importe desconocido. */
 export function indicadoresResumen(viaje,elementos=[],jornadas=[],hoy=hoyIso()){
   const exactos=diasEntre(viaje.fechaInicio,viaje.fechaFin).length;
@@ -66,6 +83,7 @@ export function pintar(cont,ctx){
   const hayNotas=NOTAS.some(([k])=>notas[k]);
   cont.innerHTML=`
     <section class="bloque"><h2 class="bloque-titulo">${icono('ruta')}La ruta</h2>${ruta(viaje,elementos)}</section>
+    ${alojamientosHtml(viaje,elementos)}
     ${tarjetasResumen(viaje,elementos,jornadas)}
     <section class="bloque" id="tiempoResumen"></section>
     <section class="bloque resumen-notas">
@@ -73,6 +91,10 @@ export function pintar(cont,ctx){
       ${hayNotas?`<div class="notas">${NOTAS.filter(([k])=>notas[k]).map(([k,ico,t])=>`<div class="nota"><span class="nota-icono">${icono(ico)}</span><div><small>${esc(t)}</small><p>${esc(notas[k])}</p></div></div>`).join('')}</div>`:
       '<p class="suave">Añade información sobre moneda, enchufes, documentación, clima o idioma.</p>'}
     </section>`;
+  if(typeof cont.querySelectorAll==='function'){
+   $$('[data-add-aloj]',cont).forEach(b=>b.onclick=()=>{const e=viaje.etapas?.find(x=>x.id===b.dataset.addAloj);hojaLogistica(ctx,{entidad:'reserva',tipo:'alojamiento',etapaIds:e?[e.id]:[],fecha:e?.fechaInicio||null,fechaFin:e?.fechaFin||null});});
+   $$('[data-edit-aloj]',cont).forEach(b=>b.onclick=()=>{const a=elementos.find(x=>x.id===b.dataset.editAloj);if(a?.entidad==='reserva')hojaLogistica(ctx,a);else if(a)hojaElemento(ctx,a);});
+  }
   $('#editNotas',cont).onclick=()=>hojaViaje(viaje,{ctx,tipo:'notas'});
   const panel=$('#tiempoResumen',cont);if(panel&&typeof panel.querySelector==='function')return pintarTiempo(panel,ctx);
 }

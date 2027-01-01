@@ -81,7 +81,7 @@ function dia(j,i,ctx,agenda) {
   const etapas=viaje.etapas.filter(e=>j.etapaIds?.includes(e.id));
   const lista=actividadesJornada(agenda,j,jornadas);
   const conflictos=conflictosJornada(agenda,j,jornadas);
-  const alternativas=elementos.filter(e=>e.estado==='alternativa'&&perteneceJornada(e,j,jornadas));
+  const alternativas=elementos.filter(e=>e.tipo!=='alojamiento'&&e.estado==='alternativa'&&perteneceJornada(e,j,jornadas));
   const aloj=j.fecha?alojamientoDeNoche(elementos,j.fecha):null;
   const grupos=[...FRANJAS,'Sin horario'].map(f=>{
     const items=lista.filter(e=>!(e.tipo==='alojamiento'&&e.fechaFin)&&(franjaDesdeHora(e.hora)||normalizarFranja(e.franja)||'Sin horario')===f);
@@ -129,7 +129,7 @@ export function irADia(cont,clave,behavior='smooth',enfocar=true){
 }
 
 export function pintar(cont,ctx) {
-  const {viaje,jornadas,elementos}=ctx,agenda=elementosAgenda(elementos);
+  const {viaje,jornadas,elementos}=ctx,agenda=elementosAgenda(elementos.filter(e=>e.tipo!=='alojamiento'));
   const todas=diasDelPlan(viaje,jornadas,agenda);
   const hoy=todas.find(j=>j.fecha===hoyIso());
   const modoAbierto=$('#modoEnPlanDetalles',cont)?.open;
@@ -138,7 +138,7 @@ export function pintar(cont,ctx) {
   const sel=ctx.filtros.planEtapa||'',lista=todas.filter(j=>!sel||j.etapaIds?.includes(sel));
   const elegida=lista.find(j=>j.clave===ctx.filtros.planDia);
   ctx.planSeleccion=elegida&&!elegida.relativo?elegida:null;
-  const pendientes=sinAsignar(elementos,jornadas),otras=elementos.filter(e=>e.estado==='alternativa'&&!todas.some(j=>perteneceJornada(e,j,jornadas)));
+  const pendientes=sinAsignar(elementos.filter(e=>e.tipo!=='alojamiento'),jornadas),otras=elementos.filter(e=>e.tipo!=='alojamiento'&&e.estado==='alternativa'&&!todas.some(j=>perteneceJornada(e,j,jornadas)));
   cont.innerHTML=`
     <div class="chips-filtro plan-etapas" aria-label="Filtrar por etapa"><button type="button" class="chip-filtro ${!sel?'sel':''}" data-etapa="" aria-pressed="${!sel}">Todas</button>${viaje.etapas.map(e=>`<button type="button" class="chip-filtro ${sel===e.id?'sel':''}" data-etapa="${esc(e.id)}" aria-pressed="${sel===e.id}"><span class="punto-color" style="background:${colorSeguro(e.color)}"></span>${esc(e.nombre)}</button>`).join('')}</div>
     ${calendario(lista,todas,ctx,agenda)}

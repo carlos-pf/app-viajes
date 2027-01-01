@@ -1,4 +1,12 @@
+import {iconoClasificado} from './clasificacion-actividad.js';
 const P = {
+  tren: '<rect x="5" y="2" width="14" height="16" rx="3"/><path d="M5 10h14M9 18l-3 4m9-4 3 4M9 14h.01M15 14h.01"/>',
+  taxi: '<path d="M9 6V3h6v3M5 9l2-3h10l2 3M3 16v-5l2-2h14l2 2v5H3zM6 16v3m12-3v3M7 12h.01M17 12h.01"/>',
+  taza: '<path d="M3 7h14v7a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4zM17 8h2a3 3 0 0 1 0 6h-2M2 21h18M7 2v2m5-2v2"/>',
+  luna: '<path d="M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10z"/>',
+  bolsa: '<path d="M4 7h16l1 14H3L4 7zM8 7V5a4 4 0 0 1 8 0v2"/>',
+  bici: '<circle cx="5" cy="17" r="4"/><circle cx="19" cy="17" r="4"/><path d="m5 17 6-10 6 10H5m6-10H8m9-3h2l-2 13"/>',
+
   ola: '<path d="M2 8c3-4 5 4 10 0s7 4 10 0M2 14c3-4 5 4 10 0s7 4 10 0M2 20c3-4 5 4 10 0s7 4 10 0"/>',
   avion: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
   cama: '<path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/>',
@@ -74,6 +82,7 @@ const POR_TIPO = {
 };
 
 export function iconoElemento(el) {
+  const clasificado=iconoClasificado(el);if(clasificado)return clasificado;
   const cat = (el.categoria || el.medio || '').toLowerCase();
   for (const k of Object.keys(POR_CATEGORIA)) if (cat.includes(k)) return POR_CATEGORIA[k];
   return POR_TIPO[el.tipo] || 'pin';
@@ -89,4 +98,4 @@ export const COLOR_TIPO = {
 };
 
 export function esSurf(el={}){return el.tipo==='actividad'&&/\bsurf(?:ing)?\b/i.test([el.categoria,el.titulo].filter(Boolean).join(' '));}
-export function iconoMapa(el={}){if(el.tipo!=='actividad')return iconoElemento(el);if(esSurf(el))return 'ola';const t=(el.categoria||el.titulo||'').toLowerCase();if(/sender|volcán|volcan|ruta a pie|caldera|montaña/.test(t))return 'montana';if(/snorkel|playa|dunas/.test(t))return 'sol';if(/mirador|atardecer/.test(t))return 'camara';if(/museo|castillo|cultura|iglesia/.test(t))return 'museo';return iconoElemento(el);}
+export function iconoMapa(el={}){const clasificado=iconoClasificado(el);if(clasificado)return clasificado;if(el.tipo!=='actividad')return iconoElemento(el);if(esSurf(el))return 'ola';const t=(el.categoria||el.titulo||'').toLowerCase();if(/sender|volcán|volcan|ruta a pie|caldera|montaña/.test(t))return 'montana';if(/snorkel|playa|dunas/.test(t))return 'sol';if(/mirador|atardecer/.test(t))return 'camara';if(/museo|castillo|cultura|iglesia/.test(t))return 'museo';return iconoElemento(el);}

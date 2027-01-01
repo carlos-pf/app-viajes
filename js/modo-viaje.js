@@ -1,3 +1,4 @@
+import {grupoLogistica} from './clasificacion-actividad.js';
 import {elementosAgenda} from './logistica.js';
 import {ordenarActividades,perteneceJornada} from './planificador.js';
 
@@ -20,8 +21,8 @@ function agendaHoy(elementos,jornadas,fecha,horaActual='',hechos=[]){
  const js=jornadas.filter(j=>j.fecha===fecha),ids=new Set(js.map(j=>j.id));
  const corresponde=e=>js.some(j=>perteneceJornada(e,j,jornadas))||(!jornadas.some(j=>j.id===e.jornadaId)&&e.fecha===fecha)||e.jornadaIds?.some(id=>ids.has(id));
  const originales=elementos.filter(activo);
- const agenda=ordenarActividades(elementosAgenda(originales).filter(e=>e.entidad==='evento-reserva'?e.fecha===fecha:corresponde(e)));
- const reservas=originales.filter(e=>(e.entidad==='reserva'||e.reserva||['alojamiento','transporte','coche'].includes(e.tipo))&&(corresponde(e)||(e.fecha&&e.fechaFin&&e.fecha<=fecha&&fecha<=e.fechaFin)));
+ const agenda=ordenarActividades(elementosAgenda(originales.filter(e=>e.tipo!=='alojamiento')).filter(e=>e.entidad==='evento-reserva'?e.fecha===fecha:corresponde(e)));
+ const reservas=originales.filter(e=>grupoLogistica(e)&&(corresponde(e)||(e.fecha&&e.fechaFin&&e.fecha<=fecha&&fecha<=e.fechaFin)));
  const alternativas=ordenarActividades(elementos.filter(e=>e.estado==='alternativa'&&(corresponde(e)||(!e.fecha&&!e.jornadaId&&!e.jornadaIds?.length))));
  const siguiente=agenda.find(e=>e.estado!=='hecho'&&!hechos.includes(e.id)&&(!e.hora||!horaActual||(e.horaFin||e.hora)>=horaActual))||null;
  return {agenda,reservas,alternativas,siguiente};

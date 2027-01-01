@@ -356,3 +356,23 @@ button:disabled,.btn:disabled{opacity:1;color:#596573;background:#E6E7E4;border-
 
 .ruta-etapa small{display:flex;align-items:center;gap:5px;margin-top:3px;white-space:normal}
 .ruta-etapa small svg{flex-shrink:0;width:15px;height:15px}
+
+/* Un único selector táctil para tipos y modalidades. */
+.selector-actividad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 12px}
+.selector-actividad-op{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:76px;padding:8px 4px;border:1px solid var(--linea);border-radius:14px;background:white;color:var(--tinta);font:inherit;font-weight:650;font-size:14px;line-height:1.2;overflow-wrap:anywhere;text-align:center}
+.selector-actividad-op .ico{width:24px;height:24px;color:var(--color-primario);flex-shrink:0}
+.selector-actividad-op[aria-pressed=true]{background:var(--atlantico-claro);border-color:var(--color-primario);color:var(--color-primario)}
+#actividadTipo fieldset,#actividadSub fieldset,#actividadMod fieldset{margin:0 0 8px;padding:0;border:0}
+#actividadTipo legend,#actividadSub legend,#actividadMod legend{font-weight:750;margin:0 0 6px}
+#actividadResto[hidden],#actividadEspecifica[hidden],#actividadSub[hidden],#actividadMod[hidden],#actividadGuardar[hidden],#actividadRuta[hidden],#actividadLugar[hidden],#actividadTipo[hidden]{display:none!important}
+#actividadResto{display:grid;gap:12px}
+#actividadGuardar:not([hidden]){display:contents}
+.alojamientos-etapa{padding:10px 0;border-top:1px solid var(--linea)}
+.alojamientos-cabecera{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0}
+.logistica-subtipo{display:flex;align-items:center;gap:8px;margin:12px 0 2px;color:var(--tinta-suave)}
+.logistica-subtipo .ico{width:20px;height:20px}
+.selector-actividad--resumen{grid-template-columns:1fr;margin:4px 0 8px}
+.selector-actividad--resumen .selector-actividad-op{min-height:46px;flex-direction:row;justify-content:flex-start;padding:8px 12px;gap:8px;background:var(--atlantico-claro);border-color:var(--linea);text-align:left}
+.selector-actividad--resumen .selector-cambiar{margin-left:auto;font-size:14px;color:var(--color-primario);font-weight:650}
+#logTipoAlojamiento[hidden],#logMedio[hidden]{display:none!important}
+#actividadResto .campo>span,#actividadEspecifica .campo>span{font-size:14px;text-transform:none;letter-spacing:0}

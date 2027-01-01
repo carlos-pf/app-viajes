@@ -220,7 +220,7 @@ export function alojamientoDeNoche(elementos, fecha) {
   return elementos.find(
     (e) =>
       e.tipo === 'alojamiento' &&
-      !['idea','descartado','alternativa'].includes(e.estado) &&
+      !['idea','descartado','alternativa','archivado'].includes(e.estado) && e.contratacion!=='cancelada' &&
       e.fecha &&
       e.fechaFin &&
       fecha >= e.fecha &&

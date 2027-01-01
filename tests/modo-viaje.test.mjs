@@ -5,9 +5,9 @@ const elementos=[{id:'a',entidad:'actividad',titulo:'a',jornadaId:'j1',hora:'09:
 const jornadas=[{id:'j1',fecha:'2026-01-03'}];
 test('agenda con jornada, hotel, alternativas y siguiente actividad',()=>{
  const a=agendaHoy(elementos,jornadas,'2026-01-03','09:30');
- assert.deepEqual(a.agenda.map(e=>e.id),['a','b','r:salida']);
+ assert.deepEqual(a.agenda.map(e=>e.id),['a','b']);
  assert.equal(a.siguiente.id,'b');assert.equal(a.reservas.length,1);assert.equal(a.alternativas.length,1);
- assert.equal(agendaHoy(elementos,jornadas,'2026-01-03','09:30',['b']).siguiente.id,'r:salida');
+ assert.equal(agendaHoy(elementos,jornadas,'2026-01-03','09:30',['b']).siguiente,null);
 });
 test('preferencias de modo y revisión separadas por cuenta y viaje',()=>{
  const map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};

@@ -11,6 +11,8 @@ import { imagenPortada } from './destinos.js';
 import { REGIONES_ES, regionEtapa } from './regiones-es.js';
 import { montarBorradorIA } from './ia-borrador.js';
 import { icono } from './iconos.js';
+import {htmlClasificacion,montarClasificacion,selectorVisual} from './form-actividad.js';
+import {TIPOS_ALOJAMIENTO} from './clasificacion-actividad.js';
 
 const TIPOS = [
   ['actividad', 'Actividad'],
@@ -69,24 +71,27 @@ export function hojaElemento(ctx, parcial = {}) {
   };
   if (el.estado === 'reservado') el.estado = 'planificado';
   const esIdea = el.estado === 'idea';
+  const legado=['alojamiento','coche'].includes(el.tipo)||el.tipo==='entrada';
 
   const c = abrirHoja(`
-    <h2 class="hoja-titulo">${existe ? 'Editar' : esIdea ? 'Nueva idea' : 'Nuevo elemento'}</h2>
+    <h2 class="hoja-titulo">${legado?(existe?'Editar '+(el.tipo==='alojamiento'?'alojamiento':'reserva'):'Nueva reserva'):existe?'Editar actividad':esIdea?'Nueva idea':'Añadir actividad'}</h2>
     <form id="fEl" class="form">
-      <label class="campo"><span>Título</span><input name="titulo" required value="${esc(el.titulo)}" placeholder="Ej. Ruta por el Garajonay"></label>
-      <fieldset class="grupo-form"><legend>${icono('brujula')} Qué y dónde</legend>
-      <label class="campo"><span>Tipo</span><select name="tipo">${opciones(TIPOS, el.tipo)}</select></label>
+      ${htmlClasificacion(el,legado)}
+      <div id="actividadResto" ${legado?'':'hidden'}>
+      ${el.tipo==='alojamiento'?'<fieldset id="tipoAlojamientoLegacy"><legend>Tipo de alojamiento</legend>'+selectorVisual(TIPOS_ALOJAMIENTO,el.tipoAlojamiento||'','Tipo de alojamiento')+'<input type="hidden" name="tipoAlojamiento" value="'+esc(el.tipoAlojamiento||'')+'"></fieldset>':''}
+      <label class="campo"><span>Nombre ${legado?'':'(editable)'}</span><input name="titulo" required maxlength="200" value="${esc(el.titulo)}" placeholder="Ej. Ruta por el Garajonay"></label>
+      <fieldset class="grupo-form"><legend>${icono('brujula')} Ubicación</legend>
       <div class="fila2"><label class="campo"><span>País</span><select name="pais"><option value="">Elige país</option>${opcionesPaises(el.pais)}</select></label>
       <label class="campo"><span>Etapa</span><select name="etapaId">${opcionesEtapas(viaje, el.etapaId)}</select></label></div>
       <label class="campo"><span>Dirección o lugar</span><input name="ubicacion" value="${esc(el.ubicacion || '')}" placeholder="Calle, pueblo o nombre del sitio"></label>
-      <label class="campo"><span>Descripción</span><textarea name="descripcion" rows="3">${esc(el.descripcion || '')}</textarea></label><label class="campo"><span>Notas prácticas</span><textarea name="notas" rows="3">${esc(el.notas||'')}</textarea></label></fieldset>
+      </fieldset>
       <fieldset class="grupo-form"><legend>${icono('calendario')} Cuándo</legend>
       <div class="fila2"><label class="campo"><span>Fecha</span><input type="date" name="fecha" value="${esc(el.fecha || '')}"></label>
       <label class="campo"><span>Hasta (opcional)</span><input type="date" name="fechaFin" value="${esc(el.fechaFin || '')}"></label></div>
       <div class="fila2"><label class="campo"><span>Hora inicial</span><input type="time" name="hora" value="${esc(el.hora || '')}"></label>
       <label class="campo"><span>Hora final</span><input type="time" name="horaFin" value="${esc(el.horaFin || '')}"></label></div>
       <label class="campo" id="franjaManual"><span>Momento del día (sin hora exacta)</span><select name="franja"><option value="">Sin horario</option>${FRANJAS.map(f=>`<option ${f===el.franja?'selected':''}>${f}</option>`).join('')}</select></label><small id="franjaAuto" role="status"></small></fieldset>
-      ${editorEnlacesHtml(el.enlaces)}
+      <details class="form-detalles"><summary>${icono('documento')} Descripción y enlaces</summary><label class="campo"><span>Descripción</span><textarea name="descripcion" rows="4">${esc([el.descripcion,el.notas&&el.notas!==el.descripcion?el.notas:null].filter(Boolean).join('\n\n'))}</textarea></label>${editorEnlacesHtml(el.enlaces)}</details>
       <details class="form-detalles"><summary>${icono('cartera')} Reserva y coste (opcional)</summary>
       <div class="fila2"><label class="campo"><span>Reserva</span><select name="reserva">${opciones(RESERVAS, estadoReserva(el)||'')}</select></label>
       <label class="campo"><span>Localizador</span><input name="localizador" value="${esc(el.localizador||'')}"></label></div>
@@ -94,14 +99,17 @@ export function hojaElemento(ctx, parcial = {}) {
       <label class="campo"><span>Por</span><select name="unidadCoste">${opciones([['pp','persona'],['total','total']],el.unidadCoste)}</select></label></div>
       <label class="campo"><span>Recomendado por</span><input name="recomendadoPor" value="${esc(el.recomendadoPor||'')}"></label></details>
       ${existe?'':'<div id="iaActividad"></div>'}
+      </div>
       <div class="hoja-botones">
         ${existe ? `<button type="button" class="btn btn--fantasma" id="fIA">ChatGPT</button><button type="button" class="btn btn--peligro" id="fBorrar">${icono('papelera')}Eliminar</button>` : ''}
         <button type="button" class="btn btn--fantasma" data-cerrar>Cancelar</button>
-        <button type="submit" class="btn">Guardar</button>
+        <span id="actividadGuardar" ${legado?'':'hidden'}><button type="submit" class="btn">Guardar</button></span>
       </div>
     </form>`);
 
   const form = $('#fEl', c);
+  const clasificacion=montarClasificacion(form,el,{legado,existente:existe||!!parcial.titulo});
+  $$('#tipoAlojamientoLegacy [data-op]',form).forEach(b=>b.onclick=()=>{form.elements.tipoAlojamiento.value=b.dataset.op;$$('#tipoAlojamientoLegacy [data-op]',form).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
   const editorEnlaces = montarEditorEnlaces(form);
   vincularRango(form.fecha,form.fechaFin);
   const ajustarFranja=()=>{const f=franjaDesdeHora(form.hora.value);$('#franjaManual',c).hidden=!!f;$('#franjaAuto',c).textContent=f?'Momento del día: '+f:'';};
@@ -109,7 +117,7 @@ export function hojaElemento(ctx, parcial = {}) {
   if(!existe)montarBorradorIA($('#iaActividad',c),'actividad',{viaje:viaje.nombre,etapas:(viaje.etapas||[]).map(e=>({nombre:e.nombre,pais:e.pais})),fecha:el.fecha||null},d=>{
     const mapa={titulo:'titulo',tipo:'tipo',pais:'pais',fecha:'fecha',fechaFin:'fechaFin',hora:'hora',horaFin:'horaFin',franja:'franja',ubicacion:'ubicacion',descripcion:'descripcion'};
     for(const [k,n] of Object.entries(mapa))if(k in d)form.elements[n].value=d[k]??'';
-    vincularRango(form.fecha,form.fechaFin);ajustarFranja();
+    clasificacion.aplicar(d);vincularRango(form.fecha,form.fechaFin);ajustarFranja();
   });
   form.etapaId.onchange = () => {
     const et = (viaje.etapas || []).find((e) => e.id === form.etapaId.value);
@@ -133,8 +141,10 @@ export function hojaElemento(ctx, parcial = {}) {
     const costeReal = f.get('costeReal');
     const row = {
       ...el,
+      ...clasificacion.datos(),
+      ...(el.tipo==='alojamiento'&&f.get('tipoAlojamiento')?{tipoAlojamiento:f.get('tipoAlojamiento')}:{}),
       titulo: f.get('titulo').trim() || 'Sin título',
-      tipo: f.get('tipo'),
+      tipo: legado?el.tipo:(clasificacion.datos().claseActividad?f.get('tipo'):existe?el.tipo:f.get('tipo')),
       estado,
       pais: f.get('pais') || null,
       etapaId: f.get('etapaId') || (fecha?inferirEtapaId(viaje,fecha):null),
@@ -144,7 +154,7 @@ export function hojaElemento(ctx, parcial = {}) {
       hora: f.get('hora') || null,
       ubicacion: f.get('ubicacion').trim() || null,
       descripcion: f.get('descripcion').trim() || null,
-      notas: f.get('notas').trim() || null,
+      notas: null,
       reserva: f.get('reserva') || null,
       localizador: f.get('localizador').trim() || null,
       costeReal: costeReal === '' ? null : Number(costeReal),

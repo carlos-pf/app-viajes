@@ -1,9 +1,10 @@
+import {TIPOS_ALOJAMIENTO,medioTransporte} from './clasificacion-actividad.js';
 import {normalizarCoordenadas} from './geo.js';
 import {fechaIsoValida} from './modelo.js';
 import {categoriaEnlaceValida} from './categorias-enlaces.js';
 import {urlSegura} from './biblioteca.js';
 
- const TIPOS_RESERVA=['transporte','alojamiento','coche','entrada','otro'];
+ const TIPOS_RESERVA=['transporte','alojamiento','coche','comida','entrada','otro'];
  const texto=(v,max=200)=>String(v??'').trim().slice(0,max);
  const ids=(v=[])=>{if(!Array.isArray(v)||v.length>100||v.some(x=>typeof x!=='string'||!x||x.includes('/')))throw Error('Referencias inválidas.');return [...new Set(v)];};
  const fecha=v=>{if(v==null||v==='')return null;if(!fechaIsoValida(v))throw Error('Fecha inválida.');return v;};
@@ -18,7 +19,7 @@ import {urlSegura} from './biblioteca.js';
    const costeReal=raw.costeReal===null||raw.costeReal===''||raw.costeReal===undefined?null:Number(raw.costeReal);
    if(costeReal!==null&&(!Number.isFinite(costeReal)||costeReal<0))throw Error('Coste real no válido.');
    const enlaces=(raw.enlaces||[]).map(l=>{const url=urlSegura(l.url);if(!url)throw Error('Enlace inválido.');return {url,etiqueta:texto(l.etiqueta)||'Enlace',clase:['web','mapa','reserva'].includes(l.clase)?l.clase:'reserva',...(categoriaEnlaceValida(l.categoria)?{categoria:l.categoria}:{})};});
-   return {...base,...normalizarCoordenadas(raw.lat,(raw.lng!==undefined?raw.lng:raw.lon)),entidad:'reserva',tipo,titulo:n,contratacion,pago:['pendiente','pagado'].includes(raw.pago)?raw.pago:null,
+   return {...base,...(tipo==='alojamiento'?{tipoAlojamiento:TIPOS_ALOJAMIENTO.some(t=>t.id===raw.tipoAlojamiento)?raw.tipoAlojamiento:null}:{}),...(tipo==='transporte'?{medio:raw.medio?texto(raw.medio):null,origen:texto(raw.origen),destino:texto(raw.destino)}:{}),...normalizarCoordenadas(raw.lat,(raw.lng!==undefined?raw.lng:raw.lon)),entidad:'reserva',tipo,titulo:n,contratacion,pago:['pendiente','pagado'].includes(raw.pago)?raw.pago:null,
     estado:contratacion==='cancelada'?'descartado':'planificado',reserva:contratacion==='contratada'?'reservado':contratacion==='pendiente'?'por-reservar':null,
     fijo:contratacion==='contratada'||!!raw.fijo,fecha:inicio,fechaFin:fin,hora:h,horaFin:hf,proveedor:texto(raw.proveedor),localizador:texto(raw.localizador),ubicacion:texto(raw.ubicacion,300),
     descripcion:texto(raw.descripcion,4000),costeReal,unidadCoste:raw.unidadCoste==='pp'?'pp':'total',cubrirCoste:!!raw.cubrirCoste,enlaces,jornadaId:base.jornadaIds.length===1?base.jornadaIds[0]:null,etapaId:base.etapaIds.length===1?base.etapaIds[0]:null};
@@ -70,7 +71,7 @@ export {TIPOS_RESERVA,prepararLogistica,validarReferenciasLogistica,esReserva,fu
 
  function validarImportacionLogistica(raw){
   if(!raw||raw.formato!=='logistica-propuestas-v1'||!Array.isArray(raw.registros)||!raw.registros.length||raw.registros.length>20)throw Error('Formato logistica-propuestas-v1 con un máximo de 20 registros.');
-  const campos=['entidad','titulo','tipo','contratacion','pago','fecha','fechaFin','hora','horaFin','proveedor','ubicacion','descripcion','costeReal','unidadCoste','fechaLimite','responsable','contenido','url'];
+  const campos=['entidad','titulo','tipo','contratacion','pago','fecha','fechaFin','hora','horaFin','proveedor','ubicacion','descripcion','costeReal','unidadCoste','medio','origen','destino','tipoAlojamiento','fechaLimite','responsable','contenido','url'];
   return raw.registros.map(r=>{
    if(!r||typeof r!=='object'||Array.isArray(r)||Object.keys(r).some(k=>!campos.includes(k)))throw Error('Campo no permitido. No se admiten localizadores, IDs ni referencias en este formato.');
    if(Object.entries(r).some(([k,v])=>v!==null&&(k==='costeReal'?typeof v!=='number':typeof v!=='string')))throw Error('Tipo de dato no válido.');

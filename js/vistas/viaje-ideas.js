@@ -1,3 +1,4 @@
+import {tipoActividad} from '../clasificacion-actividad.js';
 // Subpestaña Ideas: banco de ideas por etapa (cada idea guarda país + etapa).
 import { $, $$, esc, tarjetaElemento, vacio } from '../ui.js';
 import { icono } from '../iconos.js';
@@ -7,7 +8,7 @@ import { hojaElemento, hojaAnadirAlViaje } from '../hojas.js';
 
 const categorias={actividad:'Actividades',comida:'Gastronomía',entrada:'Entradas',alojamiento:'Alojamientos',transporte:'Transportes',coche:'Coche',otro:'Otros'};
 function agruparIdeas(lista,viaje){
- const grupos=new Map();for(const e of lista){const k=e.categoria||categorias[e.tipo]||'Otros';if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(e);}
+ const grupos=new Map();for(const e of lista){const k=tipoActividad(e.claseActividad)?.nombre||e.categoria||categorias[e.tipo]||'Otros';if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(e);}
  return [...grupos].map(([k,els])=>`<div class="ideas-grupo"><h3>${esc(k.slice(0,1).toUpperCase()+k.slice(1))} · ${els.length}</h3><div class="lista-act">${els.map(el=>tarjetaElemento(el,viaje,{modo:'idea'})).join('')}</div></div>`).join('');
 }
 export function pintar(cont, ctx) {

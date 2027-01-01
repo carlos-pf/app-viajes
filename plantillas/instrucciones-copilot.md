@@ -72,3 +72,14 @@ En etapas españolas, `ccaa` es opcional: usa el código ISO 3166-2 de la comuni
 - Recomendaciones (texto, listas, mensajes copiados, etc.)
 
 Genera el JSON del boceto.
+### Clasificación adaptativa de actividades (opcional)
+Conserva el tipo original de V1. Para nuevas actividades, incluye claseActividad, subtipoActividad, modalidadActividad si corresponde, nombreLugar u origen y destino solo cuando se conozcan. Usa:
+- transporte (tipo transporte): avion, ferry, tren, bus, taxi, coche, otros. «coche» incluye desplazamientos en vehículo propio o alquilado; la contratación del alquiler se registra como tipo coche.
+- comida (tipo comida): desayuno, almuerzo, comida, merienda, cena; modalidad casa, restaurante, picnic, otros.
+- visita (tipo actividad): pueblo, monumento, museo, mirador, playa, naturaleza, otros; modalidad libre, guiado (incluye free tour).
+- deporte (tipo actividad): senderismo, surf, snorkel, buceo, ciclismo, kayak, otros; modalidad libre, organizado.
+- experiencia (tipo actividad): excursion, espectaculo, degustacion, taller, evento, bienestar, otros.
+- compras (tipo otro): supermercado, mercado, comercio, otros.
+- tiempo-libre (tipo otro): descanso, paseo, tiempo-libre, otros.
+- otros (tipo otro): título libre.
+Los alojamientos se registran como tipo alojamiento, vinculados a etapa cuando se conozca, no como una actividad. No inventes datos.

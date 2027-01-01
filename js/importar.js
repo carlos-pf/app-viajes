@@ -1,3 +1,4 @@
+import {CAMPOS_CLASIFICACION,clasificacionValida,nombreActividad} from './clasificacion-actividad.js';
 import {normalizarCoordenadas} from './geo.js';
 import {fechaIsoValida,ordenarEtapas} from './modelo.js';
 import {regionEtapa} from './regiones-es.js';
@@ -94,8 +95,11 @@ export function validarBoceto(raw) {
         posicion=normalizarCoordenadas(el.lat,el.lng);
       }catch{avisos.push({tipo:'warn',msg:`"${el.titulo}": coordenadas incompletas o inválidas; el lugar queda pendiente de ubicar.`});}
     }
+    const clasificacion=Object.fromEntries(CAMPOS_CLASIFICACION.filter(k=>Object.hasOwn(el,k)).map(k=>[k,el[k]]));
+    const estructurada=!!el.claseActividad&&clasificacionValida(el);
+    if(el.claseActividad&&!estructurada)avisos.push({tipo:'warn',msg:'Clasificación no válida: '+el.titulo+'. Se conserva el título original.'});
     elementos.push({
-      ...posicion,
+      ...posicion,...(estructurada?clasificacion:{}),
       id: uuid(),
       tipo: el.tipo,
       estado,
@@ -105,7 +109,7 @@ export function validarBoceto(raw) {
       franja: franjaDesdeHora(el.hora) || (el.franja ? normalizarFranja(el.franja) : null),
       hora: el.hora || null,
       horaFin: el.horaFin || null,
-      titulo: el.titulo,
+      titulo: estructurada?(nombreActividad(el)||el.titulo):el.titulo,
       descripcion: el.descripcion || null,
       ubicacion: el.ubicacion || null,
       categoria: el.categoria || null,

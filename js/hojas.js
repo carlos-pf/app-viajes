@@ -12,7 +12,7 @@ import { REGIONES_ES, regionEtapa } from './regiones-es.js';
 import { montarBorradorIA } from './ia-borrador.js';
 import { icono } from './iconos.js';
 import {htmlClasificacion,montarClasificacion,selectorVisual} from './form-actividad.js';
-import {TIPOS_ALOJAMIENTO} from './clasificacion-actividad.js';
+import {TIPOS_ALOJAMIENTO,descripcionUnificada,tituloAutomatico,usaTituloAutomatico} from './clasificacion-actividad.js';
 
 const TIPOS = [
   ['actividad', 'Actividad'],
@@ -91,7 +91,7 @@ export function hojaElemento(ctx, parcial = {}) {
       <div class="fila2"><label class="campo"><span>Hora inicial</span><input type="time" name="hora" value="${esc(el.hora || '')}"></label>
       <label class="campo"><span>Hora final</span><input type="time" name="horaFin" value="${esc(el.horaFin || '')}"></label></div>
       <label class="campo" id="franjaManual"><span>Momento del día (sin hora exacta)</span><select name="franja"><option value="">Sin horario</option>${FRANJAS.map(f=>`<option ${f===el.franja?'selected':''}>${f}</option>`).join('')}</select></label><small id="franjaAuto" role="status"></small></fieldset>
-      <details class="form-detalles"><summary>${icono('documento')} Descripción y enlaces</summary><label class="campo"><span>Descripción</span><textarea name="descripcion" rows="4">${esc([el.descripcion,el.notas&&el.notas!==el.descripcion?el.notas:null].filter(Boolean).join('\n\n'))}</textarea></label>${editorEnlacesHtml(el.enlaces)}</details>
+      <details class="form-detalles"><summary>${icono('documento')} Descripción y enlaces</summary><label class="campo"><span>Descripción</span><textarea name="descripcion" rows="4">${esc(descripcionUnificada(el))}</textarea></label>${editorEnlacesHtml(el.enlaces)}</details>
       <details class="form-detalles"><summary>${icono('cartera')} Reserva y coste (opcional)</summary>
       <div class="fila2"><label class="campo"><span>Reserva</span><select name="reserva">${opciones(RESERVAS, estadoReserva(el)||'')}</select></label>
       <label class="campo"><span>Localizador</span><input name="localizador" value="${esc(el.localizador||'')}"></label></div>
@@ -131,7 +131,10 @@ export function hojaElemento(ctx, parcial = {}) {
     const j=(ctx.jornadas||[]).find(x=>x.id===el.jornadaId);
     const jornadaId=el.jornadaId&&((j?.fecha||null)===fecha)?el.jornadaId:null;
     let estado=el.estado;
-    if (!f.get('titulo').trim()) return aviso('Escribe un nombre.');
+    const metadata=clasificacion.datos(),auto=!legado&&usaTituloAutomatico(metadata);
+    const titulo=auto?tituloAutomatico(metadata):f.get('titulo').trim();
+    if (!titulo) return aviso(auto?'Completa el origen y el destino o el tipo de comida.':'Escribe un nombre.');
+    if (titulo.length>200) return aviso('El nombre generado es demasiado largo. Acorta los nombres de los lugares.');
     if (estado === 'planificado' && !fecha && !jornadaId) estado = 'sin-asignar';
     if (estado === 'sin-asignar' && (fecha || jornadaId)) estado = 'planificado';
     if (!fecha && f.get('fechaFin')) return aviso('Indica primero la fecha inicial.');
@@ -141,10 +144,10 @@ export function hojaElemento(ctx, parcial = {}) {
     const costeReal = f.get('costeReal');
     const row = {
       ...el,
-      ...clasificacion.datos(),
+      ...metadata,
       ...(el.tipo==='alojamiento'&&f.get('tipoAlojamiento')?{tipoAlojamiento:f.get('tipoAlojamiento')}:{}),
-      titulo: f.get('titulo').trim() || 'Sin título',
-      tipo: legado?el.tipo:(clasificacion.datos().claseActividad?f.get('tipo'):existe?el.tipo:f.get('tipo')),
+      titulo,
+      tipo: legado?el.tipo:(metadata.claseActividad?f.get('tipo'):existe?el.tipo:f.get('tipo')),
       estado,
       pais: f.get('pais') || null,
       etapaId: f.get('etapaId') || (fecha?inferirEtapaId(viaje,fecha):null),

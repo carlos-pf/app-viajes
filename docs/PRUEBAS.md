@@ -118,3 +118,7 @@ Suite de desarrollo: 74 pruebas unitarias superadas y 4 pruebas HTTP de previsua
 - 106 pruebas Node y 4 pruebas HTTP aisladas; sintaxis JS y comprobación de diferencias. Incluye nombres, iconos, clasificación histórica, reservas, alojamiento por etapa y compatibilidad IA.
 - Revisión interactiva móvil (390 × 844 CSS px): alta ficticia de ferry y cena con reserva, aparición en Logística, alta de alojamiento desde Resumen, selector de visita guiada y generación de título. Se comprobó el formulario compacto de selecciones. Los datos se guardaron únicamente en la copia de prueba aislada.
 - Sin cambios de reglas, configuración, dependencias ni datos reales. Pendiente comprobar dos cuentas reales, Android físico y las pruebas automatizadas de navegador (binario local no disponible).
+
+## Detalle de actividad y títulos automáticos (01-01-2027)
+- 110 pruebas Node, 4 comprobaciones HTTP de previsualización, sintaxis JS y diferencias. Casos nuevos: título automático/legado, descripción unificada, ficha visual sin campos vacíos, intercambio parcial de una reserva sin cambiar contratación y exportación de 200 actividades.
+- Revisión interactiva en móvil simulado (390 × 844 CSS px, viaje ficticio aislado): ficha de vuelo, edición de transporte con título automático, alta de cena sin título manual y comprobación de guardado y ficha. El navegador no se conectó a Firebase. Sin migración, reglas, configuración, dependencias o datos reales modificados. Pendientes Android físico y pruebas de sincronización de cuentas.

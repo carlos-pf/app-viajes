@@ -1,4 +1,4 @@
-import {clasificacionValida,nombreActividad,instruccionesClasificacion} from './clasificacion-actividad.js';
+import {clasificacionValida,nombreActividad,instruccionesClasificacion,tituloAutomatico,usaTituloAutomatico} from './clasificacion-actividad.js';
 import {coordenadas,normalizarCoordenadas} from './geo.js';
 import {regionEtapa} from './regiones-es.js';
 // Protocolo de propuestas: datos externos no son órdenes ni documentos completos.
@@ -83,20 +83,20 @@ export function construirIntercambio(viaje,elementos,jornadas,ambito,id,detalle=
   const v=target('viaje',viaje,ambito.tipo==='viaje');
   const etapas=viaje.etapas.map(e=>({...target('etapa',e,ambito.tipo==='viaje'||ambito.tipo==='etapa'&&ambito.id===e.id),pais:e.pais??null,...(regionEtapa(e)?{ccaa:regionEtapa(e).codigo}:{}),fechaInicio:e.fechaInicio??null,fechaFin:e.fechaFin??null}));
   const dias=jornadas.map(j=>({...target('jornada',j,ambito.tipo==='viaje'||ambito.tipo==='jornada'&&ambito.id===j.id),fecha:j.fecha??null,orden:j.orden,etapaIds:j.etapaIds||[]}));
-  const acts=candidatos.filter(e=>permitido(e,ambito,jornadas)).map(e=>({...target('actividad',e,true),entidad:e.entidad||'actividad',fijo:reservaVinculada(e,candidatos),fechaFin:e.fechaFin??null,...(opcionesDetalle(detalle).reservas?{datosReserva:seleccion(e,['reserva','contratacion','proveedor','localizador','coste','costeReal','unidadCoste','pago'])}:{})}));
-  if(targets.length>150||dias.length>150||acts.length>150)throw Error('Ámbito demasiado grande. Exporta una etapa, jornada o actividad.');
+  const acts=candidatos.filter(e=>permitido(e,ambito,jornadas)).map(e=>({...target('actividad',e,true),entidad:e.entidad||'actividad',...(opcionesDetalle(detalle).ubicacion&&e.tipo==='transporte'?{medio:e.medio??null}:{}),fijo:reservaVinculada(e,candidatos),fechaFin:e.fechaFin??null,...(opcionesDetalle(detalle).reservas?{datosReserva:seleccion(e,['reserva','contratacion','proveedor','localizador','coste','costeReal','unidadCoste','pago'])}:{})}));
+  if(targets.length>500||dias.length>150||acts.length>500)throw Error('Ámbito demasiado grande. Exporta una etapa, jornada o actividad.');
   const ticket={avisosReservas:true, contextoIds:[...new Set([...acts.map(e=>e.id),...candidatos.filter(r=>r.entidad==='reserva'&&r.actividadIds?.some(id=>acts.some(a=>a.id===id))).map(r=>r.id)])],id:ticketId(id),entidad:'intercambio',formato:FORMATO,intercambioId:id,viajeId:viaje.id,ambito,detalle,targets,etapaIds:etapas.map(e=>e.id),jornadaIds:dias.map(e=>e.id),estado:'pendiente'};
   const documento={formato:FORMATO,intercambioId:id,viajeId:viaje.id,ambito,
     instrucciones:[
       'Interpreta el objetivo del usuario. Devuelve únicamente JSON con formato de respuesta; no sustituyas el viaje. Puedes reutilizar este contexto en varias iteraciones. Para cada propuesta nueva usa un intercambioId único; conserva viajeId e identificadores de los registros.',
       'Usa identificadores existentes y solo registros editable=true. Las reservas confirmadas pueden editarse con aviso y confirmación. Los posibles datosReserva son solo informativos. No cambies datos de contratación, pago, localizadores ni datos privados.',
       'Operaciones: editar (campos parciales), mover (solo fecha/jornadaId/etapaId/franja/hora/horaFin/orden), retirar (actividad pasa a descartado), añadir (actividad nueva, título y tipo).',
-      'En reservas independientes (entidad=reserva) edita título, descripción, ubicación, enlaces y horarios/fecha inicial si son coherentes. Los datos de contratación y vínculos se editan manualmente. Puedes editar fecha final si el usuario lo pide expresamente.',
+      'En reservas independientes (entidad=reserva) edita título, descripción, notas, ubicación, enlaces y horarios/fecha inicial si son coherentes. Para transporte o comida puedes completar sus campos de clasificación sin cambiar el tipo de la reserva. Los datos de contratación y vínculos se editan manualmente. Puedes editar fecha final si el usuario lo pide expresamente.',
       'Si lat y lng aparecen entre los campos permitidos, devuelve ambas coordenadas numéricas juntas, solo para un punto exacto comprobado en una fuente. No inventes coordenadas ni uses el centro de un mapa o de un municipio como ubicación de una actividad. Si no puedes comprobarlas, omítelas. Dos valores null retiran el marcador.',
       'Para enlaces devuelve la lista completa, conservando los existentes, sin duplicados. Cada enlace: etiqueta, url HTTP(S), clase opcional web/mapa/reserva y categoria opcional como-llegar/ruta-andando/informacion/otros. Usa solo enlaces reales comprobados. Los campos que omitas no cambian.',
       'Conserva las reservas y horarios existentes salvo que el usuario solicite expresamente cambiarlos. En cada alta indica explícitamente fecha, jornadaId y etapaId según corresponda (null si no hay); para un día de calendario sin jornada, utiliza fecha igual al id del ámbito y jornadaId null.',
-      'Usa la clasificación de actividades facilitada para nuevas actividades. Mantén el tipo compatible y no adivines origen, destino ni modalidad.',
-      'Máximo 30 operaciones independientes. Cada idOperacion debe ser único (letras, números, guiones). Agrupa cambios de un mismo registro en una operación.',
+      'Usa la clasificación de actividades facilitada para actividades nuevas y reclasificación. En transporte y comida estructurados la app genera el título; omítelo si se proporcionan los campos completos. No adivines origen, destino ni modalidad. Si se fusionan notas con descripción, conserva todo el texto útil y devuelve notas: null.',
+      'Máximo 30 operaciones independientes por propuesta. Si hay más, devuelve varios archivos con identificadores de intercambio distintos. Cada idOperacion debe ser único (letras, números, guiones). Agrupa cambios de un mismo registro en una operación.',
       'No inventes fechas, reservas ni referencias. En un ámbito de actividad no puedes añadir otras. No se admiten cambios de fecha de jornadas/etapas ni cambios de costes en este protocolo.'
     ],clasificacionActividades:instruccionesClasificacion(),restricciones:{camposPermitidos:Object.fromEntries(Object.keys(CAMPOS).map(k=>[k,Object.keys(campos(k,detalle))])),fechaInicio:viaje.fechaInicio??null,fechaFin:viaje.fechaFin??null,paises:viaje.paises||[]},
     contexto:{viaje:v,etapas,jornadas:dias,actividades:acts},
@@ -238,7 +238,11 @@ export function prepararPropuesta(ticket,raw,viaje,registros){
       if(porId.has(id))throw Error('El identificador de alta ya existe.');
       const dia=ticket.ambito.tipo==='dia'?ticket.ambito.id:ticket.ambito.tipo==='jornada'?jornadas.find(j=>j.id===ticket.ambito.id)?.fecha:null;
       patch={tipo:'actividad',estado:dia||ticket.ambito.tipo==='jornada'?'planificado':'sin-asignar',fecha:dia||null,jornadaId:ticket.ambito.tipo==='jornada'?ticket.ambito.id:null,etapaId:ticket.ambito.tipo==='etapa'?ticket.ambito.id:null,...patch};
-      if(patch.claseActividad&&clasificacionValida(patch))patch.titulo=nombreActividad(patch)||patch.titulo;
+      if(patch.claseActividad&&clasificacionValida(patch)){
+        const auto=tituloAutomatico(patch);
+        if(usaTituloAutomatico(patch)&&!auto)throw Error('Completa los datos para generar el título de transporte o comida.');
+        patch.titulo=auto||nombreActividad(patch)||patch.titulo;
+      }
       if(!patch.titulo)throw Error('La alta necesita título.');
       validarActividad(patch,viaje,jornadas,ticket);
       cambios.push({op:op.idOperacion,tipo:'actividad',id,alta:true,antes:{},despues:patch,titulo:patch.titulo,avisos:[...avisosActividad(patch,id,contexto),...(Object.hasOwn(patch,'lat')?['Revisa que las coordenadas sitúen el lugar exacto.']:[])]});continue;
@@ -249,7 +253,17 @@ export function prepararPropuesta(ticket,raw,viaje,registros){
     if(!original||!mismaRevision(op.tipo==='etapa'?viaje:original,t.revision))throw Error(ticket.origenAmbito?'Conflicto: el registro cambió desde la revisión. Pulsa Revisar cambios de nuevo.':'Conflicto: el registro ha cambiado desde la exportación. Exporta de nuevo.');
     if(op.tipo==='actividad'){
       if(!registroActividad(original)||(!ticket.avisosReservas&&esFijo(original))||!permitido(original,ticket.ambito,jornadas))throw Error('Actividad fuera del ámbito.');
-      if(original.entidad==='reserva'&&(op.accion==='retirar'||Object.keys(patch).some(k=>!['titulo','fecha','fechaFin','hora','horaFin','descripcion','ubicacion','lat','lng','enlaces'].includes(k))))throw Error('Los datos de contratación y vínculos de esta reserva se editan en su ficha.');
+      if(original.entidad==='reserva'){
+        const clasificacion=['transporte','comida'].includes(original.tipo)&&(!Object.hasOwn(patch,'claseActividad')||patch.claseActividad===original.tipo)?['claseActividad','subtipoActividad','modalidadActividad','nombreLugar',...(original.tipo==='transporte'?['origen','destino']:[])]:[];
+        if(op.accion==='retirar'||Object.keys(patch).some(k=>!['titulo','fecha','fechaFin','hora','horaFin','descripcion','notas','ubicacion','lat','lng','enlaces',...clasificacion].includes(k)))throw Error('Los datos de contratación y vínculos de esta reserva se editan en su ficha.');
+      }
+      const afectaTitulo=['claseActividad','subtipoActividad','modalidadActividad','nombreLugar','origen','destino','tipo','titulo'].some(k=>Object.hasOwn(patch,k));
+      const combinado={...original,...patch};
+      if(op.accion==='editar'&&afectaTitulo&&usaTituloAutomatico(combinado)){
+        const auto=tituloAutomatico(combinado);
+        if(auto){patch.titulo=auto;}
+        else if(['claseActividad','subtipoActividad','modalidadActividad','nombreLugar','origen','destino'].some(k=>Object.hasOwn(patch,k)))throw Error('Completa los datos para generar el título de transporte o comida.');
+      }
       if(op.accion==='retirar')patch={estado:'descartado'};
       validarActividad({...original,...patch},viaje,jornadas,ticket);
     }else if(op.tipo==='jornada'&&original.entidad!=='jornada')throw Error('No es una jornada.');

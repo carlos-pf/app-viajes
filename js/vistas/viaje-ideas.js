@@ -1,4 +1,4 @@
-import {tipoActividad} from '../clasificacion-actividad.js';
+import {tipoActividad,tituloVisible} from '../clasificacion-actividad.js';
 // Subpestaña Ideas: banco de ideas por etapa (cada idea guarda país + etapa).
 import { $, $$, esc, tarjetaElemento, vacio } from '../ui.js';
 import { icono } from '../iconos.js';
@@ -15,7 +15,7 @@ export function pintar(cont, ctx) {
   const { viaje, elementos } = ctx;
   const busca = (ctx.filtros.ideasBusca || '').toLowerCase();
   const ideas = elementos.filter(
-    (e) => e.estado === 'idea' && (!busca || `${e.titulo} ${e.descripcion || ''} ${e.ubicacion || ''}`.toLowerCase().includes(busca)),
+    (e) => e.estado === 'idea' && (!busca || `${tituloVisible(e)} ${e.descripcion || ''} ${e.ubicacion || ''}`.toLowerCase().includes(busca)),
   );
 
   const grupos = [...(viaje.etapas || []), { id: null, nombre: 'Sin etapa' }]

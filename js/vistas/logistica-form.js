@@ -1,4 +1,4 @@
-import {TIPOS_ALOJAMIENTO,tipoActividad,medioTransporte,grupoLogistica,nombreActividad} from '../clasificacion-actividad.js';
+import {TIPOS_ALOJAMIENTO,tipoActividad,medioTransporte,grupoLogistica,tituloAutomatico,descripcionUnificada,tituloVisible} from '../clasificacion-actividad.js';
 import {selectorVisual} from '../form-actividad.js';
 import {bloqueEnlacesInteres,editarEnlacesInteres} from './enlaces-interes.js';
 import {$,$$,esc,abrirHoja,cerrarHoja,aviso,distintivoReserva,enlacesHtml} from '../ui.js';
@@ -21,11 +21,12 @@ import {hojaElemento,vincularRango} from '../hojas.js';
   const tipo=raw.entidad,res=tipo==='reserva',doc=tipo==='documento';
   const actividad=elementos.filter(e=>!e.entidad||e.entidad==='actividad').map(e=>[e.id,e.titulo]);
   const reservas=elementos.filter(e=>e.entidad==='reserva'||((!e.entidad||e.entidad==='actividad')&&(['transporte','coche','alojamiento'].includes(e.tipo)||!!e.reserva))).map(e=>[e.id,e.titulo]);
-  const c=abrirHoja(`<h2 class="hoja-titulo">${previo?'Editar':'Nuevo'} ${res?'reserva':doc?'documento':'preparativo'}</h2><form id="formLog" class="form">
-   <label class="campo"><span>Nombre ${doc?'(opcional)':''}</span><input name="titulo" ${doc?'':'required'} value="${esc(raw.titulo||'')}"></label>
+  const c=abrirHoja(`<h2 class="hoja-titulo">${previo?'Editar':'Nuevo'} ${res?'reserva':doc?'documento':'preparativo'}</h2><form id="formLog" class="form form-logistica">
+   <label class="campo" id="logNombre"><span>Nombre ${doc?'(opcional)':''}</span><input name="titulo" ${doc?'':'required'} value="${esc(raw.titulo||'')}"></label>
    ${res?`<div class="fila2"><label class="campo"><span>Tipo</span><select name="tipo">${opts(tipos,raw.tipo)}</select></label><label class="campo"><span>Contratación</span><select name="contratacion">${opts([['pendiente','Pendiente'],['contratada','Contratada'],['cancelada','Cancelada']],raw.contratacion)}</select></label></div>
    <div id="logTipoAlojamiento" ${raw.tipo==='alojamiento'?'':'hidden'}><fieldset><legend>Tipo de alojamiento</legend>${selectorVisual(TIPOS_ALOJAMIENTO,raw.tipoAlojamiento||'','Tipo de alojamiento')}</fieldset><input type="hidden" name="tipoAlojamiento" value="${esc(raw.tipoAlojamiento||'')}"></div>
-   <div id="logMedio" ${raw.tipo==='transporte'?'':'hidden'}><fieldset><legend>Medio de transporte</legend>${selectorVisual(tipoActividad('transporte').sub.filter(x=>x.id!=='coche'),medioTransporte(raw)||'','Medio de transporte')}</fieldset><input type="hidden" name="medio" value="${esc(raw.medio||'')}"><label class="campo"><span>Desde</span><input name="origen" value="${esc(raw.origen||'')}"></label><label class="campo"><span>Hasta</span><input name="destino" value="${esc(raw.destino||'')}"></label></div>
+   <div id="logMedio" ${raw.tipo==='transporte'?'':'hidden'}><fieldset class="grupo-form"><legend>Medio de transporte</legend>${selectorVisual(tipoActividad('transporte').sub.filter(x=>x.id!=='coche'),medioTransporte(raw)||'','Medio de transporte')}</fieldset><input type="hidden" name="medio" value="${esc(medioTransporte(raw)||raw.medio||'')}"><label class="campo"><span>Desde</span><input name="origen" value="${esc(raw.origen||'')}"></label><label class="campo"><span>Hasta</span><input name="destino" value="${esc(raw.destino||'')}"></label></div>
+   <div id="logComida" ${raw.tipo==='comida'?'':'hidden'}><fieldset class="grupo-form"><legend>Momento del día</legend>${selectorVisual(tipoActividad('comida').sub,raw.subtipoActividad||'','Momento del día')}</fieldset><fieldset class="grupo-form"><legend>Dónde comer</legend>${selectorVisual(tipoActividad('comida').mod,raw.modalidadActividad||'','Dónde comer')}</fieldset><input type="hidden" name="subtipoActividad" value="${esc(raw.subtipoActividad||'')}"><input type="hidden" name="modalidadActividad" value="${esc(raw.modalidadActividad||'')}"><label class="campo" id="logLugarComida"><span>Nombre del restaurante o lugar (opcional)</span><input name="nombreLugar" maxlength="200" value="${esc(raw.nombreLugar||'')}"></label></div>
    <div class="fila2"><label class="campo"><span>Pago (opcional)</span><select name="pago">${opts([['','Sin indicar'],['pendiente','Pendiente'],['pagado','Pagado']],raw.pago||'')}</select></label></div>
    <div class="fila2"><label class="campo"><span>Proveedor</span><input name="proveedor" value="${esc(raw.proveedor||'')}"></label><label class="campo"><span>Localizador privado</span><input name="localizador" value="${esc(raw.localizador||'')}"></label></div>
    <div class="fila2"><label class="campo"><span>Fecha inicial</span><input type="date" name="fecha" value="${esc(raw.fecha||'')}"></label><label class="campo"><span>Fecha final</span><input type="date" name="fechaFin" value="${esc(raw.fechaFin||'')}"></label></div>
@@ -34,24 +35,31 @@ import {hojaElemento,vincularRango} from '../hojas.js';
    <div class="fila2"><label class="campo"><span>Coste real (${esc(viaje.moneda||'EUR')}, opcional)</span><input type="number" step=".01" min="0" name="costeReal" value="${esc(raw.costeReal??'')}"></label><label class="campo"><span>Por</span><select name="unidadCoste">${opts([['total','Grupo'],['pp','Persona']],raw.unidadCoste||'total')}</select></label></div>
    <label class="check"><input type="checkbox" name="cubrirCoste" ${raw.cubrirCoste?'checked':''}> El coste de esta reserva cubre el de las actividades vinculadas</label>
    ${editorEnlacesHtml(raw.enlaces)}`:doc?`<label class="campo"><span>Enlace privado</span><input name="url" type="url" value="${esc(raw.url||'')}"></label><label class="campo"><span>Contenido o referencia</span><textarea name="contenido" rows="5">${esc(raw.contenido||'')}</textarea></label><p class="suave">No se suben archivos binarios. Los enlaces requieren el permiso correspondiente del proveedor.</p>`:`<div class="fila2"><label class="campo"><span>Fecha límite</span><input type="date" name="fechaLimite" value="${esc(raw.fechaLimite||'')}"></label><label class="campo"><span>Responsable</span><input name="responsable" value="${esc(raw.responsable||'')}"></label></div><label class="check"><input name="completado" type="checkbox" ${raw.estado==='completado'?'checked':''}> Completado</label>`}
-   ${doc?'':`<label class="campo"><span>Descripción</span><textarea name="descripcion" rows="4">${esc(raw.descripcion||'')}</textarea></label>`}
+   ${doc?'':`<label class="campo"><span>Descripción</span><textarea name="descripcion" rows="4">${esc(descripcionUnificada(raw))}</textarea></label>`}
    <details><summary>Vincular actividades, días y etapas</summary><fieldset><legend>Actividades</legend>${checks('actividadIds',actividad,raw.actividadIds)}</fieldset><fieldset><legend>Días</legend>${checks('jornadaIds',jornadas.map((j,i)=>[j.id,j.nombre||'Día '+(i+1)]),raw.jornadaIds)}</fieldset><fieldset><legend>Etapas</legend>${checks('etapaIds',(viaje.etapas||[]).map(e=>[e.id,e.nombre]),raw.etapaIds)}</fieldset>${res?'':`<fieldset><legend>Reservas</legend>${checks('reservaIds',reservas,raw.reservaIds)}</fieldset>`}</details>
    ${res?'<p class="suave">Editar aquí no contrata, modifica ni cancela nada con el proveedor.</p>':''}<p role="alert" id="logError"></p><div class="hoja-botones"><button type="button" class="btn btn--fantasma" data-cerrar>Cancelar</button>${res&&previo?'<button type="button" class="btn btn--fantasma" id="logIA">ChatGPT</button>':''}<button type="submit" class="btn">Guardar</button></div></form>`);
   const ia=$('#logIA',c);if(ia)ia.onclick=async()=>{const {hojaIntercambio}=await import('./viaje-intercambio.js');hojaIntercambio(ctx,{tipo:'actividad',id:raw.id});};
   const form=$('#formLog',c);const editor=res?montarEditorEnlaces(form):null;if(res){
    vincularRango(form.elements.fecha,form.elements.fechaFin);
-   const tipo=form.elements.tipo,a=$('#logTipoAlojamiento',c),m=$('#logMedio',c);
-   const actualizar=()=>{a.hidden=tipo.value!=='alojamiento';m.hidden=tipo.value!=='transporte';};
-   tipo.onchange=actualizar;actualizar();
-   let tituloManual=!!raw.titulo;form.elements.titulo.oninput=()=>{tituloManual=true;};
-   const auto=()=>{if(!tituloManual&&tipo.value==='transporte'){const t=nombreActividad({claseActividad:'transporte',origen:form.elements.origen.value,destino:form.elements.destino.value});if(t)form.elements.titulo.value=t;}};
-   form.elements.origen.oninput=auto;form.elements.destino.oninput=auto;
-   for(const [panel,campo] of [[a,'tipoAlojamiento'],[m,'medio']])$$('[data-op]',panel).forEach(b=>b.onclick=()=>{form.elements[campo].value=b.dataset.op;$$('[data-op]',panel).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
+   const tipo=form.elements.tipo,a=$('#logTipoAlojamiento',c),m=$('#logMedio',c),comida=$('#logComida',c),nombre=$('#logNombre',c),lugar=$('#logLugarComida',c),f=form.elements;
+   const actualizar=()=>{
+    a.hidden=tipo.value!=='alojamiento';m.hidden=tipo.value!=='transporte';comida.hidden=tipo.value!=='comida';
+    const automatico=['transporte','comida'].includes(tipo.value);nombre.hidden=automatico;f.titulo.required=!automatico;
+    f.origen.required=f.destino.required=tipo.value==='transporte';lugar.hidden=f.modalidadActividad.value==='casa';
+    if(automatico)f.titulo.value=tituloAutomatico({tipo:tipo.value,origen:f.origen.value,destino:f.destino.value,subtipoActividad:f.subtipoActividad.value,modalidadActividad:f.modalidadActividad.value,nombreLugar:f.nombreLugar.value});
+   };
+   tipo.onchange=()=>{f.titulo.value='';actualizar();};actualizar();
+   for(const campo of ['origen','destino','nombreLugar'])f[campo].oninput=actualizar;
+   for(const [panel,campo] of [[a,'tipoAlojamiento'],[m,'medio']])$$('[data-op]',panel).forEach(b=>b.onclick=()=>{f[campo].value=b.dataset.op;$$('[data-op]',panel).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
+   for(const [i,campo] of ['subtipoActividad','modalidadActividad'].entries()){const panel=comida.querySelectorAll('fieldset')[i];$$('[data-op]',panel).forEach(b=>b.onclick=()=>{f[campo].value=b.dataset.op;$$('[data-op]',panel).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));actualizar();});}
+
   }
   form.onsubmit=async ev=>{ev.preventDefault();const f=new FormData(form),btn=form.querySelector('[type=submit]');btn.disabled=true;const error=$('#logError',c);error.textContent='';
    try{
     const row={...raw,...Object.fromEntries(f),actividadIds:f.getAll('actividadIds'),jornadaIds:f.getAll('jornadaIds'),etapaIds:f.getAll('etapaIds'),reservaIds:f.getAll('reservaIds')};
-    if(res){row.fijo=!!raw.fijo;row.cubrirCoste=!!f.get('cubrirCoste');row.enlaces=leerEditorEnlaces(editor);if(!row.enlaces)return;}
+    if(res){if(row.tipo==='transporte'&&!medioTransporte({medio:row.medio}))throw Error('Selecciona el medio de transporte.');
+     if(['transporte','comida'].includes(row.tipo)){row.claseActividad=row.tipo;if(row.tipo==='transporte'){row.subtipoActividad=medioTransporte({medio:row.medio});row.modalidadActividad=null;row.nombreLugar=null;}else if(row.modalidadActividad==='casa')row.nombreLugar=null;row.titulo=tituloAutomatico(row);if(!row.titulo)throw Error('Completa los datos de la actividad.');if(row.titulo.length>200)throw Error('Acorta los nombres de los lugares.');}
+     if(!['transporte','comida'].includes(row.tipo)){row.claseActividad=null;row.subtipoActividad=null;row.modalidadActividad=null;row.nombreLugar=null;}row.notas=null;row.fijo=!!raw.fijo;row.cubrirCoste=!!f.get('cubrirCoste');row.enlaces=leerEditorEnlaces(editor);if(!row.enlaces)return;}
     if(!res&&!doc)row.estado=f.get('completado')?'completado':'pendiente';
     const normal=prepararLogistica(row);
     const cambio=cambioReservaProtegido(previo,normal);
@@ -65,7 +73,7 @@ import {hojaElemento,vincularRango} from '../hojas.js';
   const fecha=r.fecha?formatoFecha(r.fecha,{day:'numeric',month:'short'}):'Sin fecha';
   const fin=r.fechaFin?' → '+formatoFecha(r.fechaFin,{day:'numeric',month:'short'}):'';
   const precio=r.costeReal==null?'Coste sin indicar':formatoEuros(r.costeReal,viaje.moneda)+(r.unidadCoste==='pp'?' por persona':' grupo');
-  return `<article class="logi"><button class="registro-fila" type="button" data-ver-res="${esc(r.id)}"><span class="fila-icono">${icono(iconoElemento(r))}</span><span class="registro-texto"><strong class="logi-fecha">${esc(fecha+fin+(r.hora?' · '+r.hora:''))}</strong><strong>${esc(r.titulo)}</strong>${distintivoReserva(r)}</span><span class="registro-precio">${r.costeReal==null?'':esc(precio)}</span>${icono('adelante')}</button></article>`;
+  return `<article class="logi"><button class="registro-fila" type="button" data-ver-res="${esc(r.id)}"><span class="fila-icono">${icono(iconoElemento(r))}</span><span class="registro-texto"><strong class="logi-fecha">${esc(fecha+fin+(r.hora?' · '+r.hora:''))}</strong><strong>${esc(tituloVisible(r))}</strong>${distintivoReserva(r)}</span><span class="registro-precio">${r.costeReal==null?'':esc(precio)}</span>${icono('adelante')}</button></article>`;
  }
  function pintarLogistica(cont,ctx,tarjetaLegada){
   const {viaje,elementos,logistica=[]}=ctx;

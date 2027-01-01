@@ -49,12 +49,32 @@ export function nombreActividad(d={}){
  const nombre=String(d.nombreLugar||'').trim(),origen=String(d.origen||'').trim(),destino=String(d.destino||'').trim();
  if(!c)return '';
  if(c.id==='transporte')return origen&&destino?'Traslado de '+origen+' a '+destino:'';
- if(c.id==='comida')return s?s.nombre+(d.modalidadActividad==='casa'?' en el alojamiento':nombre?' en '+nombre:d.modalidadActividad==='picnic'?' de picnic':''):'';
+ if(c.id==='comida')return s?s.nombre+(d.modalidadActividad==='casa'?' en casa':nombre?' en '+nombre:d.modalidadActividad==='picnic'?' de picnic':d.modalidadActividad==='restaurante'?' en restaurante':''):'';
  if(c.id==='visita')return nombre?(d.modalidadActividad==='guiado'?'Tour guiado por ':'Visita a ')+nombre:'';
  if(c.id==='deporte')return s?(s.id==='senderismo'?'Ruta de senderismo':d.modalidadActividad==='organizado'?'Actividad de '+s.nombre.toLowerCase():s.nombre)+(nombre?' · '+nombre:''):'';
  if(c.id==='compras')return nombre?'Compra en '+nombre:s?'Compra en '+s.nombre.toLowerCase():'';
  if(c.id==='experiencia'||c.id==='tiempo-libre')return s?s.nombre+(nombre?' · '+nombre:''):'';
  return nombre;
+}
+// El título de los transportes y comidas estructurados deriva de sus campos, no se edita.
+export const usaTituloAutomatico=e=>['transporte','comida'].includes(e?.claseActividad||e?.tipo);
+export function tituloAutomatico(e={}){
+ const clase=e.claseActividad||e.tipo;
+ if(!usaTituloAutomatico(e))return '';
+ if(clase==='comida'&&(!tipoActividad('comida').sub.some(s=>s.id===e.subtipoActividad)||!tipoActividad('comida').mod.some(m=>m.id===e.modalidadActividad)))return '';
+ return nombreActividad({...e,claseActividad:clase});
+}
+export function tituloVisible(e={}){
+ const auto=tituloAutomatico(e);
+ if(auto)return auto;
+ const t=String(e.titulo||'').trim();
+ if(t.length>1)return t;
+ return (e.tipo==='transporte'?tipoActividad('transporte').sub.find(s=>s.id===medioTransporte(e))?.nombre:tipoActividad(e.claseActividad||e.tipo)?.nombre)||t||'Actividad sin nombre';
+}
+export function descripcionUnificada(e={}){
+ const d=String(e.descripcion||'').trim(),n=String(e.notas||'').trim();
+ if(!n||d===n||d.split(/\n\s*\n/).some(parte=>parte.trim()===n))return d;
+ return [d,n].filter(Boolean).join('\n\n');
 }
 export const CAMPOS_CLASIFICACION=['claseActividad','subtipoActividad','modalidadActividad','nombreLugar','origen','destino'];
 export function clasificacionValida(e={}){

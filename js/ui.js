@@ -1,3 +1,4 @@
+import {tituloVisible} from './clasificacion-actividad.js';
 import { iconoEnlace } from './categorias-enlaces.js';
 import { enlaceLugar } from './geo.js';
 import { urlSegura } from './biblioteca.js';
@@ -98,13 +99,13 @@ export function enlacesHtml(el, viaje, { conMapa = true } = {}) {
 
 /** Tarjeta de actividad del plan o de una idea. */
 export function tarjetaElemento(el, viaje, { modo = 'plan' } = {}) {
-  const color=COLOR_TIPO[el.tipo]||'atlantico';
+  const color=COLOR_TIPO[el.tipo]||'atlantico',titulo=tituloVisible(el);
   return `<article class="act act--${color} act--compacta" data-id="${esc(el.id)}">
-    <button type="button" class="act-ver" data-accion="ver" aria-label="Ver detalle de ${esc(el.titulo)}">
+    <button type="button" class="act-ver" data-accion="ver" aria-label="Ver detalle de ${esc(titulo)}">
       <span class="act-ico">${icono(iconoMapa(el))}</span><span class="act-cuerpo">
        <span class="act-fila">${el.hora?`<span class="act-hora">${esc(el.hora)}${el.horaFin?' – '+esc(el.horaFin):''}</span>`:''}${distintivoReserva(el)}</span>
-       <strong class="act-titulo">${esc(el.titulo)}</strong>
-       ${el.ubicacion&&el.ubicacion!==el.titulo?`<span class="act-meta">${icono('pin')}${esc(el.ubicacion)}</span>`:''}
+       <strong class="act-titulo">${esc(titulo)}</strong>
+       ${el.ubicacion&&el.ubicacion!==titulo?`<span class="act-meta">${icono('pin')}${esc(el.ubicacion)}</span>`:''}
       </span>${icono('adelante')}
     </button>
 

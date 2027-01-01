@@ -376,3 +376,38 @@ button:disabled,.btn:disabled{opacity:1;color:#596573;background:#E6E7E4;border-
 .selector-actividad--resumen .selector-cambiar{margin-left:auto;font-size:14px;color:var(--color-primario);font-weight:650}
 #logTipoAlojamiento[hidden],#logMedio[hidden]{display:none!important}
 #actividadResto .campo>span,#actividadEspecifica .campo>span{font-size:14px;text-transform:none;letter-spacing:0}
+
+/* Ficha de actividad: título y horario protagonistas, superficies y filas compactas. */
+.ficha-actividad{display:grid;gap:14px;padding-block:2px 6px}
+.ficha-cabecera{background:var(--atlantico-claro);border:1px solid var(--linea);border-radius:var(--radio,16px);padding:16px;display:grid;gap:10px}
+.ficha-cabecera-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ficha-icono{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--color-primario);color:white;flex:none}
+.ficha-icono .ico{width:24px;height:24px}
+.ficha-categoria{font-weight:680;color:var(--color-primario);font-size:14px}
+.ficha-cabecera-meta .dist{margin-left:auto;background:white}
+.ficha-cabecera .hoja-titulo{font-size:24px;line-height:1.15;letter-spacing:-.03em;margin:0;overflow-wrap:anywhere}
+.ficha-cuando{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;border-top:1px solid var(--linea);padding-top:12px}
+.ficha-cuando>div{display:flex;align-items:center;gap:7px;min-width:0;font-size:15px}
+.ficha-cuando .ico{color:var(--color-primario);width:18px;height:18px;flex:none}
+.ficha-cuando .ficha-hora strong{font-size:21px;font-variant-numeric:tabular-nums}
+.ficha-grupo{border:1px solid var(--linea);border-radius:var(--radio,16px);padding:14px;background:white;min-width:0}
+.ficha-grupo h3{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:16px;font-weight:700;color:var(--tinta)}
+.ficha-grupo h3 .ico{color:var(--color-primario);width:20px;height:20px}
+.ficha-grupo dl{margin:0}
+.ficha-fila{display:flex;align-items:flex-start;gap:10px;padding:10px 0}
+.ficha-fila+.ficha-fila{border-top:1px solid var(--linea)}
+.ficha-fila:last-child{padding-bottom:0}
+.ficha-fila>.ico{width:19px;height:19px;flex:none;color:var(--color-primario);margin-top:3px}
+.ficha-fila>div{min-width:0}
+.ficha-fila dt{font-size:14px;color:var(--tinta-suave);font-weight:550}
+.ficha-fila dd{margin:2px 0 0;font-size:16px;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}
+.ficha-descripcion{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.55;margin:0}
+.ficha-enlaces{display:grid}
+.ficha-enlaces .chip-enlace{display:flex;justify-content:flex-start;border:0;border-radius:0;background:transparent;padding:12px 0;margin:0;font-size:15px;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.ficha-enlaces .chip-enlace+.chip-enlace{border-top:1px solid var(--linea)}
+.ficha-enlaces .chip-enlace .ico{flex:none;color:var(--color-primario)}
+.ficha-origen{display:flex;align-items:center;gap:7px;margin:0 4px;color:var(--tinta-suave);font-size:14px;overflow-wrap:anywhere}
+.ficha-origen .ico{width:17px;height:17px;flex:none}
+.ficha-actividad .ficha-acciones{position:static;display:flex;justify-content:flex-end;gap:8px;padding:4px 0 12px;margin:0;background:transparent}
+
+.form-logistica .campo>span{text-transform:none;letter-spacing:normal}

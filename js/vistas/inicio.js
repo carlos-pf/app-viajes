@@ -1,3 +1,4 @@
+import {tituloVisible} from '../clasificacion-actividad.js';
 import { $,esc,vacio } from '../ui.js';
 import { icono } from '../iconos.js';
 import { cargarContexto,primeraActividad,cuentaAtras,planHoy,saludoInicio } from '../inicio-contexto.js';
@@ -22,7 +23,7 @@ export function montar(root,_params,ctx){
   const parada=cont.querySelector('#inicioParada'),meta=cont.querySelector('#inicioParadaMeta'),seccion=cont.querySelector('.inicio-parada');
   const actividad=x.actual?hoy?.siguiente:primera?.e,fecha=x.actual?hoy?.fecha:primera?.fecha;
   if(seccion)seccion.hidden=!actividad||!fecha;
-  if(actividad&&fecha&&parada){parada.textContent=actividad.titulo;meta.textContent=[formatoFecha(fecha,{weekday:'long',day:'numeric',month:'short'}),actividad.hora].filter(Boolean).join(' · ');}
+  if(actividad&&fecha&&parada){parada.textContent=tituloVisible(actividad);meta.textContent=[formatoFecha(fecha,{weekday:'long',day:'numeric',month:'short'}),actividad.hora].filter(Boolean).join(' · ');}
 
  };
  const pintar=()=>{

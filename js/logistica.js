@@ -1,4 +1,4 @@
-import {TIPOS_ALOJAMIENTO,medioTransporte} from './clasificacion-actividad.js';
+import {TIPOS_ALOJAMIENTO,medioTransporte,tituloAutomatico,clasificacionValida,descripcionUnificada} from './clasificacion-actividad.js';
 import {normalizarCoordenadas} from './geo.js';
 import {fechaIsoValida} from './modelo.js';
 import {categoriaEnlaceValida} from './categorias-enlaces.js';
@@ -10,7 +10,7 @@ import {urlSegura} from './biblioteca.js';
  const fecha=v=>{if(v==null||v==='')return null;if(!fechaIsoValida(v))throw Error('Fecha inválida.');return v;};
  const hora=v=>{if(v==null||v==='')return null;if(typeof v!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(v))throw Error('Hora inválida.');return v;};
  function prepararLogistica(raw){
-  const n=texto(raw.titulo),base={actividadIds:ids(raw.actividadIds),jornadaIds:ids(raw.jornadaIds),etapaIds:ids(raw.etapaIds)};
+  const n=texto(tituloAutomatico(raw)||raw.titulo),base={actividadIds:ids(raw.actividadIds),jornadaIds:ids(raw.jornadaIds),etapaIds:ids(raw.etapaIds)};
   if(raw.entidad==='reserva'){
    if(!n)throw Error('Escribe el nombre de la reserva.');
    const tipo=TIPOS_RESERVA.includes(raw.tipo)?raw.tipo:'otro',contratacion=['pendiente','contratada','cancelada'].includes(raw.contratacion)?raw.contratacion:'pendiente';
@@ -19,10 +19,12 @@ import {urlSegura} from './biblioteca.js';
    const costeReal=raw.costeReal===null||raw.costeReal===''||raw.costeReal===undefined?null:Number(raw.costeReal);
    if(costeReal!==null&&(!Number.isFinite(costeReal)||costeReal<0))throw Error('Coste real no válido.');
    const enlaces=(raw.enlaces||[]).map(l=>{const url=urlSegura(l.url);if(!url)throw Error('Enlace inválido.');return {url,etiqueta:texto(l.etiqueta)||'Enlace',clase:['web','mapa','reserva'].includes(l.clase)?l.clase:'reserva',...(categoriaEnlaceValida(l.categoria)?{categoria:l.categoria}:{})};});
-   return {...base,...(tipo==='alojamiento'?{tipoAlojamiento:TIPOS_ALOJAMIENTO.some(t=>t.id===raw.tipoAlojamiento)?raw.tipoAlojamiento:null}:{}),...(tipo==='transporte'?{medio:raw.medio?texto(raw.medio):null,origen:texto(raw.origen),destino:texto(raw.destino)}:{}),...normalizarCoordenadas(raw.lat,(raw.lng!==undefined?raw.lng:raw.lon)),entidad:'reserva',tipo,titulo:n,contratacion,pago:['pendiente','pagado'].includes(raw.pago)?raw.pago:null,
+   const descripcion=descripcionUnificada(raw);if(descripcion.length>12000)throw Error('La descripción supera los 12.000 caracteres.');
+   if(raw.claseActividad&&raw.claseActividad===tipo&&!clasificacionValida(raw))throw Error('Clasificación de reserva no válida.');
+   return {...base,...(raw.claseActividad===tipo&&['transporte','comida'].includes(tipo)?{claseActividad:tipo,subtipoActividad:raw.subtipoActividad||null,modalidadActividad:raw.modalidadActividad||null,nombreLugar:raw.nombreLugar?texto(raw.nombreLugar):null}:Object.hasOwn(raw,'claseActividad')?{claseActividad:null,subtipoActividad:null,modalidadActividad:null,nombreLugar:null}:{}),...(Object.hasOwn(raw,'notas')?{notas:null}:{}),...(tipo==='alojamiento'?{tipoAlojamiento:TIPOS_ALOJAMIENTO.some(t=>t.id===raw.tipoAlojamiento)?raw.tipoAlojamiento:null}:{}),...(tipo==='transporte'?{medio:raw.medio?texto(raw.medio):null,origen:texto(raw.origen),destino:texto(raw.destino)}:{}),...normalizarCoordenadas(raw.lat,(raw.lng!==undefined?raw.lng:raw.lon)),entidad:'reserva',tipo,titulo:n,contratacion,pago:['pendiente','pagado'].includes(raw.pago)?raw.pago:null,
     estado:contratacion==='cancelada'?'descartado':'planificado',reserva:contratacion==='contratada'?'reservado':contratacion==='pendiente'?'por-reservar':null,
     fijo:contratacion==='contratada'||!!raw.fijo,fecha:inicio,fechaFin:fin,hora:h,horaFin:hf,proveedor:texto(raw.proveedor),localizador:texto(raw.localizador),ubicacion:texto(raw.ubicacion,300),
-    descripcion:texto(raw.descripcion,4000),costeReal,unidadCoste:raw.unidadCoste==='pp'?'pp':'total',cubrirCoste:!!raw.cubrirCoste,enlaces,jornadaId:base.jornadaIds.length===1?base.jornadaIds[0]:null,etapaId:base.etapaIds.length===1?base.etapaIds[0]:null};
+    descripcion,costeReal,unidadCoste:raw.unidadCoste==='pp'?'pp':'total',cubrirCoste:!!raw.cubrirCoste,enlaces,jornadaId:base.jornadaIds.length===1?base.jornadaIds[0]:null,etapaId:base.etapaIds.length===1?base.etapaIds[0]:null};
   }
   if(raw.entidad==='documento'){
    const contenido=texto(raw.contenido,12000),link=raw.url?urlSegura(raw.url):null;

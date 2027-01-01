@@ -1,3 +1,4 @@
+import {tituloVisible} from '../clasificacion-actividad.js';
 import {hojaLogistica} from './logistica-form.js';
 import {grupoLogistica} from '../clasificacion-actividad.js';
 import {pintarTiempo} from './tiempo-resumen.js';
@@ -24,7 +25,7 @@ function ruta(viaje,elementos=[]) {
     const detalle=[region?.nombre,noches?`${noches} ${noches===1?'noche':'noches'}`:''].filter(Boolean).join(' · ');
     const color=/^#[0-9a-f]{6}$/i.test(e.color||'')?e.color:'var(--atlantico)';
     const transportes=elementos.filter(x=>x.tipo==='transporte'&&grupoLogistica(x)==='transporte'&&x.etapaId===e.id&&!['idea','alternativa','descartado','archivado'].includes(x.estado)&&x.contratacion!=='cancelada');
-    return `<li class="ruta-etapa" style="--c:var(--atlantico)"><span class="ruta-punto"></span><div><strong>${esc(e.nombre)}</strong>${detalle?`<small>${esc(detalle)}</small>`:''}${transportes.map(t=>`<small>${icono('avion')} ${esc(t.titulo)}${t.hora?' · '+esc(t.hora):''}</small>`).join('')}</div></li>`;
+    return `<li class="ruta-etapa" style="--c:var(--atlantico)"><span class="ruta-punto"></span><div><strong>${esc(e.nombre)}</strong>${detalle?`<small>${esc(detalle)}</small>`:''}${transportes.map(t=>`<small>${icono('avion')} ${esc(tituloVisible(t))}${t.hora?' · '+esc(t.hora):''}</small>`).join('')}</div></li>`;
   }).join('')}</ol>`;
 }
 
